@@ -494,7 +494,7 @@ one side and come back by another.
 edge timeout job -> failed "Timed out"
 ```
 
-which is what lets `role` or `order` pick out one of several edges between the same two nodes.
+which is what lets `role` pick out one of several edges between the same two nodes.
 
 **Grid.** The grid is house typography rather than a property of one diagram — the same unit,
 cell, gutter and face should hold across every diagram in a project, the way a house grid holds
@@ -886,7 +886,7 @@ picture wanted is always "as tall as the things it serves", so that is what the 
    already counted. An earlier draft of this section specified A* over the channel graph. It is
    not needed: the routes worth considering between two footprints are few enough to enumerate,
    and enumerating them keeps each rule visible as a term rather than buried in a heuristic.
-7. **Verify.** Assert I1 to I6, I9 and I10 on the finished geometry before emitting. I10 is
+7. **Verify.** Assert I1 to I6 and I9 to I11 on the finished geometry before emitting. I10 is
    checked by laying the diagram out a second time with every `role` statement dropped and
    requiring identical coordinates. A failed assertion is a compiler bug and says so.
 8. **Emit** SVG, with a TikZ backend for LaTeX users, a PDF backend, and a

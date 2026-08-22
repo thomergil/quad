@@ -13,7 +13,7 @@ a -> b | An arrow from `a` to `b`. Either name may be one you have not declared,
 a -> b : yes | The same arrow with a word on it.
 a.right -> b | The same arrow, made to leave by the right side of `a`.
 a ~> b | An arrow allowed to take any route, for the one that would otherwise go the long way round.
-edge e: a -> b | Names an arrow, so a later statement can pick it out.
+edge e a -> b | Names an arrow, so `role` can pick it out.
 
 ## Saying what lines up
 
