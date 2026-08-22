@@ -153,10 +153,6 @@ quad measures every label with the real font and gives every box of a kind the s
 
 Positions are whole grid units until the last step. Arrows meet boxes exactly, and two parallel runs stay parallel.
 
-### Same file, same picture
-
-No hash ordering, no timestamps, one rounding rule. Commit a diagram and you only get a diff on the days you touched it.
-
 ### It refuses when it can't do both
 
 Ask for two things that can't both be true and quad stops and points at both lines. It won't quietly pick one and drop the other.
@@ -169,7 +165,7 @@ There's no editor, no live preview and no web playground. You write a file and r
 
 ## Related work
 
-All of these are older, better documented and more capable than quad, and quad took something from every one of them. If you want a diagram today, start here.
+All of these are older, better documented and more capable than quad, and quad took something from every one of them.
 
 - [Graphviz](https://graphviz.org/) — The one everything else gets measured against. DOT is where writing a graph and letting the tool place it came from, and quad's layering is a constrained version of its layered layout.
 - [pikchr](https://pikchr.org/) — A PIC-like language for diagrams in technical documentation, by the author of SQLite. Its case that a diagram belongs in the repository as text, and its habit of printing every example beside the picture it draws, are both taken up here.
@@ -187,7 +183,7 @@ All of these are older, better documented and more capable than quad, and quad t
 ## Get it
 
 ```sh
-git clone <this repository> && cd quad
+git clone https://github.com/thomergil/quad.git && cd quad
 cargo build --release
 ./target/release/quadc build diagram.quad -o diagram.svg
 ```

@@ -160,15 +160,13 @@ role error { recovery, authorize -&gt; recovery }</code></pre>
 <p>quad measures every label with the real font and gives every box of a kind the same size. The boxes line up because they are the same box.</p>
 <h4>No floating point</h4>
 <p>Positions are whole grid units until the last step. Arrows meet boxes exactly, and two parallel runs stay parallel.</p>
-<h4>Same file, same picture</h4>
-<p>No hash ordering, no timestamps, one rounding rule. Commit a diagram and you only get a diff on the days you touched it.</p>
 <h4>It refuses when it can&#x27;t do both</h4>
 <p>Ask for two things that can&#x27;t both be true and quad stops and points at both lines. It won&#x27;t quietly pick one and drop the other.</p>
 <h3>What it doesn&#x27;t do</h3>
 <p>quad isn&#x27;t a drawing program and it won&#x27;t lay out an arbitrary graph. Hand it a hairball and you get a hairball. It draws flow diagrams: things that happen in an order, with branches, sometimes in lanes. If that&#x27;s not what you have, use Graphviz.</p>
 <p>There&#x27;s no editor, no live preview and no web playground. You write a file and run a compiler.</p>
 <h3>Related work</h3>
-<p>All of these are older, better documented and more capable than quad, and quad took something from every one of them. If you want a diagram today, start here.</p>
+<p>All of these are older, better documented and more capable than quad, and quad took something from every one of them.</p>
 <ul class="quad-kin">
   <li><a href="https://graphviz.org/">Graphviz</a> — The one everything else gets measured against. DOT is where writing a graph and letting the tool place it came from, and quad&#x27;s layering is a constrained version of its layered layout.</li>
   <li><a href="https://pikchr.org/">pikchr</a> — A PIC-like language for diagrams in technical documentation, by the author of SQLite. Its case that a diagram belongs in the repository as text, and its habit of printing every example beside the picture it draws, are both taken up here.</li>
@@ -184,7 +182,7 @@ role error { recovery, authorize -&gt; recovery }</code></pre>
   <li><a href="https://tikzit.github.io/">TikZiT</a> — A graphical editor that writes TikZ, for when the diagram really is easier to draw than to describe.</li>
 </ul>
 <h3>Get it</h3>
-<pre><code>git clone &lt;this repository&gt; &amp;&amp; cd quad
+<pre><code>git clone https://github.com/thomergil/quad.git &amp;&amp; cd quad
 cargo build --release
 ./target/release/quadc build diagram.quad -o diagram.svg</code></pre>
 <ul>

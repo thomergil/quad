@@ -148,11 +148,6 @@ PAGE = [
         "parallel runs stay parallel.",
     ),
     Sub(
-        "Same file, same picture",
-        "No hash ordering, no timestamps, one rounding rule. Commit a diagram and you only get "
-        "a diff on the days you touched it.",
-    ),
-    Sub(
         "It refuses when it can't do both",
         "Ask for two things that can't both be true and quad stops and points at both lines. "
         "It won't quietly pick one and drop the other.",
@@ -172,13 +167,13 @@ PAGE = [
     Heading("Related work"),
     Prose(
         "All of these are older, better documented and more capable than quad, and quad took "
-        "something from every one of them. If you want a diagram today, start here."
+        "something from every one of them."
     ),
     Kin(),
 
     Heading("Get it"),
     Code(
-        "git clone <this repository> && cd quad\n"
+        "git clone https://github.com/thomergil/quad.git && cd quad\n"
         "cargo build --release\n"
         "./target/release/quadc build diagram.quad -o diagram.svg"
     ),
