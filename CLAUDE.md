@@ -17,15 +17,22 @@ resort, and what is recorded stays visible until it is done.
 manual, built by `tools/book/build_book.py`
 from the corpus in `examples/`; it is rebuilt in the same commit as anything it draws.
 
-The repository is the only place quad is published, so every document here renders on GitHub.
-That is why the design document is Markdown and its three figures are SVG files in `docs/img/`
-rather than markup inside a page: GitHub shows an HTML file as its source.
+Every document in `docs/` is read on GitHub, so every one of them renders there. That is why the
+design document is Markdown and its three figures are SVG files in `docs/img/`: GitHub shows an
+HTML file as its source.
 
-`README.md` is written by `tools/readme/build_readme.py` from the prose in
-`tools/readme/content.py` and the figures it names, so it is not edited by hand — an edit to it
-is overwritten by the next build. The builder needs `rsvg-convert`, which is what turns quadc's
-SVG into the PNGs the README shows. It writes those PNGs into `docs/img/` and clears only the
-PNGs there, since the design document's figures share the directory.
+`site/` is the page at thomer.com/quad and `README.md` is the same page as Markdown. Both are
+written by `tools/site/build_site.py` from the prose in `tools/site/content.py` and the figures
+it names, so neither is edited by hand — an edit to either is overwritten by the next build. The
+builder needs `rsvg-convert`, which is what turns quadc's SVG into the PNGs both pages show.
+
+The website is a separate repository, and its `make build` runs
+`rsync -av --delete <this repository>/site/ src/quad/`, so `site/` is the whole of what reaches
+thomer.com. Two things follow. Its ttree pass copies a `.png` through and would try to process a
+`.svg` as a template, so every drawing the page shows is a PNG. And a link from that page to
+anything in `docs/` has to be an absolute GitHub URL, because `docs/` is not published there —
+`build_site.py` resolves the same `LINKS` entry one way for the README and the other for the
+page.
 
 ## The rules the code is held to
 

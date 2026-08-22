@@ -1,7 +1,8 @@
-"""What the README says.
+"""What the page says, once, for both the website and the README.
 
-The page is a list of blocks here rather than Markdown in the file itself, so a figure is named
-once and drawn from the corpus it points at. `build_readme.py` turns the list into `README.md`.
+Two renderings of one page would drift the day someone fixed a sentence in whichever they had
+open. So the page is a list of blocks here, and `build_site.py` turns the same list into a
+Template Toolkit page for thomer.com/quad and into Markdown for the repository's front page.
 
 The shape follows what the diagram languages do on their own front pages — pikchr, PlantUML,
 Mermaid, Graphviz, nomnoml, kroki — and what the general-purpose ones do — Zig, Roc, Gleam:
@@ -24,6 +25,11 @@ TITLE = "quad"
 TAGLINE = (
     "quad is a small language for flow diagrams. You write the boxes and the arrows; quad "
     "works out where everything goes and lines it up."
+)
+
+DESCRIPTION = (
+    "quad is a small language for flow diagrams. You write the boxes and the arrows; quad "
+    "works out where everything goes and lines it up on a grid."
 )
 
 
@@ -219,7 +225,9 @@ KIN = [
      "to describe."),
 ]
 
-# Where a reader goes next. Every href is relative to `docs/`, which is where all three sit.
+# Where a reader goes next. Each name is a file in `docs/`, and the two renderings resolve it
+# differently: the README links to the file in the repository, the website to the same file on
+# GitHub, since only `site/` is copied to thomer.com.
 LINKS = [
     ("The manual", "quad-book.pdf", "A tutorial, front to back: 133 worked examples over 13 parts."),
     ("The design", "quad-design.md", "What the language promises, invariant by invariant."),
