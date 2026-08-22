@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 792 246" width="792"
+     role="img" aria-label="A column track lattice of pitch p equals w plus g. The top row holds three single-track boxes; the bottom row holds a single-track box and a two-track box whose width is exactly two pitches minus one gutter, so its left and right edges land on the same grid lines as the boxes above it.">
+  <style>
+    /* Literal colours rather than custom properties: this file is read as an image, and not
+       every SVG renderer resolves var(). The dark block is the page palette's dark half. */
+    svg    { color: #16202B; }
+    .bg    { fill: #FFFFFF; }
+    text   { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fill: currentColor; }
+    .ac    { stroke: #175E92; }
+    .acf   { fill: #175E92; }
+    .wn    { stroke: #97591A; }
+    .wnf   { fill: #97591A; }
+    .softf { fill: #55636F; }
+    .dim   { opacity: 0.55; }
+    .guide { stroke: #175E92; stroke-width: 1; stroke-dasharray: 2 5; opacity: 0.5; }
+    .shape { fill: none; stroke: currentColor; stroke-width: 1.6; }
+    .edge  { fill: none; stroke: currentColor; stroke-width: 1.4; }
+    @media (prefers-color-scheme: dark) {
+      svg    { color: #DCE4EB; }
+      .bg    { fill: #151C22; }
+      .ac    { stroke: #6EB4E4; }
+      .acf   { fill: #6EB4E4; }
+      .wn    { stroke: #CE9A55; }
+      .wnf   { fill: #CE9A55; }
+      .softf { fill: #8B9AA6; }
+      .guide { stroke: #6EB4E4; }
+    }
+  </style>
+  <rect class="bg" x="-16" y="-16" width="792" height="246"/>
+  <defs>
+    <marker id="dimL" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="acf" d="M9,1 L0,5 L9,9 z"/></marker>
+    <marker id="dimR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="acf" d="M0,1 L9,5 L0,9 z"/></marker>
+  </defs>
+
+  <g class="guide">
+    <line x1="60"  y1="20" x2="60"  y2="200"/>
+    <line x1="200" y1="20" x2="200" y2="200"/>
+    <line x1="220" y1="20" x2="220" y2="200"/>
+    <line x1="360" y1="20" x2="360" y2="200"/>
+    <line x1="380" y1="20" x2="380" y2="200"/>
+    <line x1="520" y1="20" x2="520" y2="200"/>
+    <line x1="540" y1="20" x2="540" y2="200"/>
+    <line x1="680" y1="20" x2="680" y2="200"/>
+  </g>
+
+  <g class="ac" stroke-width="1">
+    <line x1="60"  y1="34" x2="200" y2="34" marker-start="url(#dimL)" marker-end="url(#dimR)"/>
+    <line x1="200" y1="34" x2="220" y2="34"/>
+    <line x1="60"  y1="52" x2="220" y2="52" marker-start="url(#dimL)" marker-end="url(#dimR)"/>
+  </g>
+  <g class="acf" font-size="10.5">
+    <text x="124" y="30">w</text>
+    <text x="204" y="30">g</text>
+    <text x="132" y="48">p = w + g</text>
+  </g>
+
+  <g class="shape">
+    <rect x="60"  y="72" width="140" height="38"/>
+    <rect x="220" y="72" width="140" height="38"/>
+    <rect x="540" y="72" width="140" height="38"/>
+  </g>
+  <g font-size="10.5" text-anchor="middle">
+    <text x="130" y="96">1 track</text>
+    <text x="290" y="96">1 track</text>
+    <text x="610" y="96">1 track</text>
+  </g>
+
+  <g class="shape">
+    <rect x="60"  y="146" width="140" height="38"/>
+    <rect x="220" y="146" width="300" height="38"/>
+  </g>
+  <g font-size="10.5" text-anchor="middle">
+    <text x="130" y="170">1 track</text>
+    <text x="370" y="170">2 tracks &#183; 2p &#8722; g = 300</text>
+  </g>
+
+</svg>

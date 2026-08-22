@@ -9,10 +9,9 @@ design that honours it. `docs/quad-examples.pdf` is ten worked figures, each dra
 this document specifies and printed beside the source that produces it; `docs/quad-examples.py`
 draws it, and the compiler's own rendering of the same ten sources is a golden file in the test
 suite, so a change that moves any of them goes red rather than leaving a claim in a PDF.
-`docs/quad-design.html` is the same argument as an illustrated page, with three figures the prose cannot carry: the same graph in both output
-models, why a second box size still aligns, and port spacing. It is published at
-<https://claude.ai/code/artifact/8fbf5594-1886-425d-8f12-382725fcb9cc>; republishing that file
-updates that address. Edit both when the design changes, or delete the page rather than let it
+`docs/quad-design.md` is the same argument as an illustrated document, with three figures the
+prose cannot carry: the same graph in both output models, why a second box size still aligns,
+and port spacing. Edit both when the design changes, or delete that document rather than let it
 disagree with this file.
 
 ## 1. Verdict of the survey

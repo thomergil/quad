@@ -6,7 +6,7 @@ Diagrams rot. You add one box and spend ten minutes dragging the others around. 
 
 quad puts everything on a grid. One box size, one gap, integer coordinates from the first statement to the last line of SVG.
 
-![A release pipeline drawn as six boxes, the main path straight down the page and a red branch to one side](site/img/release.png)
+![A release pipeline drawn as six boxes, the main path straight down the page and a red branch to one side](docs/img/release.png)
 
 *A release pipeline.*
 
@@ -41,7 +41,7 @@ There are no coordinates anywhere in the language. `samestep` puts boxes in the 
 
 | with `sameline pb eb sb` | without it |
 | --- | --- |
-| ![Two parallel chains of three boxes between a start and an end box](site/img/paths.png) | ![Two parallel chains of three boxes between a start and an end box, drawn without that line](site/img/paths-without.png) |
+| ![Two parallel chains of three boxes between a start and an end box](docs/img/paths.png) | ![Two parallel chains of three boxes between a start and an end box, drawn without that line](docs/img/paths-without.png) |
 
 *Two chains that never touch. Delete the line naming the second one and it bends around the first.*
 
@@ -67,7 +67,7 @@ between pa pb: merge
 
 `lane` puts a band behind the boxes belonging to one person, team or service. `group` draws a region around a set of boxes and moves them as one. A group can run in its own direction, so a diagram going down the page can hold a row going across it.
 
-![An incident review drawn across three swimlanes](site/img/incident.png)
+![An incident review drawn across three swimlanes](docs/img/incident.png)
 
 *Three lanes, six shapes, an arrow back onto the box it left, and one red branch.*
 
@@ -109,7 +109,7 @@ lane records "Records"  { runbook clock timeline }
 role error { escalate, sev -> escalate }
 ```
 
-![A checkout flow across three swimlanes, with a dashed recovery group running left to right](site/img/checkout.png)
+![A checkout flow across three swimlanes, with a dashed recovery group running left to right](docs/img/checkout.png)
 
 *The recovery steps are a group running left to right inside a diagram running down.*
 
@@ -197,5 +197,5 @@ cargo build --release
 ## Read on
 
 - [The manual](docs/quad-book.pdf) — A tutorial, front to back: 133 worked examples over 13 parts.
-- [The design](docs/quad-design.html) — What the language promises, invariant by invariant.
+- [The design](docs/quad-design.md) — What the language promises, invariant by invariant.
 - [Ten figures](docs/quad-examples.pdf) — Ten diagrams drawn on the grid that produced them.

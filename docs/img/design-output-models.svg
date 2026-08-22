@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 838 300" width="838"
+     role="img" aria-label="The same five-node flow drawn twice. On the left, as a continuous-coordinate engine emits it: three different box widths, five diagonal edges, and row gaps of 15, 23 and 34 units. On the right, typeset on column tracks: one box size, row gaps all 26 units, the main path dead straight down one track, the branch routed orthogonally through a lane, and every box edge landing on a dashed grid line.">
+  <style>
+    /* Literal colours rather than custom properties: this file is read as an image, and not
+       every SVG renderer resolves var(). The dark block is the page palette's dark half. */
+    svg    { color: #16202B; }
+    .bg    { fill: #FFFFFF; }
+    text   { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fill: currentColor; }
+    .ac    { stroke: #175E92; }
+    .acf   { fill: #175E92; }
+    .wn    { stroke: #97591A; }
+    .wnf   { fill: #97591A; }
+    .softf { fill: #55636F; }
+    .dim   { opacity: 0.55; }
+    .guide { stroke: #175E92; stroke-width: 1; stroke-dasharray: 2 5; opacity: 0.5; }
+    .shape { fill: none; stroke: currentColor; stroke-width: 1.6; }
+    .edge  { fill: none; stroke: currentColor; stroke-width: 1.4; }
+    @media (prefers-color-scheme: dark) {
+      svg    { color: #DCE4EB; }
+      .bg    { fill: #151C22; }
+      .ac    { stroke: #6EB4E4; }
+      .acf   { fill: #6EB4E4; }
+      .wn    { stroke: #CE9A55; }
+      .wnf   { fill: #CE9A55; }
+      .softf { fill: #8B9AA6; }
+      .guide { stroke: #6EB4E4; }
+    }
+  </style>
+  <rect class="bg" x="-16" y="-16" width="838" height="300"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <!-- ============ panel A : ragged ============ -->
+  <text class="dim" x="0" y="12" font-size="11" letter-spacing="0.1em">AS THE ENGINE EMITS IT</text>
+  <g class="edge" marker-end="url(#ah)">
+    <path d="M170,64 L158,79"/>
+    <path d="M158,123 L116,146"/>
+    <path d="M224,101 L255,150"/>
+    <path d="M116,176 L174,210"/>
+    <path d="M255,178 L200,210"/>
+  </g>
+  <g class="shape">
+    <rect x="100" y="30" width="140" height="34"/>
+    <polygon points="158,79 224,101 158,123 92,101"/>
+    <rect x="64" y="146" width="104" height="30"/>
+    <rect x="196" y="150" width="118" height="28"/>
+    <rect x="136" y="210" width="76" height="32"/>
+  </g>
+  <g font-size="10.5" text-anchor="middle">
+    <text x="170" y="51">Receive order</text>
+    <text x="158" y="105">valid?</text>
+    <text x="116" y="165">Charge card</text>
+    <text x="255" y="169">Reject order</text>
+    <text x="174" y="230">Done</text>
+  </g>
+  <g class="wn" stroke-width="1">
+    <line x1="330" y1="64"  x2="342" y2="64"/><line x1="330" y1="79"  x2="342" y2="79"/><line x1="336" y1="64"  x2="336" y2="79"/>
+    <line x1="330" y1="123" x2="342" y2="123"/><line x1="330" y1="146" x2="342" y2="146"/><line x1="336" y1="123" x2="336" y2="146"/>
+    <line x1="330" y1="176" x2="342" y2="176"/><line x1="330" y1="210" x2="342" y2="210"/><line x1="336" y1="176" x2="336" y2="210"/>
+  </g>
+  <g class="wnf" font-size="10">
+    <text x="348" y="75">15</text>
+    <text x="348" y="138">23</text>
+    <text x="348" y="197">34</text>
+  </g>
+
+  <!-- ============ panel B : typeset ============ -->
+  <text class="acf" x="420" y="12" font-size="11" letter-spacing="0.1em">TYPESET ON COLUMN TRACKS</text>
+  <g class="guide">
+    <line x1="540" y1="22" x2="540" y2="248"/>
+    <line x1="640" y1="22" x2="640" y2="248"/>
+    <line x1="660" y1="22" x2="660" y2="248"/>
+    <line x1="760" y1="22" x2="760" y2="248"/>
+  </g>
+  <g class="edge" marker-end="url(#ah)">
+    <path d="M590,60 L590,86"/>
+    <path d="M590,116 L590,142"/>
+    <path d="M590,172 L590,198"/>
+    <path d="M640,101 L710,101 L710,142"/>
+    <path d="M710,172 L710,185 L615,185 L615,198"/>
+  </g>
+  <g class="shape">
+    <rect x="540" y="30" width="100" height="30"/>
+    <polygon points="590,86 640,101 590,116 540,101"/>
+    <rect x="540" y="142" width="100" height="30"/>
+    <rect x="660" y="142" width="100" height="30"/>
+    <rect x="540" y="198" width="100" height="30"/>
+  </g>
+  <g font-size="10.5" text-anchor="middle">
+    <text x="590" y="49">Receive</text>
+    <text x="590" y="105">valid?</text>
+    <text x="590" y="161">Charge</text>
+    <text x="710" y="161">Reject</text>
+    <text x="590" y="217">Done</text>
+  </g>
+  <g class="softf" font-size="10">
+    <text x="597" y="133">yes</text>
+    <text x="666" y="96">no</text>
+  </g>
+  <g class="ac" stroke-width="1">
+    <line x1="768" y1="60"  x2="780" y2="60"/><line x1="768" y1="86"  x2="780" y2="86"/><line x1="774" y1="60"  x2="774" y2="86"/>
+    <line x1="768" y1="116" x2="780" y2="116"/><line x1="768" y1="142" x2="780" y2="142"/><line x1="774" y1="116" x2="774" y2="142"/>
+    <line x1="768" y1="172" x2="780" y2="172"/><line x1="768" y1="198" x2="780" y2="198"/><line x1="774" y1="172" x2="774" y2="198"/>
+  </g>
+  <g class="acf" font-size="10">
+    <text x="786" y="76">26</text>
+    <text x="786" y="132">26</text>
+    <text x="786" y="188">26</text>
+  </g>
+
+</svg>

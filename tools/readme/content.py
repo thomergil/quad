@@ -1,8 +1,7 @@
-"""What the page says, once, for both the website and the README.
+"""What the README says.
 
-Two renderings of one page would drift the day someone fixed a sentence in whichever they had
-open. So the page is a list of blocks here, and `build_site.py` turns the same list into HTML for
-thomer.com and into Markdown for the repository's front page.
+The page is a list of blocks here rather than Markdown in the file itself, so a figure is named
+once and drawn from the corpus it points at. `build_readme.py` turns the list into `README.md`.
 
 The shape follows what the diagram languages do on their own front pages — pikchr, PlantUML,
 Mermaid, Graphviz, nomnoml, kroki — and what the general-purpose ones do — Zig, Roc, Gleam:
@@ -27,11 +26,6 @@ TAGLINE = (
     "works out where everything goes and lines it up."
 )
 
-DESCRIPTION = (
-    "quad is a small language for flow diagrams. You write the boxes and the arrows; quad "
-    "works out where everything goes and lines it up on a grid."
-)
-
 
 class Heading(NamedTuple):
     text: str
@@ -50,9 +44,6 @@ class Prose(NamedTuple):
 
 class Figure(NamedTuple):
     """One example from the corpus, drawn and printed.
-
-    Whether the source sits beside the picture or under it is not set here: it follows from how
-    long the source's lines are and how tall the drawing is, which `build_site.py` works out.
 
     Every figure prints its source. What is printed is the text the picture was compiled from,
     never an edited version of it, so a reader can copy any drawing on the page and get it back.
@@ -228,10 +219,9 @@ KIN = [
      "to describe."),
 ]
 
-# Where a reader goes next. The href is resolved by each rendering, since the two sit at
-# different depths.
+# Where a reader goes next. Every href is relative to `docs/`, which is where all three sit.
 LINKS = [
     ("The manual", "quad-book.pdf", "A tutorial, front to back: 133 worked examples over 13 parts."),
-    ("The design", "quad-design.html", "What the language promises, invariant by invariant."),
+    ("The design", "quad-design.md", "What the language promises, invariant by invariant."),
     ("Ten figures", "quad-examples.pdf", "Ten diagrams drawn on the grid that produced them."),
 ]

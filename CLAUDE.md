@@ -12,17 +12,20 @@ part of it wrong the plan changes and says why. Where the code is merely behind 
 close the gap rather than rewrite the document to match. Recording what is owed is the last
 resort, and what is recorded stays visible until it is done.
 
-`docs/quad-design.html` restates `DESIGN.md` as an illustrated page and `docs/quad-examples.pdf`
+`docs/quad-design.md` restates `DESIGN.md` as an illustrated document and `docs/quad-examples.pdf`
 draws ten worked figures. Both must agree with `DESIGN.md`; the alternative is deleting them,
 not letting them drift. `docs/quad-book.pdf` is the manual, built by `tools/book/build_book.py`
 from the corpus in `examples/`; it is rebuilt in the same commit as anything it draws.
 
-`site/` is the page at thomer.com/quad and `README.md` is the same page as Markdown. Both are
-written by `tools/site/build_site.py` from the prose in `tools/site/content.py` and the figures
-it names, so neither is edited by hand — an edit to either is overwritten by the next build. The
-website's own `make build` rsyncs `site/` into its `src/quad/`, where Template Toolkit wraps it
-in the site's header and footer. The builder needs `rsvg-convert`, which is what turns quadc's
-SVG into the PNGs both pages show.
+The repository is the only place quad is published, so every document here renders on GitHub.
+That is why the design document is Markdown and its three figures are SVG files in `docs/img/`
+rather than markup inside a page: GitHub shows an HTML file as its source.
+
+`README.md` is written by `tools/readme/build_readme.py` from the prose in
+`tools/readme/content.py` and the figures it names, so it is not edited by hand — an edit to it
+is overwritten by the next build. The builder needs `rsvg-convert`, which is what turns quadc's
+SVG into the PNGs the README shows. It writes those PNGs into `docs/img/` and clears only the
+PNGs there, since the design document's figures share the directory.
 
 ## The rules the code is held to
 
