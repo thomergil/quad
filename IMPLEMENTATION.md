@@ -215,12 +215,11 @@ graph that still fails, which is what makes a report from it actionable.
 fresh one, comparing bytes. I10 compiles with roles and again with every `role` statement
 stripped, comparing coordinates.
 
-**The ten figures.** Each worked figure in `docs/quad-examples.pdf` names the corpus source it
-draws, and the compiler's own SVG for that source is committed beside the test. This is the
-acceptance suite: it ties the compiler to the examples the design document argues from, so a
-change that breaks figure 5 breaks a test rather than a claim in a PDF. The same test runs
-`quadc` again in a new process and compares the bytes, which is the half of I7 no in-process
-test can reach.
+**The ten figures.** Ten sources from the corpus, chosen to cover lanes, roles, groups,
+`covers`, self-loops and parallel edges, each with the compiler's own SVG committed beside the
+test. This is the acceptance suite: it ties the compiler to the examples the design document
+argues from, so a change that moves figure 5 breaks a test. The same test runs `quadc` again in
+a new process and compares the bytes, which is the half of I7 no in-process test can reach.
 
 **The conflict corpus.** One source per conflict shape named in section 4.5 — a node in two lanes, a group across two lanes, a group written inside itself, a `covers`
 its subject cannot reach, a `between` whose centre falls in a gutter, a node a `sameline` pulls out
@@ -274,7 +273,7 @@ changes the numbers in the run, not the contract around it.
 The pipeline runs end to end and nothing in this document is owed. `quadc build`, `quadc fmt`,
 `quadc lint`, `quadc suggest` and `quadc why` work; all four backends of section 8.1 step 8
 write; `quad-invariant` enforces I1 to I6 and I9 to I11 on the finished geometry, the same
-registry the property tests call; and the ten worked figures are golden files checked in a
+registry the property tests call; and the ten figures are golden files checked in a
 process of their own. `cargo test --workspace` is the whole check scope.
 
 ## 10. What this design leaves alone
@@ -314,5 +313,5 @@ y, and a group that declares a direction of its own is laid out along that one w
 places the group. The backends share a walk for the same reason the checks share a registry:
 whatever two of them would otherwise decide separately is decided once above both. The main test
 generates random diagrams and asserts that each one either satisfies every invariant or fails
-with a named conflict, and the ten worked figures are snapshot tests, so the document and the
-compiler cannot disagree without something going red.
+with a named conflict, and the ten figures are snapshot tests, so a change that moves any of
+them goes red rather than passing unread.

@@ -5,11 +5,7 @@ are `.quad`; the compiler is `quadc`. The name is a label and can change without
 anything below.
 
 This document is the source of truth for the language. `IMPLEMENTATION.md` is the compiler
-design that honours it. `docs/quad-examples.pdf` is ten worked figures, each drawn on the grid
-this document specifies and printed beside the source that produces it; `docs/quad-examples.py`
-draws it, and the compiler's own rendering of the same ten sources is a golden file in the test
-suite, so a change that moves any of them goes red rather than leaving a claim in a PDF.
-`docs/quad-design.md` is the same argument as an illustrated document, with three figures the
+design that honours it. `docs/quad-design.md` is the same argument as an illustrated document, with three figures the
 prose cannot carry: the same graph in both output models, why a second box size still aligns,
 and port spacing. Edit both when the design changes, or delete that document rather than let it
 disagree with this file.
@@ -969,9 +965,9 @@ edges with one segment, equal port gaps on every side, one width for every lane,
 footprint across a lane boundary. I10 is the second layout of step 7. I7 is a golden-file test
 run twice in one process and once in a fresh one, so an emitter that leaks a timestamp into its
 output fails it. I8 is a set of conflicting sources that must each fail with a named conflict
-rather than a picture. The ten worked figures are golden files of the compiler's own SVG, so a
-change that moves anything in them fails the suite rather than leaving a claim in a PDF; the
-same test runs `quadc` again in a new process and compares the bytes.
+rather than a picture. Ten diagrams from the corpus are pinned as golden files of the
+compiler's own SVG, so a change that moves anything in them fails the suite; the same test runs
+`quadc` again in a new process and compares the bytes.
 
 ## 9. Scope of this document
 

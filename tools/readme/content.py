@@ -223,5 +223,4 @@ KIN = [
 LINKS = [
     ("The manual", "quad-book.pdf", "A tutorial, front to back: 133 worked examples over 13 parts."),
     ("The design", "quad-design.md", "What the language promises, invariant by invariant."),
-    ("Ten figures", "quad-examples.pdf", "Ten diagrams drawn on the grid that produced them."),
 ]

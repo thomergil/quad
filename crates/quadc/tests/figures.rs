@@ -1,8 +1,8 @@
-//! The ten worked figures, pinned.
+//! The ten figures, pinned.
 //!
-//! `docs/quad-examples.pdf` draws ten diagrams and says the compiler produces that geometry.
-//! Until this test existed that was a claim in a PDF; here it is the committed SVG for each of
-//! the ten sources, so a change that moves anything in them fails the suite.
+//! Ten sources from the corpus, between them covering lanes, roles, groups, `covers`, self-loops
+//! and parallel edges, each with the compiler's own SVG committed beside this test, so a change
+//! that moves anything in them fails the suite.
 //!
 //! This also carries the half of I7 no in-process test can: the compiler is run again in a fresh
 //! process and its bytes compared, so an emitter that leaked a timestamp, an address or an
@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// The ten figures of `docs/quad-examples.pdf`, and the source each one draws.
+/// The ten figures, and the source each one draws.
 const FIGURES: [(&str, &str); 10] = [
     ("01-swimlanes", "examples/08-lanes/03-three-lanes.quad"),
     ("02-roles", "examples/09-roles/01-one-role.quad"),

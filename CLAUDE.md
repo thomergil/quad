@@ -12,9 +12,9 @@ part of it wrong the plan changes and says why. Where the code is merely behind 
 close the gap rather than rewrite the document to match. Recording what is owed is the last
 resort, and what is recorded stays visible until it is done.
 
-`docs/quad-design.md` restates `DESIGN.md` as an illustrated document and `docs/quad-examples.pdf`
-draws ten worked figures. Both must agree with `DESIGN.md`; the alternative is deleting them,
-not letting them drift. `docs/quad-book.pdf` is the manual, built by `tools/book/build_book.py`
+`docs/quad-design.md` restates `DESIGN.md` as an illustrated document. It must agree with
+`DESIGN.md`; the alternative is deleting it, not letting it drift. `docs/quad-book.pdf` is the
+manual, built by `tools/book/build_book.py`
 from the corpus in `examples/`; it is rebuilt in the same commit as anything it draws.
 
 The repository is the only place quad is published, so every document here renders on GitHub.
@@ -103,8 +103,8 @@ conflict naming two spans; that is I8 and the rest in a single property. It gene
 invariants are about — lanes, groups, all four flows — because an invariant nothing generates is
 an invariant nothing checks.
 
-The ten worked figures are golden files of the compiler's own SVG, rewritten deliberately when a
-change is meant. A snapshot that moves without anyone deciding it should is the failure this
+Ten diagrams from the corpus are pinned as golden files of the compiler's own SVG, rewritten
+deliberately when a change is meant. A snapshot that moves without anyone deciding it should is the failure this
 catches; re-blessing one without reading the diff wastes it.
 
 The whole check scope is `cargo test --workspace`, and it is green before anything is called
