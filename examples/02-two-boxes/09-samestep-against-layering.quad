@@ -1,5 +1,5 @@
 # title: samestep moves what comes after
-# note: When `samestep` moves a box to a later step, every box that comes after it moves down as well.
+# note: When `samestep` moves a box to a later step, every box that comes after it moves a step later as well.
 # without: samestep store audit
 # see: 02-two-boxes/08-samestep.quad
 

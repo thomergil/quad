@@ -1,5 +1,5 @@
-# title: The box above them
-# note: A box with several boxes under it is drawn over the middle of them.
+# title: Centring over several boxes
+# note: A box that points at several is drawn at the middle of them.
 
 box parent "Parent"
 box one "One"

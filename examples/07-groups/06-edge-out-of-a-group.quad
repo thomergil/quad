@@ -1,5 +1,5 @@
 # title: An arrow from the whole group
-# note: The same the other way round: either end of an arrow may be a group.
+# note: Either end of an arrow may be a group, so an arrow can leave one as well as arrive at one.
 
 box a "A"
 box b "B"

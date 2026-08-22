@@ -1,5 +1,5 @@
 # title: side right
-# note: The other side, which is not the side this branch takes on its own.
+# note: The same statement with `right`, which moves the branch to the other side of the line.
 # see: 03-placing/08-side-left.quad
 # without: side aside right
 

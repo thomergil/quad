@@ -1,5 +1,5 @@
 # title: Three lanes
-# note: One step can hand over to the next band along, which is what this shape of diagram is for.
+# note: Work hands over from one lane to the next, which is what lanes are for.
 
 box place "Place order"
 box validate "Validate order"

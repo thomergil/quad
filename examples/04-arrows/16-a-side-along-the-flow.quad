@@ -1,5 +1,5 @@
 # title: The side the diagram runs out of
-# note: `.out` is the side a box's arrows normally leave by. Naming it sends this arrow out of the bottom instead of out of a side.
+# note: `.out` names the side the diagram runs out of: the bottom under `flow down`. Naming it sends this arrow out of there rather than out of the left or the right.
 
 box collect "Collect"
 box report "Report"

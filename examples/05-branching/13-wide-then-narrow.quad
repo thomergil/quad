@@ -1,5 +1,5 @@
 # title: Wide, then narrow
-# note: Four boxes at one step, all pointing at the same box below.
+# note: Four boxes at one step, all pointing at the same box in the next one.
 
 box top "Top"
 box a "A"
