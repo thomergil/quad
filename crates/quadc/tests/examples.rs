@@ -345,6 +345,90 @@ fn no_prose_in_the_book_uses_a_word_the_reader_has_not_been_given() {
     );
 }
 
+/// A row and a column swap places under `flow right`.
+///
+/// The book measures across the flow in lines, which is the word `sameline` already gave the
+/// reader. A sentence that says column for something following the flow is right for one drawing
+/// and backwards for the next, which is how `apart`, `spans`, `covers` and a group's width all
+/// came to be counted in a word that reverses.
+///
+/// A sentence naming the flow it holds for is what the rule allows, so it is what this looks for:
+/// *with the diagram running across the page, the bands are rows instead of columns* earns its
+/// page words by saying which way the diagram runs.
+#[test]
+fn no_prose_in_the_book_names_an_axis_by_the_page() {
+    let mut offences = Vec::new();
+    for (where_from, prose) in book_prose().into_iter().chain([the_reference_card()]) {
+        for sentence in outside_backticks(&prose).to_lowercase().split(['.', ';', '\n']) {
+            let says_which_way = ["flow", "running", "runs", "run "]
+                .iter()
+                .any(|naming| sentence.contains(naming));
+            if says_which_way {
+                continue;
+            }
+            for word in ["row", "column"] {
+                if whole_word(sentence, word).is_some() {
+                    offences.push(format!("{where_from}: `{word}` in `{}`", sentence.trim()));
+                }
+            }
+        }
+    }
+    assert!(
+        offences.is_empty(),
+        "a sentence measuring across the flow counts lines, or says which flow it holds for:\n  {}",
+        offences.join("\n  ")
+    );
+}
+
+/// A page pointed at by counting from where the reader stands is wrong the day a page moves.
+///
+/// `# see:` is how an example points at another: it names a path, and the book turns that into a
+/// title and a page number when it paginates. Four notes counted instead — *the next three
+/// pages*, *the pages after this one*, *the page before* — and each was a reference that would
+/// rot silently.
+#[test]
+fn no_prose_in_the_book_points_at_a_page_by_position() {
+    const COUNTED_FROM_HERE: [&str; 10] = [
+        "the next page",
+        "next two pages",
+        "next three pages",
+        "next four pages",
+        "the page before",
+        "the pages before",
+        "the page after",
+        "the pages after",
+        "the previous page",
+        "the following page",
+    ];
+    let mut offences = Vec::new();
+    for (where_from, prose) in book_prose().into_iter().chain([the_reference_card()]) {
+        let running = outside_backticks(&prose).to_lowercase();
+        for phrase in COUNTED_FROM_HERE {
+            if running.contains(phrase) {
+                offences.push(format!("{where_from} says `{phrase}`"));
+            }
+        }
+    }
+    assert!(
+        offences.is_empty(),
+        "an example points at another with `# see:`, which paginates:\n  {}",
+        offences.join("\n  ")
+    );
+}
+
+/// The reference card, which the book prints and `book_prose` leaves out.
+///
+/// It is a table of statements rather than prose, so the reader's-words rule does not reach it:
+/// a row spells a statement out, keywords and all. The two rules above are about what a sentence
+/// means and hold here as much as anywhere.
+fn the_reference_card() -> (String, String) {
+    (
+        "the reference card".to_string(),
+        std::fs::read_to_string(examples_root().join("REFERENCE.md"))
+            .expect("the reference card reads"),
+    )
+}
+
 /// The text with every backticked span blanked out, keeping the length so offsets still line up.
 fn outside_backticks(prose: &str) -> String {
     let mut out = String::with_capacity(prose.len());
