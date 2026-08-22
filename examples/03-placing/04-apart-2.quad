@@ -1,6 +1,6 @@
 # title: apart
 # note: Sometimes two branches need room between them. `apart` sets how far apart two boxes sit.
-# about: The number counts columns, not millimetres. That way it still means the same thing if you change the type size later, and quad keeps every other gap even.
+# about: The number counts lines, not millimetres. That way it still means the same thing if you change the type size later, and quad keeps every other gap even.
 # without: apart near far: 2 tracks
 
 box parent "Parent"

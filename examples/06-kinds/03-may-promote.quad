@@ -1,5 +1,5 @@
 # title: Letting a kind grow
-# note: Two numbers in `spans` mean the kind may be one column wide or two. The narrower one is used where the words fit it.
+# note: Two numbers in `spans` mean the kind may take one line or two. The narrower one is used where the words fit it.
 
 kind stage box spans [1, 2]
 stage build "Build"

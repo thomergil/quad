@@ -21,7 +21,7 @@ sameline a b c | These boxes sit on one line in the direction the diagram runs.
 samestep a b c | These boxes sit in the same step, whatever the arrows would have done.
 order p: a b c | The order of what comes out of `p`, left to right.
 side x left | Which side of the first `sameline` `x` and everything after it falls on. `right` is the other.
-apart a b: 2 tracks | Exactly how many columns sit between these two.
+apart a b: 2 tracks | Exactly how many lines sit between these two.
 between a b: x | `x` sits at the middle of what the boxes before the colon cover.
 covers x: a b c | `x` is as wide as the boxes named, without you writing how many.
 

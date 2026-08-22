@@ -1,5 +1,5 @@
 # title: Two straight paths
-# note: Two runs of boxes with none in common, held two columns apart, with the box they leave and the box they meet at both placed by name.
+# note: Two runs of boxes with none in common, held two lines apart, with the box they leave and the box they meet at both placed by name.
 # without: sameline pb eb sb
 
 io  ingest "Ingest"

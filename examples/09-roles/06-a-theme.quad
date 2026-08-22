@@ -1,5 +1,5 @@
 # title: A theme
-# note: A theme is a separate file holding the colours, the typeface and the grid. The diagram below names none of them.
+# note: A theme is a separate file holding the colours, the typeface and the grid. The source names none of them.
 # about: The source says what the diagram is; the theme says how it should look. That is what lets one diagram be drawn two ways.
 # theme: night.toml
 

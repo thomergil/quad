@@ -156,6 +156,13 @@ port, channel, layering, successor, or "the compiler". Those words are the machi
 does not have them and the book never defines them. The compiler and `DESIGN.md` keep their own
 vocabulary — the rule is about the manual.
 
+**Never name an axis by the page.** A **row** and a **column** swap places under `flow right`, so
+a sentence that uses either for something following the flow says the opposite of what it means
+half the time. `apart` counts **lines**, `spans` and `covers` are measured in them, and boxes on
+one line are what `sameline` puts there. The same goes for down, up, above, below and further on:
+where a sentence really is about one drawing's orientation — *with the diagram running across the
+page, the bands are rows instead of columns* — it names the flow that makes it true.
+
 **A keyword in prose goes in backticks**, and the book sets it in bold. A sentence naming four
 keywords is unreadable without it.
 

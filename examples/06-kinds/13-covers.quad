@@ -1,5 +1,5 @@
 # title: covers
-# note: Sometimes one box serves several others and should be as wide as all of them together. `covers` says so without you counting columns.
+# note: Sometimes one box serves several others and should be as wide as all of them together. `covers` says so without you counting lines.
 # about: It stretches from the first box it names to the last. Add another to the list and the box is still the right size.
 # without: covers broker: wa wb wc
 

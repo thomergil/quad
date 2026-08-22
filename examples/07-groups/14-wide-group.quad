@@ -1,5 +1,5 @@
 # title: How wide a group gets
-# note: The boxes inside set it: three side by side make a region three columns wide.
+# note: The boxes inside set it: three side by side make a region three lines wide.
 
 box top "Top"
 box a "A"
