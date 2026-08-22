@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="288pt" height="320pt" viewBox="0 0 288 320">
-  <!-- quad: face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf#64ed84f763426946 -->
+  <!-- quad: face DejaVu Sans#64ed84f763426946 -->
   <rect x="24" y="32" width="120" height="128" fill="none" stroke="#71757c" stroke-width="0.7" stroke-dasharray="3 3"/>
   <rect x="45.6" y="27.32" width="27.06" height="8.64" fill="#ffffff"/>
   <text x="48" y="34.52" font-family="DejaVu Sans" font-size="7.2" fill="#71757c">Ingest</text>

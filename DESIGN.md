@@ -503,12 +503,19 @@ a file that says nothing about it inherits it. The in-file block is an override,
 diagram that needs its own proportions:
 
 ```quad
-grid { unit 4pt; cell 24 x 8; gutter 6; rhythm 8; face "Inter" 9pt }
+grid { unit 4pt; cell 24 x 8; gutter 6; rhythm 8; face "DejaVu Sans" 9pt }
 ```
 
 Optional, once, at the top of the file and before the `diagram` block. This is the only place in
 a source file where a length may appear. `face` pins the font: size classes are measured with it
 and the whole geometry follows from them, so I7 is a promise about a source *and* a grid.
+
+Section 8.3 makes the compiler carry its face rather than resolve one on the machine, and that
+settles what `face` may name: the face this build carries. Naming another is a conflict, not a
+request — measuring `Inter` with the face at hand would draw a diagram nobody asked for, and
+looking `Inter` up on the machine is the drift I7 refuses. A build carrying more than one face
+would widen the list; nothing here promises one face forever, only that the list is the build's
+and not the machine's.
 
 ### 5.4 The intent vocabulary
 

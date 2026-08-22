@@ -56,7 +56,7 @@ quad-geom        Units, Tracks, Ranks, Axis, Flow, PageRect, PortSlot
 quad-syntax      lexer, parser, AST, Span
                  no geometry types: a parse cannot compute a position
 quad-model       Document, resolved names, the constraint sets, Conflict
-quad-theme       grid, role map, face resolution
+quad-theme       grid, role map, the face the binary carries
 quad-layout      measure → layer → place → route
 quad-invariant   the invariant traits and I1–I10
                  depends on geom and model, never on layout
@@ -148,6 +148,15 @@ of those. A colour is a `Colour` rather than a string, so a malformed one is ref
 read instead of reaching three backends that each parsed it again — one of which wrote it through
 unchanged while the other two quietly drew black. Nothing in `quad-emit` holds a colour or a dash
 length of its own: `walk` hands each one down, so changing the house grey is one line in one file.
+
+**The face.** quadc carries `DejaVu Sans` in the binary — `include_bytes!` in `quad-theme`, its
+license beside it — and never reads a font from the machine. I7 says the source and the grid
+decide the layout, and a font found on the machine makes the machine part of the input: two
+copies of one family differ between releases and between platforms, so the same file would draw
+differently on a laptop and on a build server, silently, because a box measured a hair wider is
+still a legal diagram. Carrying the bytes also means quadc runs where no font package does; the
+compiler reading `/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf` failed on macOS at the first
+diagram. A theme naming another family is refused rather than measured with this one.
 
 **Shaped text.** `measure` shapes each label once, with the pinned face, and the positioned
 glyphs travel through the pipeline to the backends. Nothing re-measures. Section 8.2's rule —

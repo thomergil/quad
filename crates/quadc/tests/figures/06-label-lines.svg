@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="144pt" height="96pt" viewBox="0 0 144 96">
-  <!-- quad: face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf#64ed84f763426946 -->
+  <!-- quad: face DejaVu Sans#64ed84f763426946 -->
   <rect x="24" y="32" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
   <text x="44.405" y="45.375" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Charge card</text>
   <text x="50.553" y="56.625" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">via Stripe</text>

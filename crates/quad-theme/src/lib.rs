@@ -14,4 +14,4 @@ pub use colour::{Colour, NotAColour};
 pub use file::ThemeError;
 pub use metrics::{Embeddable, to_units, FixedMetrics, Metrics, ShapedRun};
 pub use theme::{Chrome, Ink, LoopStyle, Theme};
-pub use truetype::{FaceError, TrueTypeFace};
+pub use truetype::{shipped, FaceError, TrueTypeFace, SHIPPED_FAMILY};

@@ -40,7 +40,7 @@ grid { unit 4pt } | The size everything else is a whole number of. The only plac
 grid { cell 24 x 8 } | How wide and how deep one box is, counted in units.
 grid { gutter 6 } | The gap between boxes side by side.
 grid { rhythm 8 } | The gap between one step and the next.
-grid { face "Inter" 9pt } | The face the words are set in, and the size. Boxes are measured with it.
+grid { face "DejaVu Sans" 9pt } | The face the words are set in, and the size. Boxes are measured with it. quad carries this one face.
 
 ## Running it
 

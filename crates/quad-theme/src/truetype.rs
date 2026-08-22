@@ -111,6 +111,25 @@ impl Metrics for TrueTypeFace {
     }
 }
 
+/// The family name of the face `shipped` returns, and the one every theme in this project pins.
+pub const SHIPPED_FAMILY: &str = "DejaVu Sans";
+
+/// The face quadc carries, read from the bytes compiled into the binary.
+///
+/// Not from the machine's font directories, and deliberately: I7 says a source and a grid decide
+/// the layout, and a face found on the machine makes the machine part of the input. Two copies of
+/// one family differ between releases and between platforms, and the same file would then draw
+/// differently on a laptop and on a build server, silently, since a box that measures a hair
+/// wider is still a legal diagram. Carrying the bytes is what makes the promise checkable.
+///
+/// It also means quadc runs where no font package does. macOS ships no DejaVu at any path, and
+/// the compiler reading one from `/usr/share/fonts` failed there on the first diagram.
+pub fn shipped() -> TrueTypeFace {
+    const BYTES: &[u8] = include_bytes!("../fonts/DejaVuSans.ttf");
+    TrueTypeFace::from_bytes(BYTES.to_vec(), SHIPPED_FAMILY)
+        .expect("the face compiled into the binary parses")
+}
+
 /// A 64-bit FNV-1a hash, identifying a face by its bytes rather than by its filename.
 fn fnv1a(bytes: &[u8]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
@@ -125,10 +144,8 @@ fn fnv1a(bytes: &[u8]) -> u64 {
 mod tests {
     use super::*;
 
-    const DEJAVU: &str = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
-
-    fn face() -> Option<TrueTypeFace> {
-        TrueTypeFace::from_path(DEJAVU).ok()
+    fn face() -> TrueTypeFace {
+        shipped()
     }
 
     #[test]
@@ -147,14 +164,14 @@ mod tests {
 
     #[test]
     fn wider_text_measures_wider() {
-        let Some(face) = face() else { return };
+        let face = face();
         let size = Points::from_pt(9);
         assert!(face.shape("mmmm", size).width > face.shape("iiii", size).width);
     }
 
     #[test]
     fn offsets_are_cumulative_and_end_before_the_width() {
-        let Some(face) = face() else { return };
+        let face = face();
         let run = face.shape("Charge card", Points::from_pt(9));
         assert_eq!(run.offsets.len(), run.text.chars().count());
         assert!(run.offsets.windows(2).all(|w| w[1] > w[0]));
@@ -163,15 +180,15 @@ mod tests {
 
     #[test]
     fn the_identity_follows_the_bytes_rather_than_the_filename() {
-        let Some(face) = face() else { return };
-        let other = TrueTypeFace::from_bytes(std::fs::read(DEJAVU).unwrap(), "renamed").unwrap();
+        let face = face();
+        let other = TrueTypeFace::from_bytes(shipped().data.to_vec(), "renamed").unwrap();
         let checksum = |id: String| id.split('#').nth(1).expect("a checksum").to_string();
         assert_eq!(checksum(face.identity()), checksum(other.identity()));
     }
 
     #[test]
     fn measuring_twice_gives_the_same_answer() {
-        let Some(face) = face() else { return };
+        let face = face();
         let size = Points::from_pt(9);
         assert_eq!(face.shape("Receive order", size), face.shape("Receive order", size));
     }

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="264pt" height="224pt" viewBox="0 0 264 224">
-  <!-- quad: face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf#64ed84f763426946 -->
+  <!-- quad: face DejaVu Sans#64ed84f763426946 -->
   <text x="116" y="13" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Fan out</text>
   <polyline points="120,48 144,48" fill="none" stroke="#1c1e22" stroke-width="1"/>
   <polygon points="144,48 138,45.3 138,50.7" fill="#1c1e22"/>

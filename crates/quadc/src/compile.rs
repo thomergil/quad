@@ -6,7 +6,7 @@
 use quad_invariant::{verify, Verified};
 use quad_model::{Conflict, Violation};
 use quad_syntax::{Span, SyntaxError};
-use quad_theme::{FixedMetrics, Metrics, Theme, TrueTypeFace};
+use quad_theme::{FixedMetrics, Metrics, Theme};
 
 /// Why a source did not compile.
 ///
@@ -92,18 +92,55 @@ pub fn compile_with(source: &str, theme: &Theme, face: &dyn Metrics) -> Result<V
     Ok(verify(layout)?)
 }
 
-/// Loads the face a theme names, falling back to the one the compiler ships.
+/// The face a theme names, which is the one the compiler carries.
 ///
-/// I7 is a promise about a source and the face it was compiled against, so a missing font is
-/// reported rather than silently swapped for another.
+/// quadc ships a single face and measures with its bytes rather than with a file found on the
+/// machine, because I7 promises the same source and grid give the same output everywhere and a
+/// font read from the machine makes the machine part of the input. A theme naming any other
+/// family is refused here rather than measured with this one: silently drawing `Inter` in DejaVu
+/// is the swap that promise exists to prevent.
 pub fn face_for(theme: &Theme) -> Result<Box<dyn Metrics>, String> {
-    const SHIPPED: &str = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
-    match TrueTypeFace::from_path(SHIPPED) {
-        Ok(face) => Ok(Box::new(face)),
-        Err(error) => Err(format!(
-            "{error}. quadc measures every box with the face the grid pins, so it cannot lay out \
-             `{}` without one.",
-            theme.face_family
-        )),
+    if theme.face_family != quad_theme::SHIPPED_FAMILY {
+        return Err(format!(
+            "this build of quadc measures with `{}` and carries no other face, so it cannot lay \
+             out `{}`. Name `{}` in the theme or in the `grid` block.",
+            quad_theme::SHIPPED_FAMILY,
+            theme.face_family,
+            quad_theme::SHIPPED_FAMILY,
+        ));
+    }
+    Ok(Box::new(quad_theme::shipped()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use quad_geom::Points;
+
+    /// The face is in the binary, so this holds on a machine with no fonts installed at all.
+    #[test]
+    fn the_default_theme_measures_without_reading_a_font_file() {
+        let face = face_for(&Theme::default()).expect("the shipped face is carried");
+        assert!(face.shape("Receive order", Points::from_pt(9)).width > Points(0));
+    }
+
+    /// The identity travels into every drawing quadc emits, and a path would make one machine's
+    /// output differ from another's over nothing.
+    #[test]
+    fn the_face_is_identified_by_its_family_and_not_by_a_path() {
+        let face = face_for(&Theme::default()).expect("the shipped face is carried");
+        let identity = face.identity();
+        assert!(identity.starts_with(quad_theme::SHIPPED_FAMILY), "{identity}");
+        assert!(!identity.contains('/'), "{identity}");
+    }
+
+    /// Measuring `Inter` in DejaVu would draw a diagram nobody asked for, so it is a refusal.
+    #[test]
+    fn a_theme_naming_a_face_this_build_does_not_carry_is_refused() {
+        let mut theme = Theme::default();
+        theme.face_family = "Inter".into();
+        let Err(error) = face_for(&theme) else { panic!("a face it does not carry is refused") };
+        assert!(error.contains("Inter"), "{error}");
+        assert!(error.contains(quad_theme::SHIPPED_FAMILY), "{error}");
     }
 }
