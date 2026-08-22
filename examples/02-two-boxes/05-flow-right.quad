@@ -1,0 +1,5 @@
+# title: flow right
+# note: Each box is drawn to the right of the one before it, so the diagram runs across the page.
+
+diagram "Right" { flow right }
+alpha -> beta

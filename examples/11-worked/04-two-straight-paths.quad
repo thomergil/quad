@@ -1,0 +1,19 @@
+# title: Two straight paths
+# note: Two runs of boxes with none in common, held two columns apart, with the box they leave and the box they meet at both placed by name.
+# without: sameline pb eb sb
+
+io  ingest "Ingest"
+box pa "Parse A"
+box ea "Enrich A"
+box sa "Score A"
+box pb "Parse B"
+box eb "Enrich B"
+box sb "Score B"
+end merge "Merge"
+ingest -> pa -> ea -> sa -> merge
+ingest -> pb -> eb -> sb -> merge
+sameline pa ea sa
+sameline pb eb sb
+apart pa pb: 2 tracks
+between pa pb: ingest
+between pa pb: merge

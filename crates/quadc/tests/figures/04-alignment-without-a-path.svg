@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="264pt" height="288pt" viewBox="0 0 264 288">
+  <!-- quad: face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf#64ed84f763426946 -->
+  <polyline points="72,64 72,96" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="72,96 69.3,90 74.7,90" fill="#1c1e22"/>
+  <polyline points="72,128 72,160" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="72,160 69.3,154 74.7,154" fill="#1c1e22"/>
+  <polyline points="120,48 192,48 192,96" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="192,96 189.3,90 194.7,90" fill="#1c1e22"/>
+  <polyline points="120,176 192,176 192,224" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="192,224 189.3,218 194.7,218" fill="#1c1e22"/>
+  <rect x="24" y="32" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="54.181" y="51" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Receive</text>
+  <rect x="24" y="96" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="48.876" y="115" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Transform</text>
+  <rect x="24" y="160" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="55.881" y="179" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Publish</text>
+  <polygon points="144,96 232,96 240,104 240,128 144,128" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <polyline points="232,96 232,104 240,104" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <text x="171.909" y="115" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Audit log</text>
+  <polygon points="144,224 232,224 240,232 240,256 144,256" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <polyline points="232,224 232,232 240,232" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <text x="165.183" y="243" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Metrics sink</text>
+</svg>

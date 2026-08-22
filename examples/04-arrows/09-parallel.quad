@@ -1,0 +1,7 @@
+# title: Two arrows between the same boxes
+# note: Two arrows between the same pair of boxes stay two arrows. Each one leaves from its own place on the side of the box, so both labels can be read.
+
+box job "Run job"
+end failed "Failed"
+job -> failed : timeout
+job -> failed : cancelled

@@ -1,0 +1,12 @@
+# title: A role you invent
+# note: `overnight` means nothing to quad. The file beside this one is what gives it a look.
+# theme: 05-a-role-you-invent.toml
+
+box collect "Collect"
+box batch   "Batch"
+box settle  "Settle"
+box report  "Report"
+
+collect -> batch -> settle -> report
+
+role overnight { batch, settle }

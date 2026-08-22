@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144pt" height="160pt" viewBox="0 0 144 160">
+  <!-- quad: face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf#64ed84f763426946 -->
+  <polyline points="72,64 72,96" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="72,96 69.3,90 74.7,90" fill="#1c1e22"/>
+  <rect x="24" y="32" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="62.541" y="51" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Fine</text>
+  <rect x="24" y="96" width="96" height="32" fill="#fbf1f0" stroke="#b82e24" stroke-width="1.4"/>
+  <text x="52.223" y="115" font-family="DejaVu Sans" font-size="9" fill="#b82e24">Rejected</text>
+</svg>

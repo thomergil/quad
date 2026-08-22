@@ -1,0 +1,11 @@
+# title: Arrows that cross
+# note: Sometimes two arrows have to cross. `quadc lint` counts them, and `quadc suggest` proposes a reordering that removes them.
+
+box a "A"
+box b "B"
+box c "C"
+box d "D"
+a -> d
+b -> c
+samestep a b
+samestep c d

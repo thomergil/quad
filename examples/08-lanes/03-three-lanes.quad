@@ -1,0 +1,11 @@
+# title: Three lanes
+# note: One step can hand over to the next band along, which is what this shape of diagram is for.
+
+box place "Place order"
+box validate "Validate order"
+box authorize "Authorize card"
+end confirm "Confirm to buyer"
+place -> validate -> authorize -> confirm
+lane customer "Customer" { place confirm }
+lane system "System" { validate }
+lane bank "Bank" { authorize }

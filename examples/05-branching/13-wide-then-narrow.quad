@@ -1,0 +1,17 @@
+# title: Wide, then narrow
+# note: Four boxes at one step, all pointing at the same box below.
+
+box top "Top"
+box a "A"
+box b "B"
+box c "C"
+box d "D"
+end sink "Sink"
+top -> a
+top -> b
+top -> c
+top -> d
+a -> sink
+b -> sink
+c -> sink
+d -> sink

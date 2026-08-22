@@ -1,0 +1,7 @@
+# title: A group of one
+# note: A region round a single box.
+
+box a "A"
+box b "B"
+a -> b
+group only "Only" { b }

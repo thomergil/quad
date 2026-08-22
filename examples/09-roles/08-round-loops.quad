@@ -1,0 +1,10 @@
+# title: A theme can change shapes too
+# note: Not only colour: this theme draws a loop as a circle rather than as three corners.
+# theme: round.toml
+
+box wait "Wait"
+box work "Work"
+box done "Done"
+wait -> work : job
+work -> work : retry
+work -> done : ok

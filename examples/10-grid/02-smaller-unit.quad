@@ -1,0 +1,6 @@
+# title: A smaller unit
+# note: `grid` sets the measurements, and `unit` is the size everything else is a multiple of. A smaller one draws the same diagram smaller.
+# about: This is the only place in a diagram a length appears. Everything else is counted in boxes, steps and columns, so changing these numbers moves nothing you wrote.
+
+grid { unit 4pt }
+alpha -> beta

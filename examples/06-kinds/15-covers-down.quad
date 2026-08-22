@@ -1,0 +1,12 @@
+# title: Covering the other way
+# note: With the diagram running down the page the same statement makes a box wide rather than tall.
+# see: 06-kinds/13-covers.quad
+
+box dispatcher "Dispatcher"
+box a "A"
+box b "B"
+box c "C"
+dispatcher -> a
+dispatcher -> b
+dispatcher -> c
+covers dispatcher: a b c

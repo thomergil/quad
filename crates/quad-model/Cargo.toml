@@ -1,0 +1,13 @@
+[package]
+name = "quad-model"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The resolved quad diagram: graph, constraints sorted by consuming stage, and conflicts."
+
+[dependencies]
+quad-geom.workspace = true
+quad-syntax.workspace = true
+quad-theme.workspace = true
+indexmap.workspace = true

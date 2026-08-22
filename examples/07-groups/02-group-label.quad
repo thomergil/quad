@@ -1,0 +1,7 @@
+# title: Naming the region
+# note: Put words in quotes after the group's name and they are drawn on the outline.
+
+box a "A"
+box b "B"
+a -> b
+group ingest "Ingest stage" { a b }

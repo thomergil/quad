@@ -1,0 +1,4 @@
+# title: A long chain
+# note: However long the chain, the gap between one step and the next is the same.
+
+a -> b -> c -> d -> e -> f

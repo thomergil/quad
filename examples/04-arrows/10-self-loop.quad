@@ -1,0 +1,7 @@
+# title: An arrow back to the same box
+# note: Write a box's own name at both ends and the arrow leaves one side and comes back into another.
+
+box fetch "Fetch page"
+box parse "Parse"
+fetch -> fetch : retry
+fetch -> parse

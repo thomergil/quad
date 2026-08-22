@@ -1,0 +1,7 @@
+# title: Two boxes of one kind
+# note: Every box of a kind is drawn the same size, so two of them can be compared.
+
+kind stage box spans [1]
+stage build "Build"
+stage test "Test"
+build -> test

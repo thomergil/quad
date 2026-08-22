@@ -1,0 +1,8 @@
+# title: A group of three
+# note: However many boxes a group holds, they stay next to each other.
+
+box a "A"
+box b "B"
+box c "C"
+a -> b -> c
+group all "All three" { a b c }

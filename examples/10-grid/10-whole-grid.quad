@@ -1,0 +1,7 @@
+# title: All of it at once
+# note: Every value in one block. Set as few of them as you like; the rest keep their usual measurements.
+
+grid { unit 6pt; cell 20 x 8; gutter 4; rhythm 5; face "DejaVu Sans" 8pt }
+box alpha "Receive order"
+box beta "Charge card"
+alpha -> beta

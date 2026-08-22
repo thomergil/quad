@@ -1,0 +1,15 @@
+# title: The same diagram, another theme
+# note: The same source as the page before, drawn against a second theme. Not one box has moved.
+# theme: draft.toml
+# see: 09-roles/06-a-theme.quad
+
+box place "Place order"
+box validate "Validate order"
+box authorize "Authorize card"
+box recover "Recover"
+place -> validate -> authorize
+authorize -> recover : declined
+lane customer "Customer" { place }
+lane system "System" { validate recover }
+lane bank "Bank" { authorize }
+role error { recover, authorize -> recover }

@@ -1,0 +1,210 @@
+[% INCLUDE header.html
+  title = 'quad — a language for flow diagrams'
+  description = 'quad is a small language for flow diagrams. You write the boxes and the arrows; quad works out where everything goes and lines it up on a grid.'
+%]
+
+<style>
+.lede { font-size: 1.15rem; color: #444; margin-bottom: 2rem; }
+.quad-figure { margin: 1.75rem 0; padding: 0; }
+.quad-figure img { display: block; margin: 0 auto; max-width: 100%; box-shadow: none; }
+.quad-figure pre { margin: 0; }
+.quad-figure figcaption {
+  font-size: 0.9rem; color: #666; margin-top: 0.75rem; text-align: center;
+}
+/* Source beside the picture, for a drawing taller than it is wide. */
+.quad-beside { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: center; }
+.quad-beside pre { font-size: 0.78em; align-self: stretch; overflow-x: auto; }
+.quad-beside figcaption { grid-column: 1 / -1; margin-top: 0.25rem; }
+.quad-pair { display: flex; gap: 1.25rem; align-items: flex-start; }
+.quad-pair > div { flex: 1; min-width: 0; text-align: center; }
+.quad-label { display: block; font-size: 0.85rem; color: #666; margin-top: 0.5rem; }
+.quad-kin li { margin-bottom: 0.5rem; }
+h4 { margin-bottom: 0.25rem; }
+h4 + p { margin-top: 0; }
+@media (max-width: 620px) {
+  .quad-beside { grid-template-columns: 1fr; }
+  .quad-pair { display: block; }
+  .quad-pair > div + div { margin-top: 1.25rem; }
+}
+</style>
+
+<h2 id="top" class="title">quad</h2>
+<p class="lede">quad is a small language for flow diagrams. You write the boxes and the arrows; quad works out where everything goes and lines it up.</p>
+<p>Diagrams rot. You add one box and spend ten minutes dragging the others around. You hand the file to a graph layout tool and everything jumps. Labels of different lengths give you boxes of different widths. Arrows come out almost straight. Gaps come out almost even.</p>
+<p>quad puts everything on a grid. One box size, one gap, integer coordinates from the first statement to the last line of SVG.</p>
+<figure class="quad-figure quad-beside">
+  <pre><code>diagram &quot;Release&quot; { flow down }
+
+kind stage box spans [1, 2]
+
+stage  build  &quot;Build&quot;
+stage  test   &quot;Run tests&quot;
+choice green  &quot;All green?&quot;
+stage  sign   &quot;Sign artifacts&quot;
+stage  notify &quot;Notify author&quot;
+end    ship   &quot;Publish release&quot;
+
+build -&gt; test -&gt; green
+green -&gt; sign : yes
+green -&gt; notify : no
+sign -&gt; ship
+notify -&gt; ship
+
+sameline build test green sign ship
+order green: sign notify
+role error { notify, green -&gt; notify }</code></pre>
+  <div class="quad-shot">
+    <img src="img/release.png" alt="A release pipeline drawn as six boxes, the main path straight down the page and a red branch to one side">
+  </div>
+  <figcaption>A release pipeline.</figcaption>
+</figure>
+<p><code>box</code>, <code>choice</code> and <code>end</code> draw the shapes. <code>-&gt;</code> draws an arrow, and a word after a colon labels it. <code>sameline</code> is what keeps the main path straight. <code>role error</code> marks the branch that goes wrong; the colour for it lives in a theme file.</p>
+<h3>What you write</h3>
+<p>There are no coordinates anywhere in the language. <code>samestep</code> puts boxes in the same step. <code>apart</code> says how far apart two of them sit. <code>between</code> puts a box in the middle of others. Turn the whole thing sideways with <code>flow right</code> and they all still hold.</p>
+<figure class="quad-figure">
+  <div class="quad-pair">
+    <div><img src="img/paths.png" alt="Two parallel chains of three boxes between a start and an end box"><span class="quad-label">with <code>sameline pb eb sb</code></span></div>
+    <div><img src="img/paths-without.png" alt="Two parallel chains of three boxes between a start and an end box, drawn without that line"><span class="quad-label">without it</span></div>
+  </div>
+  <figcaption>Two chains that never touch. Delete the line naming the second one and it bends around the first.</figcaption>
+</figure>
+<pre><code>io  ingest &quot;Ingest&quot;
+box pa &quot;Parse A&quot;
+box ea &quot;Enrich A&quot;
+box sa &quot;Score A&quot;
+box pb &quot;Parse B&quot;
+box eb &quot;Enrich B&quot;
+box sb &quot;Score B&quot;
+end merge &quot;Merge&quot;
+ingest -&gt; pa -&gt; ea -&gt; sa -&gt; merge
+ingest -&gt; pb -&gt; eb -&gt; sb -&gt; merge
+sameline pa ea sa
+sameline pb eb sb
+apart pa pb: 2 tracks
+between pa pb: ingest
+between pa pb: merge</code></pre>
+<h3>Lanes and groups</h3>
+<p><code>lane</code> puts a band behind the boxes belonging to one person, team or service. <code>group</code> draws a region around a set of boxes and moves them as one. A group can run in its own direction, so a diagram going down the page can hold a row going across it.</p>
+<figure class="quad-figure">
+  <img src="img/incident.png" alt="An incident review drawn across three swimlanes">
+  <figcaption>Three lanes, six shapes, an arrow back onto the box it left, and one red branch.</figcaption>
+</figure>
+<pre><code>diagram &quot;Incident review&quot; { flow down }
+
+io     page    &quot;Page on call&quot;
+box    triage  &quot;Triage&quot;
+choice sev     &quot;Severity?&quot;
+box    mitigate &quot;Mitigate&quot;
+box    escalate &quot;Escalate&quot;
+box    verify  &quot;Verify fix&quot;
+box    postmortem &quot;Write postmortem&quot;
+end    closed  &quot;Closed&quot;
+
+note   runbook &quot;Runbook&quot;
+mark   clock   &quot;SLA clock&quot;
+box    timeline &quot;Timeline&quot;
+
+page -&gt; triage -&gt; sev
+sev -&gt; mitigate : low
+sev -&gt; escalate : high
+mitigate -&gt; verify
+escalate -&gt; verify
+verify -&gt; postmortem -&gt; closed
+triage -&gt; runbook
+runbook -&gt; clock -&gt; timeline
+mitigate -&gt; mitigate : retry
+
+sameline page triage sev mitigate verify postmortem closed
+samestep mitigate escalate
+sameline runbook clock timeline
+order sev: mitigate escalate
+
+lane oncall  &quot;On call&quot;  { page triage sev mitigate verify postmortem closed }
+lane manager &quot;Manager&quot;  { escalate }
+lane records &quot;Records&quot;  { runbook clock timeline }
+
+role error { escalate, sev -&gt; escalate }</code></pre>
+<figure class="quad-figure">
+  <img src="img/checkout.png" alt="A checkout flow across three swimlanes, with a dashed recovery group running left to right">
+  <figcaption>The recovery steps are a group running left to right inside a diagram running down.</figcaption>
+</figure>
+<pre><code>diagram &quot;Checkout&quot; {
+  flow down
+}
+
+box place     &quot;Place order&quot;
+box validate  &quot;Validate order&quot;
+box authorize &quot;Authorize card&quot;
+box ship      &quot;Ship&quot;
+end confirm   &quot;Confirm to buyer&quot;
+
+box log       &quot;Log failure&quot;
+box notify    &quot;Notify buyer&quot;
+box hold      &quot;Hold order&quot;
+
+place -&gt; validate -&gt; authorize
+authorize -&gt; ship : approved
+authorize -&gt; recovery : declined
+ship -&gt; confirm
+log -&gt; notify -&gt; hold
+
+group recovery &quot;Recovery&quot; { flow right; log notify hold }
+
+lane customer &quot;Customer&quot; { place confirm }
+lane system   &quot;System&quot;   { validate ship recovery }
+lane bank     &quot;Bank&quot;     { authorize }
+
+role error { recovery, authorize -&gt; recovery }</code></pre>
+<h3>How does it work?</h3>
+<h4>One box size</h4>
+<p>quad measures every label with the real font and gives every box of a kind the same size. The boxes line up because they are the same box.</p>
+<h4>No floating point</h4>
+<p>Positions are whole grid units until the last step. Arrows meet boxes exactly, and two parallel runs stay parallel.</p>
+<h4>Same file, same picture</h4>
+<p>No hash ordering, no timestamps, one rounding rule. Commit a diagram and you only get a diff on the days you touched it.</p>
+<h4>It refuses when it can&#x27;t do both</h4>
+<p>Ask for two things that can&#x27;t both be true and quad stops and points at both lines. It won&#x27;t quietly pick one and drop the other.</p>
+<h3>What it doesn&#x27;t do</h3>
+<p>quad isn&#x27;t a drawing program and it won&#x27;t lay out an arbitrary graph. Hand it a hairball and you get a hairball. It draws flow diagrams: things that happen in an order, with branches, sometimes in lanes. If that&#x27;s not what you have, use Graphviz.</p>
+<p>There&#x27;s no editor, no live preview and no web playground. You write a file and run a compiler.</p>
+<h3>Related work</h3>
+<p>All of these are older, better documented and more capable than quad, and quad took something from every one of them. If you want a diagram today, start here.</p>
+<ul class="quad-kin">
+  <li><a href="https://graphviz.org/">Graphviz</a> — The one everything else gets measured against. DOT is where writing a graph and letting the tool place it came from, and quad&#x27;s layering is a constrained version of its layered layout.</li>
+  <li><a href="https://pikchr.org/">pikchr</a> — A PIC-like language for diagrams in technical documentation, by the author of SQLite. Its case that a diagram belongs in the repository as text, and its habit of printing every example beside the picture it draws, are both taken up here.</li>
+  <li><a href="https://en.wikipedia.org/wiki/Pic_language">PIC</a> — Brian Kernighan&#x27;s 1982 language, and the ancestor of most of this. You say how things relate and it works out the coordinates. That&#x27;s the whole idea quad is built on.</li>
+  <li><a href="https://d2lang.com/">D2</a> — A modern text-to-diagram language with a great deal of polish, and the clearest recent argument that this kind of tool deserves real typography.</li>
+  <li><a href="https://mermaid.js.org/">Mermaid</a> — The one most people meet first, because it renders in Markdown wherever they already write. It set the expectation that a diagram is a fenced code block.</li>
+  <li><a href="https://plantuml.com/">PlantUML</a> — Two decades of covering every diagram anyone asked for, and the reason a plain-text diagram in a code review is a thing nobody blinks at.</li>
+  <li><a href="https://nomnoml.com/">nomnoml</a> — A small, sharp syntax that showed how little notation a readable diagram needs.</li>
+  <li><a href="https://structurizr.com/">Structurizr DSL</a> — Describes a system once and draws several views of it, which is the right answer to a problem quad does not attempt.</li>
+  <li><a href="https://kroki.io/">kroki</a> — One API in front of thirty of these languages, and the easiest way to try several before settling on one.</li>
+  <li><a href="https://ctan.org/pkg/pgf">TikZ and PGF</a> — The standard for figures in typeset documents. It&#x27;s why quad emits TikZ, so a diagram can land in a paper set in that paper&#x27;s own font.</li>
+  <li><a href="https://typst.app/">Typst</a> — A typesetting system with a language you can hold in your head, and it recompiles fast enough to watch. Different problem, same complaint about the incumbent.</li>
+  <li><a href="https://tikzit.github.io/">TikZiT</a> — A graphical editor that writes TikZ, for when the diagram really is easier to draw than to describe.</li>
+</ul>
+<h3>Get it</h3>
+<pre><code>git clone &lt;this repository&gt; &amp;&amp; cd quad
+cargo build --release
+./target/release/quadc build diagram.quad -o diagram.svg</code></pre>
+<ul>
+  <li><code>quadc build</code> writes SVG, PDF, TikZ, JSON or plain text.</li>
+  <li><code>quadc fmt</code> rewrites a file in its canonical form.</li>
+  <li><code>quadc lint</code> counts what is worth reducing.</li>
+  <li><code>quadc suggest</code> offers an order that crosses fewer arrows.</li>
+  <li><code>quadc why &lt;box&gt;</code> tells you which statement decided where a box sits.</li>
+</ul>
+<h3>Read on</h3>
+<ul>
+  <li><a href="quad-book.pdf">The manual</a> — A tutorial, front to back: 133 worked examples over 13 parts.</li>
+  <li><a href="quad-design.html">The design</a> — What the language promises, invariant by invariant.</li>
+  <li><a href="quad-examples.pdf">Ten figures</a> — Ten diagrams drawn on the grid that produced them.</li>
+</ul>
+<p><a href="#top">Back to top</a></p>
+
+[% INCLUDE footer.html
+  created = '2026/08/22'
+  modified = '2026/08/22'
+%]
+
+[% INCLUDE close.html %]

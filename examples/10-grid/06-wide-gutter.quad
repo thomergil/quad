@@ -1,0 +1,9 @@
+# title: More room across
+# note: `gutter` is the gap between boxes side by side. Every gap across the diagram is the same, so changing it moves everything.
+
+grid { gutter 6 }
+box a "A"
+box b "B"
+box c "C"
+a -> b
+a -> c

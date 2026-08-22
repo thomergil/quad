@@ -1,0 +1,9 @@
+# title: An arrow to the whole group
+# note: Use the group's name at the end of an arrow and the arrow is about the group rather than any box in it.
+
+box source "Source"
+box a "A"
+box b "B"
+a -> b
+source -> pair
+group pair "Pair" { a b }

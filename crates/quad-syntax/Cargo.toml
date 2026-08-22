@@ -1,0 +1,10 @@
+[package]
+name = "quad-syntax"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The quad grammar: lexer, parser, and a span-carrying syntax tree."
+
+[dependencies]
+quad-geom.workspace = true

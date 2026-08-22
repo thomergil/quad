@@ -1,0 +1,9 @@
+# title: Choosing a side yourself
+# note: Write a side after a name and that end of the arrow uses it. Here `.left` sends both ends out of the left of their box.
+
+box try "Try"
+choice ok "OK?"
+end done "Done"
+try -> ok
+ok -> done : yes
+ok.left -> try.left : no

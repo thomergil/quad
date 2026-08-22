@@ -1,0 +1,270 @@
+//! The one walk over a finished diagram that every backend follows.
+//!
+//! Section 8.2 says the backends are the same walk over the same structure, and this is that
+//! walk: what is drawn, in what order, and where. A backend says how to make each mark and never
+//! what to make or where, so two of them cannot disagree about a diagram.
+//!
+//! Geometry arrives in whole grid units, the integers layout decided; text arrives in points,
+//! because a baseline and a type size are lengths rather than grid positions. A backend that
+//! works in something coarser than either rounds at its own edge, downstream of every invariant.
+
+use crate::backend::Target;
+use quad_geom::{Grid, PagePoint, PageRect, Points};
+use quad_model::{creases, EdgeId, Layout, NodeId, Outline, RoutedEdge, Turn};
+use quad_theme::{Colour, Ink, ShapedRun, Theme};
+
+/// The marks a diagram is made of.
+pub trait Painter {
+    /// The band behind one lane, in the colour the theme gives it.
+    fn panel(&mut self, rect: PageRect, fill: Colour);
+
+    /// The rule round one group: its colour, how wide it is drawn and how long each dash.
+    fn region(&mut self, rect: PageRect, ink: Colour, width: Points, dash: Points);
+
+    /// A node's drawn edge.
+    fn shape(&mut self, outline: &Outline, ink: &Ink);
+
+    /// One line of a node's label.
+    fn text(&mut self, line: &Painted<'_>, ink: &Ink);
+
+    /// One edge's route, corner to corner.
+    fn route(&mut self, points: &[PagePoint], ink: &Ink, dashed: bool);
+
+    /// One edge's route where it is an arc of a circle: the circle, and the two ends on it.
+    ///
+    /// The default is the corners themselves, which is what a backend with no curve of its own
+    /// can draw. Every quarter point of the arc is one of those corners, so the fallback keeps
+    /// the route's extent and its two ends exactly.
+    fn arc(&mut self, turn: Turn, points: &[PagePoint], ink: &Ink, dashed: bool) {
+        let _ = turn;
+        self.route(points, ink, dashed);
+    }
+
+    /// The head at the end of a route: the triangle to fill, in page points.
+    fn head(&mut self, corners: [(Points, Points); 3], ink: &Ink);
+
+    /// Text set on a panel of `behind`, so the line or rule under it does not read through. An
+    /// edge's label and a group's are both drawn this way.
+    fn text_on_panel(&mut self, line: &Painted<'_>, ink: &Ink, behind: Colour);
+}
+
+/// A run of text, and where it goes.
+pub struct Painted<'a> {
+    pub run: &'a ShapedRun,
+    /// The left edge of the run, in page points.
+    pub left: Points,
+    /// The baseline it sits on, in page points.
+    pub baseline: Points,
+    pub size: Points,
+}
+
+impl Painted<'_> {
+    pub fn text(&self) -> &str {
+        &self.run.text
+    }
+
+    /// Each character, the glyph the face draws it with, and where its own left edge sits.
+    pub fn characters(&self) -> impl Iterator<Item = (char, u16, Points)> + '_ {
+        self.run.text.chars().enumerate().map(move |(index, character)| {
+            let offset = self.run.offsets.get(index).copied().unwrap_or(Points::ZERO);
+            let glyph = self.run.glyphs.get(index).copied().unwrap_or(0);
+            (character, glyph, Points(self.left.get() + offset.get()))
+        })
+    }
+}
+
+/// Walks the diagram, handing each mark to the painter in drawing order.
+///
+/// Lanes and groups first, then routes, then nodes over them, so a node's fill hides the stub of
+/// a route that ends on it.
+pub fn walk(target: &Target<'_>, painter: &mut impl Painter) {
+    let layout = target.verified.layout();
+    let theme = target.theme;
+
+    // Bands alternate between the shade the theme names and the page itself.
+    let annotation = |ink: Colour| Ink { text: ink, ..theme.default_ink.clone() };
+
+    for (index, lane) in layout.lanes.iter().enumerate() {
+        let fill = if index % 2 == 0 { theme.chrome.lane } else { theme.chrome.page };
+        painter.panel(lane.page, fill);
+        // The title reads across the band it names, in the band reserved at the head of the
+        // diagram, so it is set like any other run of text rather than on a panel of its own.
+        if let Some(line) = caption(layout, theme, lane.label.as_ref(), lane.label_at, true) {
+            painter.text(&line, &annotation(theme.chrome.group));
+        }
+    }
+    for group in &layout.groups {
+        painter.region(
+            group.page,
+            theme.chrome.group,
+            Points(theme.chrome.rule_width),
+            Points(theme.chrome.rule_dash),
+        );
+        // The label sits on the rule itself, on a panel of the page, so the rule does not strike
+        // through it and the region needs no room set aside for it.
+        if let Some(line) = caption(layout, theme, group.label.as_ref(), group.label_at, false) {
+            painter.text_on_panel(&line, &annotation(theme.chrome.group), theme.chrome.page);
+        }
+    }
+
+    // The diagram's own name, at the head of everything it names. Drawn after the bands,
+    // because a band is a panel of colour and would cover it.
+    if let (Some(run), Some(at)) = (layout.title.as_ref(), layout.title_at) {
+        painter.text(
+            &Painted {
+                run,
+                left: layout.grid.to_points(at.x),
+                baseline: Points(
+                    layout.grid.to_points(at.y).get() + theme.face_size.get(),
+                ),
+                size: theme.face_size,
+            },
+            &theme.default_ink,
+        );
+    }
+
+    for (index, edge) in layout.edges.iter().enumerate() {
+        let ink = target
+            .roles
+            .of_edge(EdgeId(index as u32))
+            .next()
+            .map_or(&theme.default_ink, |role| theme.ink(&role.name))
+            .clone();
+        match edge.turn {
+            Some(turn) => painter.arc(turn, &edge.points, &ink, edge.dashed || ink.dashed),
+            None => painter.route(&edge.points, &ink, edge.dashed || ink.dashed),
+        }
+        for head in arrow_heads(edge, &layout.grid, ink.head_length) {
+            painter.head(head, &ink);
+        }
+        if let Some(line) = edge_label(layout, theme, edge) {
+            painter.text(&line, &ink);
+        }
+    }
+
+    for (index, node) in layout.nodes.iter().enumerate() {
+        let ink = target
+            .roles
+            .of_node(NodeId(index as u32))
+            .next()
+            .map_or(&theme.default_ink, |role| theme.ink(&role.name))
+            .clone();
+        painter.shape(&Outline::of(node.shape, node.page), &ink);
+        // A note's fold is drawn over its fill, from the same corner the outline turned back.
+        for crease in creases(node.shape, node.page) {
+            painter.route(&crease, &ink, false);
+        }
+
+        let centre = layout.grid.to_points(node.page.centre_x());
+        for (line, baseline) in node
+            .lines
+            .iter()
+            .zip(node.baselines(&layout.grid, theme.face_size, theme.leading))
+        {
+            painter.text(
+                &Painted {
+                    run: &line.run,
+                    left: Points(centre.get() - line.run.width.get() / 2),
+                    baseline,
+                    size: theme.face_size,
+                },
+                &ink,
+            );
+        }
+    }
+}
+
+/// The heads a route carries: one at the target, and one at the source too where the author
+/// wrote the arrow both ways.
+///
+/// Each is the triangle to fill, in page points: the tip, then the two back corners, `length`
+/// behind the tip and a little under half that either side of it. Every backend and the JSON
+/// output take the head from here, so a drawing tool cannot invent one of its own size.
+pub fn arrow_heads(
+    edge: &RoutedEdge,
+    grid: &Grid,
+    length: i32,
+) -> Vec<[(Points, Points); 3]> {
+    let mut ends = Vec::new();
+    if edge.points.len() >= 2 {
+        let last = edge.points.len() - 1;
+        // A head points the way the route travels; the one a `<->` carries at the start points
+        // back out of the node it leaves, which is that direction reversed.
+        ends.push((edge.points[last], edge.points[last - 1], 1));
+        if edge.both_ways {
+            ends.push((edge.points[0], edge.points[1], -1));
+        }
+    }
+    ends.into_iter()
+        .map(|(tip, before, sense)| {
+            // A curved route's last two corners are a quarter turn apart, so the direction the
+            // head points along is the circle's tangent rather than the line between them.
+            let (dx, dy) = match edge.turn {
+                Some(turn) => {
+                    let (dx, dy) = turn.tangent_at(tip);
+                    (dx * sense, dy * sense)
+                }
+                None => ((tip.x - before.x).get().signum(), (tip.y - before.y).get().signum()),
+            };
+            let point = |x: Points, y: Points| (x, y);
+            let (x, y) = (grid.to_points(tip.x), grid.to_points(tip.y));
+            let back = (Points(x.get() - length * dx), Points(y.get() - length * dy));
+            let half = length * 45 / 100;
+            if dx == 0 {
+                [
+                    point(x, y),
+                    point(Points(back.0.get() - half), back.1),
+                    point(Points(back.0.get() + half), back.1),
+                ]
+            } else {
+                [
+                    point(x, y),
+                    point(back.0, Points(back.1.get() - half)),
+                    point(back.0, Points(back.1.get() + half)),
+                ]
+            }
+        })
+        .collect()
+}
+
+/// A caption, and where it goes.
+///
+/// `centred` places the run about the point rather than starting from it, which is what a lane's
+/// title wants and a group's label does not: one names the band it sits over, the other sits at
+/// the corner of the rule it belongs to.
+pub fn caption<'a>(
+    layout: &Layout,
+    theme: &Theme,
+    run: Option<&'a ShapedRun>,
+    at: Option<PagePoint>,
+    centred: bool,
+) -> Option<Painted<'a>> {
+    let (run, at) = (run?, at?);
+    let size = theme.label_size;
+    let x = layout.grid.to_points(at.x);
+    let left = if centred { Points(x.get() - run.width.get() / 2) } else { x };
+    // A title sits on the grid line it names; a label sits on the rule it belongs to, so it is
+    // dropped by the same fraction of its size an edge label is.
+    let baseline = layout.grid.to_points(at.y);
+    let baseline = if centred { baseline } else { Points(baseline.get() + size.get() * 7 / 20) };
+    Some(Painted { run, left, baseline, size })
+}
+
+/// An edge's label, and where it goes: in the band the route reserved for it, set four fifths of
+/// the diagram's size so it reads as an annotation on the line rather than as another node.
+pub fn edge_label<'a>(
+    layout: &Layout,
+    theme: &Theme,
+    edge: &'a RoutedEdge,
+) -> Option<Painted<'a>> {
+    let (run, at) = (edge.label.as_ref()?, edge.label_at?);
+    let size = theme.label_size;
+    // `at` is the left edge of the label and the middle of its line, which is where layout put
+    // it: beside the run rather than across it, so the line under it is never broken.
+    Some(Painted {
+        run,
+        left: layout.grid.to_points(at.x),
+        baseline: Points(layout.grid.to_points(at.y).get() + size.get() / 3),
+        size,
+    })
+}

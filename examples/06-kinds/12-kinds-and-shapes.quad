@@ -1,0 +1,10 @@
+# title: A kind of any shape
+# note: Any of the six shapes can be given a name of its own.
+
+kind stage  box    spans [1]
+kind gate   choice spans [1]
+kind finish end    spans [1]
+stage a "A"
+gate  b "B?"
+finish c "C"
+a -> b -> c

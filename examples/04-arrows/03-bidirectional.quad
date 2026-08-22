@@ -1,0 +1,5 @@
+# title: An arrow both ways
+# note: `<->` draws one arrow with a head at each end, for something that goes both ways.
+# about: It is one arrow, not two. Writing the pair out as two separate arrows gives you two lines, each with its own label.
+
+alpha <-> beta

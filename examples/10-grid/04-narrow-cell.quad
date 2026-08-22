@@ -1,0 +1,5 @@
+# title: A narrower box
+# note: `cell` is how many units wide and tall a box is. The first number is the width.
+
+grid { cell 16 x 8 }
+alpha -> beta

@@ -1,0 +1,12 @@
+# title: Two straight paths
+# note: Two paths, each kept on a line of its own.
+
+box ingest "Ingest"
+box pa "Parse A"
+box ea "Enrich A"
+box pb "Parse B"
+box eb "Enrich B"
+ingest -> pa -> ea
+ingest -> pb -> eb
+sameline pa ea
+sameline pb eb

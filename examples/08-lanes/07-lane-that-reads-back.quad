@@ -1,0 +1,14 @@
+# title: A lane that reads the other way
+# note: A lane has no direction of its own. To make one read the other way, put a group inside it with its own `flow`.
+
+box submit "Submit"
+box check "Check"
+box pay "Pay"
+box refund "Refund"
+box cancel "Cancel"
+box closed "Closed"
+submit -> check -> pay
+refund -> cancel -> closed
+group unwind "Unwinding" { flow up; refund cancel closed }
+lane forward "Forward" { submit check pay }
+lane backward "Back out" { unwind }

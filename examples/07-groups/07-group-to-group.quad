@@ -1,0 +1,12 @@
+# title: One group to another
+# note: An arrow between two groups connects the two regions, without naming a box on either side.
+
+box collector "Collector"
+box normalizer "Normalizer"
+box writer "Index writer"
+io  objects "Object store"
+collector -> normalizer
+writer -> objects
+ingest -> storage : batches
+group ingest "Ingest" { collector normalizer }
+group storage "Storage" { writer objects }

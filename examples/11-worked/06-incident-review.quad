@@ -1,0 +1,38 @@
+# title: An incident review
+# note: Six shapes, three lanes, a straight path, a loop and a role.
+
+diagram "Incident review" { flow down }
+
+io     page    "Page on call"
+box    triage  "Triage"
+choice sev     "Severity?"
+box    mitigate "Mitigate"
+box    escalate "Escalate"
+box    verify  "Verify fix"
+box    postmortem "Write postmortem"
+end    closed  "Closed"
+
+note   runbook "Runbook"
+mark   clock   "SLA clock"
+box    timeline "Timeline"
+
+page -> triage -> sev
+sev -> mitigate : low
+sev -> escalate : high
+mitigate -> verify
+escalate -> verify
+verify -> postmortem -> closed
+triage -> runbook
+runbook -> clock -> timeline
+mitigate -> mitigate : retry
+
+sameline page triage sev mitigate verify postmortem closed
+samestep mitigate escalate
+sameline runbook clock timeline
+order sev: mitigate escalate
+
+lane oncall  "On call"  { page triage sev mitigate verify postmortem closed }
+lane manager "Manager"  { escalate }
+lane records "Records"  { runbook clock timeline }
+
+role error { escalate, sev -> escalate }

@@ -1,0 +1,12 @@
+# title: Many arrows out of one box
+# note: Each arrow leaves by the side nearest the box it points at.
+
+box hub "Hub"
+box one "One"
+box two "Two"
+box three "Three"
+box four "Four"
+hub -> one
+hub -> two
+hub -> three
+hub -> four

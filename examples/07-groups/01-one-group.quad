@@ -1,0 +1,8 @@
+# title: group
+# note: Sometimes a few boxes belong together. `group` draws a region round them and keeps them side by side.
+# about: A group is placed as one thing: nothing from outside it lands among its boxes, and moving it moves them all.
+
+box a "A"
+box b "B"
+a -> b
+group pair { a b }

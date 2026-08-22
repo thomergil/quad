@@ -1,0 +1,8 @@
+# title: role
+# note: Sometimes a box means something different from the rest: an error, a slow step. `role` says which, and says nothing about how it looks.
+# about: A theme, in a separate file, sets what a role looks like. One diagram can then be drawn for a slide and for print without editing it.
+
+box ok "Fine"
+box bad "Rejected"
+ok -> bad
+role error { bad }

@@ -1,0 +1,8 @@
+# title: Keeping a path straight
+# note: Name a whole path with `sameline` and its boxes sit on one line, so the arrows between them come out straight.
+
+box alpha "Alpha"
+box beta  "Beta"
+box gamma "Gamma"
+alpha -> beta -> gamma
+sameline alpha beta gamma

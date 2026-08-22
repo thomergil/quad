@@ -1,0 +1,10 @@
+# title: Several arrows out of one box
+# note: When several arrows leave one box, the boxes they point at are placed side by side, left to right, in the order you wrote them.
+
+box parent "Parent"
+box one "One"
+box two "Two"
+box three "Three"
+parent -> one
+parent -> two
+parent -> three

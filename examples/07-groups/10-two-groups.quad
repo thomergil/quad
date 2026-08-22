@@ -1,0 +1,12 @@
+# title: Two groups
+# note: Each is placed as one thing, so the two regions line up with each other rather than with the boxes inside them.
+
+box a "A"
+box b "B"
+box c "C"
+box d "D"
+a -> b
+c -> d
+first -> second
+group first "First" { a b }
+group second "Second" { c d }

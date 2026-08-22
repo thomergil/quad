@@ -1,0 +1,4 @@
+# title: mark
+# note: `mark` draws a triangle, for pointing at something rather than doing something.
+
+mark here "Here"

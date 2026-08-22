@@ -1,0 +1,9 @@
+# title: All six shapes
+# note: The six shapes side by side. Each takes up the same room, so a diamond and a rectangle in one diagram still line up with each other.
+
+box    one   "box"
+choice two   "choice"
+end    three "end"
+io     four  "io"
+mark   five  "mark"
+note   six   "note"

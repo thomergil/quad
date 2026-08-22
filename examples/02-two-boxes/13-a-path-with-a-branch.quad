@@ -1,0 +1,12 @@
+# title: A straight path with a branch
+# note: `sameline` keeps the boxes it names on one line. Without it the line goes to whichever branch was written first.
+# without: sameline alpha beta gamma
+# see: 02-two-boxes/12-a-straight-path.quad
+
+box aside "Aside"
+box alpha "Alpha"
+box beta  "Beta"
+box gamma "Gamma"
+alpha -> aside
+alpha -> beta -> gamma
+sameline alpha beta gamma

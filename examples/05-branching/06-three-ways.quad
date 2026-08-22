@@ -1,0 +1,10 @@
+# title: A question with three answers
+# note: Three arrows out of one box put all three at the next step, side by side.
+
+choice pick "Which?"
+box one "One"
+box two "Two"
+box three "Three"
+pick -> one
+pick -> two
+pick -> three

@@ -1,0 +1,8 @@
+# title: A role on a group
+# note: A whole region can take a role.
+
+box a "A"
+box b "B"
+a -> b
+group pair "Pair" { a b }
+role error { pair }

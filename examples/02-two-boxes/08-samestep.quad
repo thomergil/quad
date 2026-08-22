@@ -1,0 +1,12 @@
+# title: samestep
+# note: `samestep` puts the boxes it names in the same step, even when the arrows put them in different ones.
+# about: Use it when two things happen at the same stage and no arrow says so. Without it, a box sits one step after whatever points at it.
+# without: samestep store audit
+
+box ingest "Ingest"
+box parse  "Parse"
+box store  "Store"
+box audit  "Audit log"
+ingest -> parse -> store
+ingest -> audit
+samestep store audit

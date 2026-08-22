@@ -1,0 +1,17 @@
+# title: Three roles at once
+# note: The theme this book is drawn against defines three names, and draws each one differently.
+# about: The name is yours to pick. A theme that does not define your name draws that box like any other, so an unknown role is never an error.
+
+box   accept  "Accept order"
+box   charge  "Charge card"
+box   ledger  "Post to ledger"
+box   retry   "Retry later"
+box   decline "Decline"
+
+accept -> charge -> ledger
+charge -> retry
+charge -> decline
+
+role external { charge }
+role muted { retry }
+role error { decline, charge -> decline }

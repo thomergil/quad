@@ -1,0 +1,20 @@
+# A theme for the same diagram read on a dark page.
+
+[grid]
+size = "10pt"
+
+[chrome]
+lane = "#232733"
+page = "#1a1d26"
+group = "#8b93a7"
+
+[role.default]
+stroke = "#c8cedd"
+fill = "#1a1d26"
+text = "#e6eaf2"
+
+[role.error]
+stroke = "#ff7a85"
+fill = "#3a222a"
+text = "#ff7a85"
+width = "1.4pt"

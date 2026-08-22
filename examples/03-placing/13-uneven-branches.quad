@@ -1,0 +1,10 @@
+# title: Branches of different lengths
+# note: When one branch is longer, the box they meet at is placed after the end of that branch.
+
+box start "Start"
+box one "One"
+box two "Two"
+box three "Three"
+box finish "Finish"
+start -> one -> two -> finish
+start -> three -> finish

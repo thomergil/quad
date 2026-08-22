@@ -1,0 +1,12 @@
+# title: A question after a question
+# note: One diamond leads to another.
+
+choice first "First?"
+choice second "Second?"
+box a "A"
+box b "B"
+box c "C"
+first -> second : yes
+first -> c : no
+second -> a : yes
+second -> b : no

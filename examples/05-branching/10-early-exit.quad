@@ -1,0 +1,12 @@
+# title: A branch that stops
+# note: One answer stops there instead of rejoining the other.
+
+box   start "Start"
+choice ok "OK?"
+end   stop "Stop"
+box   go "Go on"
+end   done "Done"
+start -> ok
+ok -> stop : no
+ok -> go : yes
+go -> done

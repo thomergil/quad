@@ -1,0 +1,4 @@
+# title: A chain of arrows
+# note: Arrows can be written one after another on a line, which is the same as writing each of them out.
+
+a -> b -> c -> d

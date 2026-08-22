@@ -1,0 +1,5 @@
+# title: A larger unit
+# note: The same diagram again, with a bigger unit.
+
+grid { unit 12pt }
+alpha -> beta

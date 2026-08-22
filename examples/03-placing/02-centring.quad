@@ -1,0 +1,10 @@
+# title: The box above them
+# note: A box with several boxes under it is drawn over the middle of them.
+
+box parent "Parent"
+box one "One"
+box two "Two"
+box three "Three"
+parent -> one
+parent -> two
+parent -> three

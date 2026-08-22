@@ -1,0 +1,5 @@
+# title: Two boxes
+# note: quad arranges boxes in steps, and boxes in the same step stand side by side. Nothing here says one comes after the other, so both are in the first step.
+
+box alpha "Alpha"
+box beta  "Beta"

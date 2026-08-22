@@ -1,0 +1,13 @@
+# title: A crawler
+# note: A box that retries itself, and two arrows between the same pair of boxes.
+
+diagram "Crawl" { flow down }
+io  seed  "Seed URL"
+box fetch "Fetch page"
+box parse "Parse"
+end store "Store"
+seed -> fetch
+fetch -> fetch : retry
+fetch -> parse
+parse -> store
+parse -> store : again

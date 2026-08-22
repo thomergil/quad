@@ -1,0 +1,11 @@
+# title: How wide a group gets
+# note: The boxes inside set it: three side by side make a region three columns wide.
+
+box top "Top"
+box a "A"
+box b "B"
+box c "C"
+top -> a
+top -> b
+top -> c
+group three "Three" { a b c }

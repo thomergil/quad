@@ -1,0 +1,13 @@
+# title: Two paths that fork and meet
+# note: Two runs of boxes that split at the start and come back together at the end.
+
+io  ingest "Ingest"
+box pa "Parse A"
+box sa "Score A"
+box pb "Parse B"
+box sb "Score B"
+end merge "Merge"
+ingest -> pa -> sa -> merge
+ingest -> pb -> sb -> merge
+sameline pa sa
+sameline pb sb

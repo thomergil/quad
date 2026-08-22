@@ -1,0 +1,4 @@
+# title: Two lines of text
+# note: Two quoted strings make two lines. You choose where the break falls; quad never moves it.
+
+box charge "Charge card" "via Stripe"

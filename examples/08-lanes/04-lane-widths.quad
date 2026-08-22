@@ -1,0 +1,13 @@
+# title: How wide a lane gets
+# note: Each band is as wide as its own boxes need. A wide one does not widen its neighbours.
+
+box one "One"
+box a "A"
+box b "B"
+box c "C"
+one -> a
+one -> b
+one -> c
+lane first "First" { one }
+lane second "Second" { wide }
+group wide "Wide" { a b c }

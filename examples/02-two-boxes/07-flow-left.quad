@@ -1,0 +1,5 @@
+# title: flow left
+# note: Each box is drawn to the left of the one before it.
+
+diagram "Left" { flow left }
+alpha -> beta

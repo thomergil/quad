@@ -1,0 +1,5 @@
+# title: Boxes you never declared
+# note: A name used in an arrow becomes a box on its own, so a whole diagram can be a list of arrows.
+# about: Write the `box` line only to give that box a different shape or different words.
+
+alpha -> beta

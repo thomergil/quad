@@ -1,0 +1,8 @@
+# title: Two lanes
+# note: Lanes are laid out in the order you declare them, side by side across the diagram.
+
+box place "Place order"
+box validate "Validate"
+place -> validate
+lane customer "Customer" { place }
+lane system "System" { validate }

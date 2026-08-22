@@ -1,0 +1,5 @@
+# title: A larger typeface
+# note: `face` names the typeface and its size. Boxes are measured against it, so larger words can mean wider boxes.
+
+grid { face "DejaVu Sans" 12pt }
+box alpha "Receive order"

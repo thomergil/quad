@@ -1,0 +1,10 @@
+# title: Many arrows into one box
+# note: Each arrow arrives on the side nearest where it came from, so none of them cross.
+
+box one "One"
+box two "Two"
+box three "Three"
+box sink "Sink"
+one -> sink
+two -> sink
+three -> sink

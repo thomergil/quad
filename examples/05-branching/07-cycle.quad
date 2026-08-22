@@ -1,0 +1,4 @@
+# title: A loop in the diagram
+# note: Arrows that come back round to where they started. quad draws one of them backwards, and the same one every time.
+
+a -> b -> c -> a

@@ -1,0 +1,7 @@
+# title: One long label widens them all
+# note: If one box of a kind needs the wider size, every box of that kind takes it, so they stay the same size as each other.
+
+kind stage box spans [1, 2]
+stage short "Hi"
+stage long "Averyveryverylongunbreakableword"
+short -> long

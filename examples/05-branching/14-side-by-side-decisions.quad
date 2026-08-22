@@ -1,0 +1,9 @@
+# title: Two questions at once
+# note: `samestep` holds both diamonds in one step, so they read as two questions asked at the same point.
+
+box start "Start"
+choice one "One?"
+choice two "Two?"
+start -> one
+start -> two
+samestep one two

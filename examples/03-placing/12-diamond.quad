@@ -1,0 +1,9 @@
+# title: A fork that meets again
+# note: Two branches that come back together. The box they meet at is placed after the longer of the two.
+
+box start "Start"
+box one "One"
+box two "Two"
+box finish "Finish"
+start -> one -> finish
+start -> two -> finish

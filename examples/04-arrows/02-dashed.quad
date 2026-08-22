@@ -1,0 +1,4 @@
+# title: A dashed arrow
+# note: Sometimes a connection is weaker than the others around it. `-->` draws the same arrow dashed.
+
+alpha --> beta

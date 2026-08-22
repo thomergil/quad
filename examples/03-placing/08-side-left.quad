@@ -1,0 +1,12 @@
+# title: side
+# note: Sometimes a small branch should always hang off the same side. `side` says which. Left is the side this one takes on its own, so the picture is unchanged.
+# about: `side` is measured against the first `sameline` in the file, so a diagram needs one for `side` to mean anything.
+# see: 03-placing/09-side-right.quad
+
+box alpha "Alpha"
+box beta "Beta"
+box aside "Aside"
+alpha -> beta
+beta -> aside
+sameline alpha beta
+side aside left

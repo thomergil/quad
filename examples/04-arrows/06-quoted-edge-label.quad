@@ -1,0 +1,4 @@
+# title: More than one word
+# note: Quote the words when there is more than one of them.
+
+alpha -> beta : "sends the batch"

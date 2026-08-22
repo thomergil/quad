@@ -1,0 +1,5 @@
+# title: More room between steps
+# note: The same diagram, with the steps further apart.
+
+grid { rhythm 8 }
+a -> b -> c

@@ -1,0 +1,7 @@
+# title: An arrow between them
+# note: `->` says beta comes after alpha, so beta is no longer in the same step but in the next one. Each step is drawn below the one before it, which is why the two boxes are now stacked instead of side by side.
+# about: Arrows are what sort the boxes into steps. Every other statement in quad arranges boxes the arrows have already sorted.
+
+box alpha "Alpha"
+box beta  "Beta"
+alpha -> beta

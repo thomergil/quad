@@ -1,0 +1,11 @@
+# title: A lane holding a group
+# note: A lane can hold a group as well as boxes.
+
+box a "A"
+box x "X"
+box y "Y"
+x -> y
+a -> pair
+lane one "One" { a }
+lane two "Two" { pair }
+group pair "Pair" { x y }

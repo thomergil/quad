@@ -1,0 +1,4 @@
+# title: A quote mark in the text
+# note: To put a quote mark in the words, write it as \" so it is not read as the end of them.
+
+box quoted "She said \"go\""

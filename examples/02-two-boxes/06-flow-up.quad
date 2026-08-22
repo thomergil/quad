@@ -1,0 +1,5 @@
+# title: flow up
+# note: Each box is drawn above the one before it, so the diagram reads from the bottom of the page.
+
+diagram "Up" { flow up }
+alpha -> beta

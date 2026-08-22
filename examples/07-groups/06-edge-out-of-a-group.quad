@@ -1,0 +1,9 @@
+# title: An arrow from the whole group
+# note: The same the other way round: either end of an arrow may be a group.
+
+box a "A"
+box b "B"
+box sink "Sink"
+a -> b
+pair -> sink
+group pair "Pair" { a b }

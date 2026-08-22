@@ -1,0 +1,8 @@
+# title: The side the diagram runs out of
+# note: `.out` is the side a box's arrows normally leave by. Naming it sends this arrow out of the bottom instead of out of a side.
+
+box collect "Collect"
+box report "Report"
+box audit "Audit"
+collect -> report
+collect.out -> audit

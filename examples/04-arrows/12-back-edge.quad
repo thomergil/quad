@@ -1,0 +1,8 @@
+# title: An arrow that goes back
+# note: An arrow pointing at an earlier box is drawn round the outside, rather than back up between the boxes.
+
+box a "A"
+box b "B"
+box c "C"
+a -> b -> c
+c -> a : again

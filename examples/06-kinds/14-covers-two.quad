@@ -1,0 +1,10 @@
+# title: Covering two
+# note: The same statement over two boxes instead of three.
+
+diagram "Fan out" { flow right }
+box broker "Broker"
+box wa "Worker A"
+box wb "Worker B"
+broker -> wa
+broker -> wb
+covers broker: wa wb

@@ -1,0 +1,9 @@
+# title: Which answer goes on the left
+# note: `order` puts the answer you want read first on the left.
+
+choice ok "OK?"
+box yes "Carry on"
+box no "Stop"
+ok -> yes : yes
+ok -> no : no
+order ok: yes no

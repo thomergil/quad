@@ -1,0 +1,970 @@
+<title>quad — a flow-diagram language that typesets its layout</title>
+<style>
+  :root {
+    --paper:    #F1F4F7;
+    --card:     #FFFFFF;
+    --ink:      #16202B;
+    --ink-soft: #55636F;
+    --rule:     #CBD4DC;
+    --rule-hair:#E1E7EC;
+    --accent:   #175E92;
+    --warn:     #97591A;
+    --measure:  66ch;
+    --mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:    #0F1418;
+      --card:     #151C22;
+      --ink:      #DCE4EB;
+      --ink-soft: #8B9AA6;
+      --rule:     #2B353E;
+      --rule-hair:#1E262D;
+      --accent:   #6EB4E4;
+      --warn:     #CE9A55;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:    #0F1418;
+    --card:     #151C22;
+    --ink:      #DCE4EB;
+    --ink-soft: #8B9AA6;
+    --rule:     #2B353E;
+    --rule-hair:#1E262D;
+    --accent:   #6EB4E4;
+    --warn:     #CE9A55;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Charter", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: 17px;
+    line-height: 1.62;
+    margin: 0;
+    padding: 0 24px 96px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page { max-width: 980px; margin: 0 auto; }
+  .mono { font-family: var(--mono); }
+
+  /* ---- masthead ---- */
+  header.masthead {
+    display: grid;
+    gap: 18px;
+    padding: 72px 0 34px;
+    border-bottom: 2px solid var(--ink);
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin: 0;
+  }
+  h1 {
+    font-family: var(--mono);
+    font-size: clamp(30px, 5vw, 46px);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .standfirst {
+    font-size: 20px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+    max-width: var(--measure);
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  /* ---- sections ---- */
+  section { padding-top: 52px; }
+  h2 {
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin: 0 0 22px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+  }
+  h2 .num { color: var(--accent); font-variant-numeric: tabular-nums; }
+  h3 {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+    margin: 34px 0 10px;
+  }
+  p, ul, ol { max-width: var(--measure); }
+  p { margin: 0 0 16px; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin-bottom: 8px; }
+  strong { font-weight: 600; }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+  .lede { font-size: 19px; }
+
+  /* ---- verdict panel ---- */
+  .verdict {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    padding: 24px 26px;
+    margin: 0;
+    max-width: var(--measure);
+  }
+  .verdict p:last-child { margin-bottom: 0; }
+
+  /* ---- tables ---- */
+  .scroller { overflow-x: auto; margin: 6px 0 26px; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 620px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+  th {
+    text-align: left;
+    font-weight: 600;
+    font-size: 10.5px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    border-bottom: 1px solid var(--ink);
+    padding: 0 14px 7px 0;
+    vertical-align: bottom;
+  }
+  td {
+    padding: 9px 14px 9px 0;
+    border-bottom: 1px solid var(--rule-hair);
+    vertical-align: top;
+  }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  .no  { color: var(--warn); }
+  .yes { color: var(--accent); }
+
+  /* ---- code ---- */
+  pre {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.65;
+    margin: 0 0 22px;
+    tab-size: 2;
+  }
+  pre .c { color: var(--ink-soft); }
+  pre .k { color: var(--accent); }
+  code {
+    font-family: var(--mono);
+    font-size: 0.88em;
+    background: var(--rule-hair);
+    padding: 1px 5px;
+    border-radius: 2px;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+
+  /* ---- figures ---- */
+  figure { margin: 30px 0 34px; padding: 0; }
+  figure .frame {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    padding: 20px;
+    overflow-x: auto;
+  }
+  figure svg { display: block; width: 100%; min-width: 540px; height: auto; }
+  figcaption {
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    max-width: 74ch;
+  }
+  figcaption b { color: var(--ink); font-weight: 600; }
+
+  /* ---- svg palette (var() is invalid in presentation attributes, so use classes) ---- */
+  svg text  { font-family: var(--mono); fill: currentColor; }
+  svg .ac   { stroke: var(--accent); }
+  svg .acf  { fill: var(--accent); }
+  svg .wn   { stroke: var(--warn); }
+  svg .wnf  { fill: var(--warn); }
+  svg .softf{ fill: var(--ink-soft); }
+  svg .dim  { opacity: 0.55; }
+  svg .guide{ stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 5; opacity: 0.5; }
+  svg .shape{ fill: none; stroke: currentColor; stroke-width: 1.6; }
+  svg .edge { fill: none; stroke: currentColor; stroke-width: 1.4; }
+
+  /* ---- invariant list ---- */
+  .inv { list-style: none; padding: 0; max-width: var(--measure); }
+  .inv li {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--rule-hair);
+    margin: 0;
+  }
+  .inv .tag {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    padding-top: 3px;
+  }
+
+  footer {
+    margin-top: 64px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+</style>
+
+<div class="page">
+
+<header class="masthead">
+  <p class="eyebrow">Language design · survey and proposal</p>
+  <h1>quad — a flow&#8209;diagram language<br>that typesets its layout</h1>
+  <p class="standfirst">Uniform boxes, aligned edges and equal gaps are not settings to tune.
+  They are properties the output should be unable to lack.</p>
+</header>
+
+<section>
+  <h2><span class="num">01</span> Verdict of the survey</h2>
+  <div class="verdict">
+    <p><strong>No existing system makes typographic layout a guarantee.</strong></p>
+    <p>Every property wanted here — one box size, aligned box edges, constant gaps, evenly
+    spaced arrows — exists somewhere as an option, as a constraint you write by hand, or as
+    one soft objective among twenty. In no system is it a property the output is
+    <em>required</em> to have.</p>
+  </div>
+  <p class="lede" style="margin-top:26px">The two families below both come close, and each misses
+  in the opposite direction. Automatic engines decide the arrangement well and leave the geometry
+  loose. Constraint systems get the geometry exactly right and make you restate it by hand after
+  every edit.</p>
+</section>
+
+<section>
+  <h2><span class="num">02</span> What already exists</h2>
+
+  <h3>Automatic layout, alignment as an objective</h3>
+  <div class="scroller">
+  <table>
+    <thead><tr><th>System</th><th>Uniform box size</th><th>Alignment</th><th>Equal spacing</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><a href="https://graphviz.org/doc/info/attrs.html">Graphviz dot</a></td>
+        <td>per node, via <code>fixedsize</code> + explicit width/height</td>
+        <td><code>rank=same</code>; <a href="https://graphviz.org/docs/attrs/group/"><code>group=</code></a> straightens shared-group edges</td>
+        <td class="no"><code>nodesep</code>/<code>ranksep</code> are minimums; <code>ranksep=equally</code> covers ranks only</td>
+      </tr>
+      <tr>
+        <td><a href="https://github.com/mermaid-js/mermaid">Mermaid</a></td>
+        <td class="no">none — open requests since <a href="https://github.com/mermaid-js/mermaid/issues/653">#653</a>, <a href="https://github.com/mermaid-js/mermaid/issues/838">#838</a>, <a href="https://github.com/mermaid-js/mermaid/issues/3773">#3773</a></td>
+        <td class="no">none — <a href="https://github.com/mermaid-js/mermaid/issues/3723">#3723</a> asks for same-rank</td>
+        <td class="no">none</td>
+      </tr>
+      <tr>
+        <td><a href="https://d2lang.com/tour/grid-diagrams/">D2</a></td>
+        <td class="yes">inside a grid: one width per column, one height per row</td>
+        <td>grid, plus <code>near</code></td>
+        <td class="yes"><code>grid-gap</code>, <code>vertical-gap</code>, <code>horizontal-gap</code></td>
+      </tr>
+      <tr>
+        <td><a href="https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html">ELK layered</a></td>
+        <td class="no">size options, never equalized across nodes</td>
+        <td>Brandes–Köpf placement, <code>bk.edgeStraightening</code>, <code>priority.straightness</code></td>
+        <td class="no">spacing options are minimums</td>
+      </tr>
+      <tr>
+        <td><a href="https://docs.yworks.com/yfiles-html/api/AlignmentStage.html">yFiles</a></td>
+        <td class="no">no</td>
+        <td class="yes"><code>AlignmentStage</code> snaps nodes onto shared coordinates; grid mode in hierarchical layout</td>
+        <td>partly</td>
+      </tr>
+      <tr>
+        <td><a href="https://ialab.it.monash.edu/~dwyer/papers/hola2015.pdf">HOLA</a></td>
+        <td class="no">no</td>
+        <td>grid alignment introduced by local improvement after orthogonalization</td>
+        <td>node distribution in a refinement pass</td>
+      </tr>
+      <tr>
+        <td><a href="https://plantuml.com">PlantUML</a></td>
+        <td class="no">no</td>
+        <td class="no"><code>together</code>, weakly</td>
+        <td class="no">no</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p>dot and ELK are the strongest here, and their documentation states the limit: they
+  <em>prefer</em> straight edges and <em>bound</em> spacing from below. Neither can express
+  “every gap in this picture is the same gap”, because that sentence is not in their output
+  model.</p>
+  <p><a href="https://ialab.it.monash.edu/~dwyer/papers/hola2015.pdf">HOLA</a> is the closest
+  research result to the goal. It was built from user studies of how people lay out orthogonal
+  diagrams by hand: decompose into a biconnected core plus peripheral trees, stress-minimize the
+  core to expose symmetry, orthogonalize onto a grid, re-attach trees into faces, refine with local
+  alignment and node distribution. <a href="https://arxiv.org/abs/2603.29618">ARCOL</a> (2026) adds
+  aspect-ratio control. It remains a sequence of heuristics whose result you accept rather than
+  specify.</p>
+
+  <h3>Exact geometry, because you write it yourself</h3>
+  <div class="scroller">
+  <table>
+    <thead><tr><th>System</th><th>Model</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://pikchr.org/home/doc/trunk/doc/userman.md">Pikchr</a> / PIC</td>
+        <td>Every shape has default dimensions and is placed against a previous shape’s compass anchor. Uniform size is idiomatic: size the first shape, reset the default. No graph layout at all.</td></tr>
+      <tr><td><a href="https://tikz.dev/gd">TikZ</a></td>
+        <td><code>matrix</code>, <code>chains</code>, <code>positioning</code>, <code>minimum width</code> give exact control; the Lua <code>graphdrawing</code> library adds automatic layered layout, which then behaves like the engines above.</td></tr>
+      <tr><td><a href="https://vis.csail.mit.edu/pubs/bluefish/">Bluefish</a> <span class="mono">UIST&nbsp;’24</span></td>
+        <td>Diagrams from composable relations: Align, Distribute, Stack, Background, Arrow, Line. One-pass local propagation, not a solver. Conflicts surface as errors through dimension ownership; circular constraints are inexpressible.</td></tr>
+      <tr><td><a href="https://jhoffswell.github.io/website/resources/papers/2018-SetCoLa-EuroVis.pdf">SetCoLa</a> <span class="mono">EuroVis&nbsp;’18</span></td>
+        <td>A DSL for constraints over <em>sets</em> of nodes picked by data property, compiled to WebCoLa. Constraint types: alignment, position, order, circle, cluster, hull, padding, plus positional guides.</td></tr>
+      <tr><td><a href="https://penrose.cs.cmu.edu/">Penrose</a></td>
+        <td>Substance / Style / Domain languages; Style declares objectives and constraints and a numerical optimizer finds the diagram. You are programming a layout, not describing a flow.</td></tr>
+      <tr><td><a href="https://www.adaptagrams.org/">Adaptagrams</a></td>
+        <td>libcola and libavoid: the reference C++ implementation of constrained layout with separation and alignment constraints, plus orthogonal connector routing. A library layer, not a language.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>These do produce exact alignment. The cost is that alignment is your work, per diagram, and it
+  does not survive an edit: add a node and the hand-written relations are wrong again.</p>
+
+  <h3>Already discretized, and therefore already tidy</h3>
+  <p>Two old, small systems get the visual result right by construction.
+  <a href="http://blockdiag.com/en/">blockdiag</a> puts every node in a grid cell and gives every
+  node the same size by default (<code>node_width = 128</code>, <code>node_height = 40</code>).
+  <a href="https://metacpan.org/pod/Graph::Easy">Graph::Easy</a> has a Manhattan-grid layouter and
+  renders to ASCII, box-drawing characters, HTML tables or SVG. Both are weak at deciding
+  arrangement, and both are tidy.</p>
+  <p><strong>Every system that reliably produces even spacing does it by discretizing the output
+  space, and every system that fails at it uses continuous coordinates.</strong></p>
+</section>
+
+<section>
+  <h2><span class="num">03</span> What goes wrong</h2>
+  <p>Three causes, all in the output model rather than the algorithm.</p>
+  <ol>
+    <li><strong>Box size is derived from label text.</strong> Longer label, wider box. Sizes vary
+    across the diagram with no relation to meaning.</li>
+    <li><strong>Spacing options are minimums, not values.</strong> A layout satisfying every minimum
+    can still put a different gap between each pair of boxes, and normally does.</li>
+    <li><strong>Coordinates are continuous.</strong> Placement minimizes a weighted objective over
+    the reals. Two boxes land 3 units apart and the next pair 3.4 units apart, because nothing in
+    the model prefers the round number. Alignment is one term in a sum, so it loses whenever another
+    term is heavier.</li>
+  </ol>
+  <p>An eye reads unequal gaps as meaning. Gaps of 15, 23 and 34 look like a grouping that isn’t
+  there.</p>
+
+  <figure>
+    <div class="frame">
+      <svg viewBox="0 0 806 268" role="img" aria-label="The same five-node flow drawn twice. On the left, as a continuous-coordinate engine emits it: three different box widths, five diagonal edges, and row gaps of 15, 23 and 34 units. On the right, typeset on column tracks: one box size, row gaps all 26 units, the main path dead straight down one track, the branch routed orthogonally through a lane, and every box edge landing on a dashed grid line.">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,1 L9,5 L0,9 z" fill="currentColor"/>
+          </marker>
+        </defs>
+
+        <!-- ============ panel A : ragged ============ -->
+        <text class="dim" x="0" y="12" font-size="11" letter-spacing="0.1em">AS THE ENGINE EMITS IT</text>
+        <g class="edge" marker-end="url(#ah)">
+          <path d="M170,64 L158,79"/>
+          <path d="M158,123 L116,146"/>
+          <path d="M224,101 L255,150"/>
+          <path d="M116,176 L174,210"/>
+          <path d="M255,178 L200,210"/>
+        </g>
+        <g class="shape">
+          <rect x="100" y="30" width="140" height="34"/>
+          <polygon points="158,79 224,101 158,123 92,101"/>
+          <rect x="64" y="146" width="104" height="30"/>
+          <rect x="196" y="150" width="118" height="28"/>
+          <rect x="136" y="210" width="76" height="32"/>
+        </g>
+        <g font-size="10.5" text-anchor="middle">
+          <text x="170" y="51">Receive order</text>
+          <text x="158" y="105">valid?</text>
+          <text x="116" y="165">Charge card</text>
+          <text x="255" y="169">Reject order</text>
+          <text x="174" y="230">Done</text>
+        </g>
+        <g class="wn" stroke-width="1">
+          <line x1="330" y1="64"  x2="342" y2="64"/><line x1="330" y1="79"  x2="342" y2="79"/><line x1="336" y1="64"  x2="336" y2="79"/>
+          <line x1="330" y1="123" x2="342" y2="123"/><line x1="330" y1="146" x2="342" y2="146"/><line x1="336" y1="123" x2="336" y2="146"/>
+          <line x1="330" y1="176" x2="342" y2="176"/><line x1="330" y1="210" x2="342" y2="210"/><line x1="336" y1="176" x2="336" y2="210"/>
+        </g>
+        <g class="wnf" font-size="10">
+          <text x="348" y="75">15</text>
+          <text x="348" y="138">23</text>
+          <text x="348" y="197">34</text>
+        </g>
+
+        <!-- ============ panel B : typeset ============ -->
+        <text class="acf" x="420" y="12" font-size="11" letter-spacing="0.1em">TYPESET ON COLUMN TRACKS</text>
+        <g class="guide">
+          <line x1="540" y1="22" x2="540" y2="248"/>
+          <line x1="640" y1="22" x2="640" y2="248"/>
+          <line x1="660" y1="22" x2="660" y2="248"/>
+          <line x1="760" y1="22" x2="760" y2="248"/>
+        </g>
+        <g class="edge" marker-end="url(#ah)">
+          <path d="M590,60 L590,86"/>
+          <path d="M590,116 L590,142"/>
+          <path d="M590,172 L590,198"/>
+          <path d="M640,101 L710,101 L710,142"/>
+          <path d="M710,172 L710,185 L615,185 L615,198"/>
+        </g>
+        <g class="shape">
+          <rect x="540" y="30" width="100" height="30"/>
+          <polygon points="590,86 640,101 590,116 540,101"/>
+          <rect x="540" y="142" width="100" height="30"/>
+          <rect x="660" y="142" width="100" height="30"/>
+          <rect x="540" y="198" width="100" height="30"/>
+        </g>
+        <g font-size="10.5" text-anchor="middle">
+          <text x="590" y="49">Receive</text>
+          <text x="590" y="105">valid?</text>
+          <text x="590" y="161">Charge</text>
+          <text x="710" y="161">Reject</text>
+          <text x="590" y="217">Done</text>
+        </g>
+        <g class="softf" font-size="10">
+          <text x="597" y="133">yes</text>
+          <text x="666" y="96">no</text>
+        </g>
+        <g class="ac" stroke-width="1">
+          <line x1="768" y1="60"  x2="780" y2="60"/><line x1="768" y1="86"  x2="780" y2="86"/><line x1="774" y1="60"  x2="774" y2="86"/>
+          <line x1="768" y1="116" x2="780" y2="116"/><line x1="768" y1="142" x2="780" y2="142"/><line x1="774" y1="116" x2="774" y2="142"/>
+          <line x1="768" y1="172" x2="780" y2="172"/><line x1="768" y1="198" x2="780" y2="198"/><line x1="774" y1="172" x2="774" y2="198"/>
+        </g>
+        <g class="acf" font-size="10">
+          <text x="786" y="76">26</text>
+          <text x="786" y="132">26</text>
+          <text x="786" y="188">26</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>One graph, two output models.</b> Left: three box widths, three different row
+    gaps, five diagonal edges. Right: one size class, one gap value, the main path dead straight down a
+    single track, and the branch routed through a lane in the row gutter. The dashed verticals are
+    column grid lines — every box edge lands on one, which is what makes edges line up between rows
+    holding different numbers of boxes.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2><span class="num">04</span> The design: make untidiness unrepresentable</h2>
+  <p>The diagram is typeset on a <strong>modular grid</strong>, the way a page is. Position and size
+  are integer counts of grid tracks. The compiler has no way to emit a 3.4-unit gap because no such
+  gap exists in the coordinate model.</p>
+
+  <h3>The grid</h3>
+  <p>Five numbers set the whole diagram’s proportions, declared once and never per node: the base
+  unit <code>u</code> (default 4pt); the base cell <code>w × h</code> (default 24u × 8u); and the
+  gutters <code>g</code> and <code>v</code>, written <code>gutter</code> and <code>rhythm</code> in
+  the <code>grid</code> block. From these, the column pitch is <code>p = w + g</code> and the row
+  pitch is <code>q = h + v</code>. One set of column tracks and one set of row tracks span the entire
+  drawing.</p>
+  <p>A node’s footprint is a whole number of tracks: <code>k</code> columns wide is
+  <code>k·p − g</code>, <code>m</code> rows tall is <code>m·q − v</code>. That is the CSS-grid and
+  typographic-column rule, and it produces the property asked for — a wide box and a narrow box in
+  different rows still have their left and right edges on column grid lines, so those edges line up
+  vertically down the whole page. It holds for every node without the author writing an alignment
+  constraint between two named nodes.</p>
+
+  <figure>
+    <div class="frame">
+      <svg viewBox="0 0 760 214" role="img" aria-label="A column track lattice of pitch p equals w plus g. The top row holds three single-track boxes; the bottom row holds a single-track box and a two-track box whose width is exactly two pitches minus one gutter, so its left and right edges land on the same grid lines as the boxes above it.">
+        <defs>
+          <marker id="dimL" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="acf" d="M9,1 L0,5 L9,9 z"/></marker>
+          <marker id="dimR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="acf" d="M0,1 L9,5 L0,9 z"/></marker>
+        </defs>
+
+        <g class="guide">
+          <line x1="60"  y1="20" x2="60"  y2="200"/>
+          <line x1="200" y1="20" x2="200" y2="200"/>
+          <line x1="220" y1="20" x2="220" y2="200"/>
+          <line x1="360" y1="20" x2="360" y2="200"/>
+          <line x1="380" y1="20" x2="380" y2="200"/>
+          <line x1="520" y1="20" x2="520" y2="200"/>
+          <line x1="540" y1="20" x2="540" y2="200"/>
+          <line x1="680" y1="20" x2="680" y2="200"/>
+        </g>
+
+        <g class="ac" stroke-width="1">
+          <line x1="60"  y1="34" x2="200" y2="34" marker-start="url(#dimL)" marker-end="url(#dimR)"/>
+          <line x1="200" y1="34" x2="220" y2="34"/>
+          <line x1="60"  y1="52" x2="220" y2="52" marker-start="url(#dimL)" marker-end="url(#dimR)"/>
+        </g>
+        <g class="acf" font-size="10.5">
+          <text x="124" y="30">w</text>
+          <text x="204" y="30">g</text>
+          <text x="132" y="48">p = w + g</text>
+        </g>
+
+        <g class="shape">
+          <rect x="60"  y="72" width="140" height="38"/>
+          <rect x="220" y="72" width="140" height="38"/>
+          <rect x="540" y="72" width="140" height="38"/>
+        </g>
+        <g font-size="10.5" text-anchor="middle">
+          <text x="130" y="96">1 track</text>
+          <text x="290" y="96">1 track</text>
+          <text x="610" y="96">1 track</text>
+        </g>
+
+        <g class="shape">
+          <rect x="60"  y="146" width="140" height="38"/>
+          <rect x="220" y="146" width="300" height="38"/>
+        </g>
+        <g font-size="10.5" text-anchor="middle">
+          <text x="130" y="170">1 track</text>
+          <text x="370" y="170">2 tracks &#183; 2p &#8722; g = 300</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>Why a second size class still aligns.</b> The two-track box is
+    <code>2p − g</code> wide, so its left edge sits on the same grid line as the box above it and its
+    right edge on the far grid line of the next track. Track four is empty: tracks are a lattice, not
+    a packing.</figcaption>
+  </figure>
+
+  <h3>Size classes, with text fitted to the box</h3>
+  <p>Box size is chosen first and text is fitted into it, the inverse of the mainstream tools in
+  section 02. Nodes belong to <strong>kinds</strong>; a kind declares its shape and the column spans it may
+  use, normally <code>[1]</code>, sometimes <code>[1, 2]</code>. For each node the compiler measures
+  the label with real font metrics, line-breaks it by UAX&nbsp;#14, and picks the smallest allowed
+  span that fits the shape’s <em>inscribed</em> text rectangle. It then promotes every node of that
+  kind to the largest span any of them needed. The span a kind settles on is its <strong>size
+  class</strong>, so a diagram has one size class per kind.</p>
+  <p>So within a kind every box is identical, always. Shape and footprint are separate: a
+  <code>box</code> and a <code>choice</code> that both settle on one track have the same footprint,
+  so the default across a whole diagram is one cell size for everything, whatever mix of shapes it
+  holds. When a single size cannot hold the text, the second size is an exact multiple of the first.
+  The inscribed rectangle of a diamond holds roughly half a box’s text, so those kinds promote to two
+  tracks sooner. Where in the cell that rectangle sits is part of it: a diamond holds its about the
+  centre and a triangle holds its in the lower half, so the label block is dropped onto whichever
+  half its shape offers rather than centred for all six.</p>
+
+  <h3>Ports and channels</h3>
+  <p>Each cell side carries a lattice of port slots at integer-unit offsets from its centre. For
+  <code>n</code> edges on a side of width <code>w</code>, the slot spacing is
+  <code>⌊w/(n+1)⌋</code> units and the slots are centred, which keeps every port on the grid and
+  every gap between ports identical. A straight-through edge takes the centre slot; the rest fill
+  outward, each on the side it arrives from.</p>
+
+  <p><strong>An edge leaves by the side facing where it is going.</strong> A successor standing
+  under the node keeps the trailing side, so a path straight down stays straight and an aligned path reads
+  as one line; a successor standing off to the side leaves by that side, because dropping into the
+  row gutter and doubling back under the node is a bend more and a line the eye has to follow. The
+  arriving end is always the leading side, so “into the top” still means “the next rank”. A port
+  also lies on the shape’s drawn outline: a box meets its cell side along the whole length and
+  takes a lattice, while a diamond touches its cell at four points, so each of its sides carries
+  the one port at its centre and anything further spreads to the sides facing it.</p>
+
+  <figure>
+    <div class="frame">
+      <svg viewBox="0 0 760 152" role="img" aria-label="Left: four arrows leaving a box at uneven offsets of 18, 26 and 14 units, as a router places them. Right: the same four arrows on centred port slots 42 units apart, symmetric about the box centre line.">
+        <defs>
+          <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="currentColor"/></marker>
+        </defs>
+        <text class="dim" x="40" y="14" font-size="11" letter-spacing="0.1em">WHERE A ROUTER PUTS THEM</text>
+        <text class="acf" x="420" y="14" font-size="11" letter-spacing="0.1em">ON PORT SLOTS</text>
+
+        <rect class="shape" x="40" y="30" width="200" height="36"/>
+        <g class="edge" marker-end="url(#ah2)">
+          <path d="M66,66 L66,116"/><path d="M84,66 L84,116"/><path d="M110,66 L110,116"/><path d="M124,66 L124,116"/>
+        </g>
+        <g class="wn" stroke-width="1">
+          <line x1="66" y1="128" x2="84" y2="128"/><line x1="84" y1="128" x2="110" y2="128"/><line x1="110" y1="128" x2="124" y2="128"/>
+          <line x1="66" y1="124" x2="66" y2="132"/><line x1="84" y1="124" x2="84" y2="132"/><line x1="110" y1="124" x2="110" y2="132"/><line x1="124" y1="124" x2="124" y2="132"/>
+        </g>
+        <g class="wnf" font-size="10" text-anchor="middle">
+          <text x="75" y="145">18</text><text x="97" y="145">26</text><text x="117" y="145">14</text>
+        </g>
+
+        <rect class="shape" x="420" y="30" width="200" height="36"/>
+        <line class="ac" x1="520" y1="24" x2="520" y2="140" stroke-width="1" stroke-dasharray="3 4" opacity="0.7"/>
+        <g class="edge" marker-end="url(#ah2)">
+          <path d="M457,66 L457,116"/><path d="M499,66 L499,116"/><path d="M541,66 L541,116"/><path d="M583,66 L583,116"/>
+        </g>
+        <g class="ac" stroke-width="1">
+          <line x1="457" y1="128" x2="499" y2="128"/><line x1="499" y1="128" x2="541" y2="128"/><line x1="541" y1="128" x2="583" y2="128"/>
+          <line x1="457" y1="124" x2="457" y2="132"/><line x1="499" y1="124" x2="499" y2="132"/><line x1="541" y1="124" x2="541" y2="132"/><line x1="583" y1="124" x2="583" y2="132"/>
+        </g>
+        <g class="acf" font-size="10" text-anchor="middle">
+          <text x="478" y="145">42</text><text x="520" y="145">42</text><text x="562" y="145">42</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>Equidistant arrows, by construction.</b> Four edges on a side give slot spacing
+    <code>⌊w/5⌋</code>, centred on the dashed axis, so the fan is symmetric and evenly spaced
+    whatever the fan-out.</figcaption>
+  </figure>
+
+  <p>That lattice is only as well defined as <code>n</code>, so the language settles what counts
+  as an endpoint before any geometry exists. <strong>Parallel edges are edges</strong>: two edges
+  between one pair of nodes take two slots and two label bands, never merged and never split.
+  <strong>A self-loop is one edge with both endpoints on one node</strong>, on two different sides,
+  taking one slot on each and counted once on each; it leaves the outward side, east under
+  <code>flow down</code> and mirrored by <code>side</code>, and re-enters the leading side.
+  A second loop on one node takes the next corner, because two on one corner would be one loop
+  drawn twice. Between its two sides the route turns through three right angles, and a theme may
+  take them in one sweep instead — three quarters of a circle — by writing
+  <code>loops = "round"</code>; that circle sits on the corner and gives up radius until it stands
+  clear of every other box.
+  And on
+  the long sides of a <code>covers</code> node the slots sit on the centres of the tracks it covers
+  rather than on the <code>⌊w/(n+1)⌋</code> lattice, which is still equidistant because tracks
+  are evenly pitched, and which keeps those edges straight rather than jogged.</p>
+
+  <p>Every gutter is a routing corridor holding a fixed number of <strong>channels</strong>:
+  vertical channels in column gutters, horizontal channels in row gutters. Orthogonal edges run in
+  channels and turn only at channel intersections. An edge label is set beside a run of its own
+  edge rather than across it, in the gutter that run passes through, so a label never overlaps a
+  box or another label, and it keeps clear of every other route as well. Boxes are drawn over
+  routes, so a run is first clipped to the part of it a shape does not hide: a label beside the
+  hidden part would read as an annotation on the shape.</p>
+
+  <h3>Lanes</h3>
+  <p>A <strong>lane</strong> is a named band of tracks running the length of the diagram across the
+  flow: column tracks under <code>flow down</code>, row tracks under <code>flow right</code>. Lanes
+  partition the cross axis in declaration order, each node or group belongs to at most one, and this is the
+  swimlane of a process diagram — it carries what the graph does not, which actor owns a step.</p>
+  <p>Each lane is as wide as its own members need, in whole tracks. This page said the opposite
+  for a while — every lane the widest count any one of them needed, sized the way a kind is —
+  and building it showed the analogy was the weak link: a size class exists so two boxes of one
+  kind are comparable, and two lanes are two actors rather than two boxes of one kind. The cost
+  was plain on the page, a lane holding a group of three forcing three empty tracks on every lane
+  beside it. Boundaries lie on gutter centre lines, so the gap between the last box of one lane
+  and the first of the next is still exactly <code>g</code> and I3 never notices a lane was
+  drawn.</p>
+</section>
+
+<section>
+  <h2><span class="num">05</span> The invariants</h2>
+  <p>These are the compiler’s contract. They hold for every diagram it emits, or it emits
+  nothing.</p>
+  <ul class="inv">
+    <li><span class="tag">I1</span><span><b>Grid.</b> Every coordinate in the output is an integer multiple of <code>u</code>.</span></li>
+    <li><span class="tag">I2</span><span><b>Uniform size.</b> All nodes of one kind have identical footprints, except a node whose extent across the flow is set by <code>covers</code>. Every footprint is a whole number of tracks on both axes, so all node edges lie on grid lines.</span></li>
+    <li><span class="tag">I3</span><span><b>Constant gutters.</b> Every horizontal gap between adjacent cells is exactly <code>g</code>; every vertical gap between rows is exactly <code>v</code>. These are values, not minimums.</span></li>
+    <li><span class="tag">I4</span><span><b>Rhythm.</b> Ranks sit at exact multiples of their axis pitch from the first rank — <code>q</code> where the flow runs down or up, <code>p</code> where it runs left or right — and consecutive ranks are equidistant. Measured from the first rank because the page carries a margin: a channel outside the last track is as much part of the drawing as a box, so the diagram is the track grid with room around it for the ones its routes used.</span></li>
+    <li><span class="tag">I5</span><span><b>Straightness.</b> An edge between two nodes on the same column track is one straight segment. Every other edge is orthogonal, bending only at channel intersections. A self-loop drawn round is the exception, and what holds it is that every corner is a quarter point of the circle it names.</span></li>
+    <li><span class="tag">I6</span><span><b>Ports.</b> Ports on one side of a node sit on one evenly spaced, centred lattice at integer-unit offsets. Gaps between adjacent ports on a side are equal, and a fan with no straight-through edge is symmetric about the side’s centre, except on the long sides of a <code>covers</code> node, where slots sit on track centres. Parallel edges take one slot each; a self-loop takes one slot on each of the two sides it touches. A round one takes its slot on each side and stands at neither: both its ends are where its circle meets those sides.</span></li>
+    <li><span class="tag">I7</span><span><b>Determinism.</b> Layout is a pure function of the source text and the grid it is compiled against, the theme’s or the <code>grid</code> block’s override, including the face that grid pins. Same input, same bytes out. No randomness, no iteration count, no version drift.</span></li>
+    <li><span class="tag">I8</span><span><b>All or nothing.</b> If the invariants cannot all hold, <code>quadc</code> fails with a diagnostic naming the conflict and the two statements that caused it. It never emits an untidy diagram.</span></li>
+    <li><span class="tag">I9</span><span><b>Lanes.</b> The bands run end to end across the tracks in declaration order, each a whole number of them, together covering the diagram; lane boundaries lie on gutter centre lines; no footprint crosses one; and every band holds its own members. A lane naming a group holds that group's nodes.</span></li>
+    <li><span class="tag">I10</span><span><b>Ink is not geometry.</b> A <code>role</code> changes how its members are drawn and nothing else. Delete every <code>role</code> statement from a source and the diagram loses its colouring with every coordinate identical. This binds roles, not themes: a theme carries the grid as well as the role map, and changing the grid is meant to change the geometry — that is what a grid is.</span></li>
+    <li><span class="tag">I11</span><span><b>Groups.</b> A group's region holds its members and nothing else. Nothing outside the group overlaps the region drawn round it, on any rank the group reaches across.</span></li>
+  </ul>
+  <p style="margin-top:22px">I8 is what separates this from everything in section 02. In every
+  existing tool the failure mode is an ugly picture. Here it is a compile error: <code>quadc</code>
+  refuses to emit a result that violates its own contract. The conflicts it names all have one
+  shape, two statements that cannot both hold: a node claimed by two
+  lanes, a group whose members are spread across two lanes, a group written inside itself, a node a <code>sameline</code> pulls out of the lane it belongs to, a <code>covers</code> naming nodes its
+  subject cannot reach.</p>
+  <p><strong>The compiler’s only freedom is global.</strong> It may widen every row gutter to fit
+  more channels, or promote a whole kind to two tracks. It may never adjust one node, one gap, or
+  one channel — that local exception is exactly what makes a diagram look hand-fixed.</p>
+</section>
+
+<section>
+  <h2><span class="num">06</span> The language</h2>
+  <p>Two sections per file: the graph, then the intent. The graph is what the diagram
+  <em>means</em>; the intent is how it should <em>read</em>. Keeping them apart means a change to how
+  the diagram reads never touches the graph.</p>
+<pre><code><span class="c">diagram</span> "Order pipeline" {
+  <span class="k">flow</span> down
+}
+
+<span class="k">box</span>    receive "Receive order"
+<span class="k">choice</span> valid   "Payload valid?"
+<span class="k">box</span>    charge  "Charge card"
+<span class="k">box</span>    reject  "Reject order"
+<span class="k">end</span>    done    "Done"
+
+receive -&gt; valid
+valid   -&gt; charge : yes
+valid   -&gt; reject : no
+charge  -&gt; done
+reject  -&gt; done
+
+<span class="k">sameline</span> receive valid charge done
+<span class="k">samestep</span> charge reject
+<span class="k">order</span> valid: charge reject
+<span class="k">role</span>  error { reject, valid -&gt; reject }</code></pre>
+  <p>That source produces the right-hand panel of the first figure. Nothing in it names a coordinate,
+  a width, or a gap.</p>
+
+  <h3>The intent vocabulary — twelve statements</h3>
+  <div class="scroller">
+  <table>
+    <thead><tr><th>Statement</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>diagram "Title"</td><td>Names the drawing, and the name is set at the head of it. At most one, and optional; a <code>{ … }</code> block after it carries the flow.</td></tr>
+      <tr><td>flow down | right | up | left</td><td>Direction of rank progression. In the <code>diagram</code> block it sets the diagram; in a <code>group</code> block it sets that group and nothing outside it. Default <code>down</code>.</td></tr>
+      <tr><td>samestep a b c</td><td>These nodes share one rank, whatever the layering would have said.</td></tr>
+      <tr><td>sameline a b c</td><td>These nodes share one track. It claims nothing about edges: nodes that never meet can still be told to line up. Where they do form a path, I5 draws the edges between them straight, because they share a track.</td></tr>
+      <tr><td>order p: a b c</td><td>Left-to-right order of <code>p</code>’s successors. Overrides source order locally.</td></tr>
+      <tr><td>side x left | right</td><td>Which side of the first <code>sameline</code> <code>x</code> and its subtree fall on, and the side a self-loop on <code>x</code> leaves from.</td></tr>
+      <tr><td>group g "Label" { a b }</td><td>A region drawn around these; placed and aligned as one unit, members contiguous, which I11 holds it to. Groups nest, and a member belongs to the innermost group that names it. <code>g</code> may be an edge endpoint. A group carrying its own <code>flow</code> lays its members out along that flow while the diagram's layering places the group; where the two flows run on different axes the members share one rank and read across the tracks instead.</td></tr>
+      <tr><td>lane l "Label" { a b }</td><td>A band of tracks across the flow holding these members. Lanes partition the cross axis in declaration order and all share one width. A lane carries no direction of its own; a band that reads the other way holds a <code>group</code> declaring one.</td></tr>
+      <tr><td>covers x: a b c</td><td><code>x</code>’s footprint spans every track, across the flow, from the first to the last that the named nodes occupy. Under <code>flow right</code> that makes a box as tall as the three it serves; under <code>flow down</code>, as wide as them.</td></tr>
+      <tr><td>between a b: x</td><td><code>x</code> takes the track holding the centre of the named nodes’ combined extent. The explicit form of the default in the pipeline, and unlike the default it breaks no tie: if the centre falls in a gutter, <code>quadc</code> fails naming the statement and the two outermost members.</td></tr>
+      <tr><td>apart a b: n tracks</td><td><code>a</code> and <code>b</code> sit exactly <code>n</code> tracks apart across the flow. Either may be a node or a group. This is how far apart two paths, two branches or two groups are, and it is the only intent statement carrying a number.</td></tr>
+      <tr><td>role r { a, b -&gt; c }</td><td>These nodes and edges play role <code>r</code>. What a role looks like is settled by a theme outside the source, which also carries the grid and the ink of the diagram's own furniture.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>The vocabulary went from six statements to twelve while this design was being written, and every
+  addition had to pass the three rules below. They are what keeps the list from decaying into a
+  drawing program, and a proposal that fails one does not go in.</p>
+  <ol>
+    <li><strong>A hint names things, or counts tracks — never lengths, never positions.</strong> There is no <code>at</code>, no
+    <code>x</code>, no <code>width</code>, no <code>nudge</code>. Every existing tool has a numeric
+    escape hatch — <code>pos</code> in Graphviz, <code>at (2,3)</code> in TikZ, a style width in
+    Mermaid — and that hatch is how diagrams become hand-tuned drawings that break on the next
+    edit. <code>covers x: a b c</code> is the rule doing real work: the same picture spelled
+    <code>x rows [3]</code> names a number, is wrong the moment a fourth node is added, and is not
+    in the language. The line falls at lengths and coordinates rather than at numbers, because a
+    length is what leaves the grid: a track count is quantised and relative, cannot express a
+    3.4-unit gap and cannot put a box off a grid line. <code>apart a b: 3 tracks</code> is the one
+    statement carrying a number, and when it ages it fails as an I8 conflict rather than as a
+    slightly wrong picture, which is the difference between it and <code>pos</code>.</li>
+    <li><strong>The default hint costs no syntax.</strong> Source order is layout order. Section 07
+    is the argument for it.</li>
+    <li><strong>The file is one diagram; the theme is the house.</strong> <code>role</code> says
+    what a node <em>is</em>, never how it looks, and the map from role to ink lives in the theme, so
+    a role lands on every member at once and a diagram cannot be coloured one box at a time. The
+    grid is in the theme for the same reason: it is the typography of a whole project rather than of
+    one picture, and the in-file <code>grid</code> block is an override for the diagram that needs
+    its own proportions. What stays in the file is what is true of this diagram and nothing else.
+    That also settles where a new thing goes: a <strong>block</strong> holds what is true of the
+    whole document, a <strong>statement</strong> holds what is true of named things, so
+    <code>apart a b: 3 tracks</code> is a statement despite carrying a number.</li>
+  </ol>
+
+  <h3>Tooling</h3>
+  <ul>
+    <li><code>quadc fmt</code> — canonical source formatting: one edge per line, arrows aligned in a
+    column, intent section sorted.</li>
+    <li><code>quadc lint</code> — the counts worth reducing: crossings, total bends, aligned edges that
+    are not straight, size classes in use, rows whose track fill differs from their neighbours,
+    unreachable nodes, edges spanning more than <em>n</em> rows, the member driving the lane
+    width, and roles with one member, which is usually a nudge wearing a role’s clothes.</li>
+    <li><code>quadc why &lt;node&gt;</code> — the derivation of that node’s placement: which row,
+    which statement or edge put it there, which track and why, its lane, and any role it
+    carries.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">07</span> Automatic, or hints?</h2>
+  <p class="lede">The problem splits into the <strong>combinatorial arrangement</strong> — which row
+  each node is in, the order within a row, which side of a branch a subtree takes — and the
+  <strong>geometry</strong>: the sizes and coordinates given that arrangement. The two halves have
+  opposite answers.</p>
+
+  <h3>Geometry is fully automatic, and must never be a hint</h3>
+  <p>Once the arrangement is fixed there is exactly one tidy geometry, and computing it needs no
+  solver and no heuristic: sizes come from size classes, positions from track assignment, gaps are
+  constants. It is arithmetic.</p>
+  <p>The evidence for this cut is in section 02: everything that reliably produces even spacing
+  discretizes, everything that fails optimizes over the reals. Discretizing also avoids the hard
+  theory — <a href="https://arxiv.org/abs/1608.08844">snapping an existing drawing to a grid is
+  NP-hard</a> for several objectives, so never draw first and snap after. Never leave the grid.</p>
+  <p>So alignment, uniform size, equal gaps and even arrow spacing are <strong>guarantees</strong>:
+  the language has no option, hint, or setting for any of them. <strong>If a user of this language
+  ever has to ask for alignment, the language has failed.</strong></p>
+
+  <h3>Arrangement cannot be fully automatic, and should not be</h3>
+  <ol>
+    <li><strong>It is intractable in general.</strong> Crossing minimization is NP-hard, and the
+    barycentre and median heuristics in real engines break ties arbitrarily.</li>
+    <li><strong>It is underdetermined.</strong> Many arrangements have identical crossing counts and
+    different meanings. Which branch is the happy path, which two nodes are peers, whether failure
+    goes left or right: the graph does not carry that, and no computation extracts information the
+    input does not contain.</li>
+    <li><strong>The published metric is not this goal.</strong> Purchase’s validation studies found
+    edge crossings dominate comprehension, while bends, symmetry and
+    <a href="https://www.dcs.gla.ac.uk/~johnson/talks/16.10.97.helen.html">fixing nodes to an
+    orthogonal grid</a> had no statistically significant effect on task performance. Yet when the
+    same group watched people <a href="https://research.monash.edu/en/publications/graph-drawing-aestheticscreated-by-users-not-algorithms/">lay
+    out graphs by hand</a>, grid alignment was one of the things those people worked at. Both results
+    hold: alignment does not make a reader answer questions faster, and people still want it. An
+    optimizer tuned on comprehension scores is aiming at the first and will not deliver the second.
+    HOLA exists because of that gap, and it still does not match a person on every graph.</li>
+    <li><strong>Re-optimizing destroys stability.</strong> An engine that re-derives the arrangement
+    reshuffles the whole picture when you add one node. That forces the author to re-read the whole
+    diagram, which costs more than a diagram that is merely imperfect.</li>
+  </ol>
+
+  <h3>So source order is the hint, and it costs nothing to write</h3>
+  <p>The arrangement defaults to the order the author already typed. Declaration order fixes row
+  order; the order of a node’s outgoing edges fixes its successors’ left-to-right order. Move a line,
+  move a box. This is the <em>model order</em> idea from the Kiel work on
+  <a href="https://arxiv.org/pdf/2406.11393">controllable Sugiyama layouts</a>, where source order
+  propagates through layering, crossing reduction and node placement to make layouts predictable and
+  stable, at the price of sometimes accepting more crossings than an unconstrained optimizer
+  would.</p>
+  <p>Paying that price buys three things at once: control with no syntax to learn, stability under
+  edits, and determinism (I7) with no tie-breaks to be arbitrary about.</p>
+  <p>Crossing reduction still runs, but only as an advisor. Crossings are the one aesthetic with
+  strong empirical support, so they are the number <code>lint</code> leads with: binding the order
+  must not mean flying blind on the thing that measurably matters.
+  <code>quadc lint</code> reports the crossing count and <code>quadc suggest</code> prints the source
+  reordering that would reduce it, as
+  a diff the author accepts or ignores. <strong>The machine proposes; the file decides.</strong> That
+  is the reverse of the usual split, where the engine derives the order and the author can change it
+  only through per-node attributes.</p>
+
+  <h3>The split, in one table</h3>
+  <div class="scroller">
+  <table>
+    <thead><tr><th>Property</th><th>Who decides</th><th>Mechanism</th></tr></thead>
+    <tbody>
+      <tr><td>Box sizes uniform</td><td class="yes">compiler, always</td><td>size classes, text fitted to box</td></tr>
+      <tr><td>Box edges aligned</td><td class="yes">compiler, always</td><td>whole-track footprints</td></tr>
+      <tr><td>Gaps equal</td><td class="yes">compiler, always</td><td>constant gutters, not minimums</td></tr>
+      <tr><td>Arrow spacing even</td><td class="yes">compiler, always</td><td>centred port lattice</td></tr>
+      <tr><td>Bend positions</td><td class="yes">compiler, always</td><td>channels in gutters</td></tr>
+      <tr><td>Lane widths</td><td class="yes">compiler, always</td><td>each lane as wide as its own members need</td></tr>
+      <tr><td>Rows / layering</td><td>compiler, author overrides</td><td>longest-path layering; <code>samestep</code></td></tr>
+      <tr><td>Where a node sits over its successors</td><td>compiler, author overrides</td><td>centre of their extent, ties to source order; <code>between</code></td></tr>
+      <tr><td>How far apart two columns are</td><td><b>author</b></td><td><code>apart</code></td></tr>
+      <tr><td>Order within a row</td><td><b>author</b>, free</td><td>source order; <code>order</code> to override</td></tr>
+      <tr><td>Which path is straight</td><td><b>author</b></td><td><code>sameline</code></td></tr>
+      <tr><td>Which side a branch takes</td><td><b>author</b></td><td><code>side</code></td></tr>
+      <tr><td>Which side an edge leaves by</td><td>compiler, author overrides</td><td>the side facing where it is going; <code>a.right -&gt; b</code></td></tr>
+      <tr><td>Grouping</td><td><b>author</b></td><td><code>group</code></td></tr>
+      <tr><td>Which lane a node is in</td><td><b>author</b></td><td><code>lane</code></td></tr>
+      <tr><td>Nodes lined up along the flow</td><td><b>author</b></td><td><code>sameline</code></td></tr>
+      <tr><td>How far a covering node spans</td><td><b>author</b></td><td><code>covers</code>, by naming what it covers</td></tr>
+      <tr><td>Direction inside a group</td><td><b>author</b></td><td><code>flow</code> in a <code>group</code> block</td></tr>
+      <tr><td>What a role looks like</td><td class="yes">theme, uniformly</td><td><code>role</code> plus a theme file: <code>[grid]</code>, <code>[chrome]</code> and <code>[role.&lt;name&gt;]</code> in TOML, handed to <code>quadc</code> as <code>--theme</code></td></tr>
+      <tr><td>Typographic scale</td><td>author, once per project</td><td>the theme, or a <code>grid</code> block overriding it</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><strong>The compiler owns the geometry; the author owns the meaning.</strong> The tools in
+  section 02 do the reverse: they derive the arrangement and bound the spacing only from below.</p>
+</section>
+
+<section>
+  <h2><span class="num">08</span> Alternatives rejected</h2>
+  <p>Seven forks were live during this design. Each is recorded with the reason, so they are not
+  reopened by accident.</p>
+  <h3>A typographic mode on an existing language</h3>
+  <p>A <code>--typographic</code> flag on D2, or a post-processing pass over Graphviz output. The
+  invariants are properties of the coordinate model, and both hosts have a continuous model with
+  minimum-based spacing, so the mode would have to replace layering, placement and routing and would
+  share only the parser. A pass that snaps the finished drawing is the NP-hard problem above. And I8
+  cannot be bolted onto a host whose contract is to always render something: refusing to emit has to
+  be the compiler’s own decision, taken before any geometry exists.</p>
+  <h3>A constraint layer over a solver</h3>
+  <p>SetCoLa-style set constraints compiled to WebCoLa, or alignment constraints handed to libcola.
+  Rejected for the reason in section 02: alignment becomes something the author states per diagram
+  and restates after every edit. A solver also returns real-valued coordinates, which puts the grid
+  back on the far side of a snapping step.</p>
+  <h3>One config block for everything numeric</h3>
+  <p>Folding <code>grid</code>, and any statement that carries a count, into a single settings
+  section. Rejected. The split is between what is true of the whole document and what is true of
+  named things, not between what has numbers in it and what does not. <code>apart</code> names two
+  nodes and belongs beside the other statements about those nodes; <code>grid</code> names nothing
+  and belongs in a block. Sorting by data type would put two statements about one pair of nodes in
+  different sections of the file, which is the thing the graph and intent split exists to avoid.</p>
+  <h3>Gaps in length units</h3>
+  <p><code>apart a b: 3u</code>, or a per-edge <code>gap</code>. Rejected, and this is the one
+  rejection the whole document rests on. I3 says every horizontal gap is exactly <code>g</code> and
+  every vertical gap exactly <code>v</code>, as values rather than minimums, and section 03 is the
+  argument for why: an eye reads unequal gaps as meaning, so gaps of 15, 23 and 34 look like a
+  grouping that is not there. A language that can set one gap can produce that picture, and no
+  invariant survives being optional. Distance across the flow is available as
+  <code>apart a b: n tracks</code>, which moves a column by whole tracks and leaves every gap in
+  the diagram equal to every other. Distance <em>along</em> the flow is not offered in any form: a
+  rank is what the edges say it is, so separation along the flow belongs to the graph rather than
+  to the intent section.</p>
+  <h3>Per-node appearance attributes</h3>
+  <p><code>reject.fill = red</code>, or a style block keyed by node name. Rejected in favour of
+  <code>role</code> plus a theme. A per-node attribute is the numeric escape hatch of rule 1 in a
+  different coat: written once per node, saying nothing about why, and leaving the next reader
+  unable to tell a meaningful red from a decorative one. Naming the role instead means one statement
+  covers every member, the reason survives in the file, and I10 can promise that no appearance
+  change ever moves a box.</p>
+  <h3>Row spans as a number</h3>
+  <p><code>kind broker box rows [3]</code>, to match the column <code>spans</code> list. Rejected in
+  favour of <code>covers</code>. A column span is a number the <em>compiler</em> picks by measuring
+  text; a row span written by hand is a number the <em>author</em> picks and then has to maintain.
+  The picture wanted is always “as tall as the things it serves”, so that is what the language
+  says.</p>
+  <h3>Crossing minimization on by default, source order only as a tie-break</h3>
+  <p>The conventional arrangement, and what ELK does. Rejected in favour of binding source order.
+  Tie-break-only ordering means an edit to the source can leave the picture unchanged while an
+  unrelated edit reshuffles it, which loses the property that makes the default hint worth having.
+  Crossing reduction survives as <code>quadc suggest</code>.</p>
+</section>
+
+<section>
+  <h2><span class="num">09</span> Building it</h2>
+  <h3>Pipeline</h3>
+  <ol>
+    <li><b>Parse</b> to a graph plus declarations plus intent statements. Unknown names are rejected here, with the line that used them.</li>
+    <li><b>Kinds and size classes.</b> Measure each label with real font metrics, line-break by UAX&nbsp;#14, fit to the shape’s inscribed rectangle, pick the smallest allowed span, promote the kind to the maximum span used.</li>
+    <li><b>Layering.</b> Break cycles first with a deterministic feedback-arc heuristic, using source order as the tie-break, then run longest-path layering over the resulting DAG, subject to <code>samestep</code>. <code>covers</code> is not a constraint here and cannot be: it is defined in terms of the tracks its named nodes occupy, and tracks are not assigned until step 5. Self-loops are not cycles: lift them out here and restore them in routing. Back edges get a reserved outer channel, never a diagonal.</li>
+    <li><b>Ordering.</b> Source order is binding. <code>order</code> overrides it; <code>side</code> partitions a branch about the first <code>along</code>. Crossings are counted for <code>lint</code> and <code>suggest</code>, never acted on silently.</li>
+    <li><b>Lanes and track assignment.</b> Size every lane to the largest track count any lane needs and lay the lanes across the cross axis in declaration order. Then accumulate subtree widths bottom-up in whole tracks and place each node on its tracks in a top-down pass inside its lane, holding each <code>sameline</code> on one track and each <code>covers</code> node across the tracks its <code>covers</code> names turn out to occupy, resolved here where those tracks are known, with an I8 conflict if the covering node’s own rank falls outside the block it must cover. A node whose successors are already placed takes the track holding the centre of their combined extent; where that extent is an even number of tracks the centre falls in a gutter, and the node takes the track on the side of its first successor in source order, unless a <code>between</code> statement named the placement, which is exact or an error. That centre is quantised to a track and never to half a pitch, since <code>p</code> is <code>27u</code> under the default grid and a footprint offset by <code>p/2</code> is not an integer multiple of <code>u</code>. The diagram axis is fixed once as either a grid line or a track centre, so cross-row alignment holds for rows with both even and odd track counts.</li>
+    <li><b>Routing.</b> For each edge, in source order, weigh every route it could take — each pair of sides the two shapes can carry a port on, and for the routes that turn twice, each channel in the gutter between them — and take the best. The weighing is lexicographic rather than a weighted sum: a route cutting through a node loses to one that does not however many bends it saves; then the one that keeps out of the corridor the flow itself runs through, which is where a back edge drawn between the ranks would be mistaken for the path forward; then the one crossing fewer already-routed edges; then the one sharing less of a channel; then fewer bends; then the shape its direction is read in; then the shorter; and last, where either cross side would do, the outward one. Ports are placed afterwards, on the lattice of section 04, in the order the routes run.</li>
+    <li><b>Verify.</b> Assert I1–I6 and I9–I11 on the finished geometry before emitting; I10 by laying the diagram out a second time with every <code>role</code> dropped and requiring identical coordinates. A failed assertion is a compiler bug and says so.</li>
+    <li><b>Emit</b> SVG, with a TikZ backend for LaTeX, a PDF backend, and a box-drawing-character backend for terminals, all from the same integer coordinates and all over one walk of the finished geometry. What a shape's outline is, where a label's baseline sits and how big an arrowhead is are each decided once, above every backend.</li>
+  </ol>
+
+  <h3>What to reuse, and what not to</h3>
+  <p><strong>Reuse:</strong> HarfBuzz or fontkit for font metrics and shaping, and an existing
+  UAX&nbsp;#14 line breaker. Correct text measurement is the one thing this design cannot
+  approximate, because size classes depend on it.</p>
+  <p><strong>Do not reuse a layout engine.</strong> No Cassowary, no libcola, no ELK. A discrete grid
+  makes placement a small combinatorial problem, and a continuous constraint solver would fight the
+  grid rather than serve it. Binding the order removes crossing minimization from the path, which
+  leaves longest-path layering plus a two-pass track assignment. libavoid is out for the same reason:
+  its routing is continuous and object-avoiding, where this needs a channel router over a fixed lane
+  graph, which is both simpler and exact.</p>
+
+  <h3>How it gets tested</h3>
+  <p>The invariants are the test suite. Property tests over generated graphs assert I1–I6 on every
+  emitted diagram: all coordinates divisible by <code>u</code>, one footprint per kind, the multiset
+  of horizontal gaps a single value, row pitches constant, aligned edges with one segment, equal port
+  gaps per side. I7 is a golden-file test. I8 is a set of conflicting sources that must each fail
+  with a named conflict rather than a picture.</p>
+</section>
+
+<footer>
+  This document covers the survey, the grid model and invariants, the surface syntax, and the
+  automatic-versus-hints decision. It does not cover the implementation language and repository
+  layout, the diagnostic wording, sequence and state diagrams as separate types, interactive editing,
+  or any incremental or animated re-layout.
+</footer>
+
+</div>

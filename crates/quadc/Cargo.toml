@@ -1,0 +1,19 @@
+[package]
+name = "quadc"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The quad compiler: one function from source text to verified geometry, and the CLI."
+
+[dependencies]
+quad-geom.workspace = true
+quad-syntax.workspace = true
+quad-model.workspace = true
+quad-theme.workspace = true
+quad-layout.workspace = true
+quad-invariant.workspace = true
+quad-emit.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

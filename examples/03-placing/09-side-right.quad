@@ -1,0 +1,12 @@
+# title: side right
+# note: The other side, which is not the side this branch takes on its own.
+# see: 03-placing/08-side-left.quad
+# without: side aside right
+
+box alpha "Alpha"
+box beta "Beta"
+box aside "Aside"
+alpha -> beta
+beta -> aside
+sameline alpha beta
+side aside right

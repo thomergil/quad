@@ -1,0 +1,7 @@
+# title: lane
+# note: Sometimes the question is who does what, not what happens next. `lane` puts the boxes you name in a band of their own, running the length of the diagram.
+
+box place "Place order"
+box confirm "Confirm"
+place -> confirm
+lane customer "Customer" { place confirm }

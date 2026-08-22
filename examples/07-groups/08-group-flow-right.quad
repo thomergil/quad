@@ -1,0 +1,11 @@
+# title: A group that runs its own way
+# note: Write `flow` inside the group and its boxes run that way. The rest of the diagram is unchanged.
+
+diagram "Checkout" { flow down }
+box charge "Charge card"
+box log "Log failure"
+box notify "Notify buyer"
+box hold "Hold order"
+log -> notify -> hold
+charge -> recovery : declined
+group recovery "Recovery" { flow right; log notify hold }

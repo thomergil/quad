@@ -1,0 +1,8 @@
+# title: Turning a loop over
+# note: `side` turns a box's loop over, so it leaves and returns on the other side.
+
+box fetch "Fetch page"
+box parse "Parse"
+fetch -> fetch : retry
+fetch -> parse
+side fetch left

@@ -1,0 +1,23 @@
+# title: An order pipeline
+# note: A question, two answers, and a straight path through the middle.
+
+diagram "Order pipeline" {
+  flow down
+}
+
+box    receive "Receive order"
+choice valid   "Payload valid?"
+box    charge  "Charge card"
+box    reject  "Reject order"
+end    done    "Done"
+
+receive -> valid
+valid   -> charge : yes
+valid   -> reject : no
+charge  -> done
+reject  -> done
+
+sameline receive valid charge done
+samestep charge reject
+order valid: charge reject
+role  error { reject, valid -> reject }

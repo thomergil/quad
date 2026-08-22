@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="528pt" height="192pt" viewBox="0 0 528 192">
+  <!-- quad: face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf#64ed84f763426946 -->
+  <rect x="144" y="96" width="360" height="64" fill="none" stroke="#71757c" stroke-width="0.7" stroke-dasharray="3 3"/>
+  <rect x="165.6" y="91.32" width="38.507" height="8.64" fill="#ffffff"/>
+  <text x="168" y="98.52" font-family="DejaVu Sans" font-size="7.2" fill="#71757c">Recovery</text>
+  <text x="244" y="13" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Checkout</text>
+  <polyline points="252,128 276,128" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="276,128 270,125.3 270,130.7" fill="#1c1e22"/>
+  <polyline points="372,128 396,128" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="396,128 390,125.3 390,130.7" fill="#1c1e22"/>
+  <polyline points="132,64 204,64 204,112" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="204,112 201.3,106 206.7,106" fill="#1c1e22"/>
+  <text x="152" y="58.4" font-family="DejaVu Sans" font-size="7.2" fill="#1c1e22">declined</text>
+  <rect x="36" y="48" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="56.405" y="67" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Charge card</text>
+  <rect x="156" y="112" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="180.14" y="131" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Log failure</text>
+  <rect x="276" y="112" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="296.198" y="131" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Notify buyer</text>
+  <rect x="396" y="112" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="420.248" y="131" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Hold order</text>
+</svg>

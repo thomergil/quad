@@ -1,0 +1,8 @@
+# title: An arrow that cuts the corner
+# note: Arrows turn at right angles. `~>` lets one run straight instead.
+
+box alpha "Alpha"
+box beta  "Beta"
+box gamma "Gamma"
+alpha -> beta
+alpha ~> gamma

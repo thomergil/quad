@@ -1,0 +1,14 @@
+# title: A wide step
+# note: Five arrows out of one box. The five boxes spread across one step, evenly spaced.
+
+box parent "Parent"
+box a "A"
+box b "B"
+box c "C"
+box d "D"
+box e "E"
+parent -> a
+parent -> b
+parent -> c
+parent -> d
+parent -> e

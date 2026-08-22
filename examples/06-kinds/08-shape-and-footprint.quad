@@ -1,0 +1,6 @@
+# title: The shape does not change the size
+# note: A rectangle and a diamond take up exactly the same room, whatever their outlines do inside it.
+
+box    one "One"
+choice two "Two"
+one -> two

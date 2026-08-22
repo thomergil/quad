@@ -1,0 +1,12 @@
+# title: Lining up boxes that never meet
+# note: The two boxes on the right have no arrow between them and line up because `sameline` names them.
+
+box receive "Receive"
+box transform "Transform"
+box publish "Publish"
+note audit "Audit log"
+note metrics "Metrics sink"
+receive -> transform -> publish
+receive -> audit
+publish -> metrics
+sameline audit metrics

@@ -1,0 +1,8 @@
+# title: A choice with two answers
+# note: Two arrows out of one box, each with its own label.
+
+box valid "Valid?"
+box charge "Charge"
+box reject "Reject"
+valid -> charge : yes
+valid -> reject : no

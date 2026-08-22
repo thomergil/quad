@@ -1,0 +1,6 @@
+# title: Which way the diagram runs
+# note: Every diagram so far has run down the page. `flow down` says so, and the next three pages change that one word.
+# about: `flow` goes inside the `diagram` block and takes `down`, `right`, `up` or `left`. It is the only place a direction is written, so nothing else in the file has to change.
+
+diagram "Down" { flow down }
+alpha -> beta

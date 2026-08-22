@@ -1,0 +1,4 @@
+# title: note
+# note: `note` draws a box with a folded corner, for a remark that is not a step.
+
+note aside "An aside"

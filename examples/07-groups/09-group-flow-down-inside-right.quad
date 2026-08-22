@@ -1,0 +1,10 @@
+# title: The other way round
+# note: A group running down inside a diagram running across the page. Both sit on the same grid.
+
+diagram "Pipeline" { flow right }
+box a "A"
+box x "X"
+box y "Y"
+x -> y
+a -> pair
+group pair "Pair" { flow down; x y }

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384pt" height="352pt" viewBox="0 0 384 352">
+  <!-- quad: face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf#64ed84f763426946 -->
+  <polyline points="148,48 72,48 72,96" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="72,96 69.3,90 74.7,90" fill="#1c1e22"/>
+  <polyline points="72,128 72,160" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="72,160 69.3,154 74.7,154" fill="#1c1e22"/>
+  <polyline points="72,192 72,224" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="72,224 69.3,218 74.7,218" fill="#1c1e22"/>
+  <polyline points="120,240 176,240 176,288" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="176,288 173.3,282 178.7,282" fill="#1c1e22"/>
+  <polyline points="236,48 312,48 312,96" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="312,96 309.3,90 314.7,90" fill="#1c1e22"/>
+  <polyline points="312,128 312,160" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="312,160 309.3,154 314.7,154" fill="#1c1e22"/>
+  <polyline points="312,192 312,224" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="312,224 309.3,218 314.7,218" fill="#1c1e22"/>
+  <polyline points="264,240 208,240 208,288" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="208,288 205.3,282 210.7,282" fill="#1c1e22"/>
+  <polygon points="152,32 240,32 232,64 144,64" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="178.087" y="51" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Ingest</text>
+  <rect x="24" y="96" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="55.057" y="115" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Parse A</text>
+  <rect x="24" y="160" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="53.37" y="179" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Enrich A</text>
+  <rect x="24" y="224" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="54.789" y="243" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Score A</text>
+  <rect x="264" y="96" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="295.049" y="115" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Parse B</text>
+  <rect x="264" y="160" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="293.361" y="179" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Enrich B</text>
+  <rect x="264" y="224" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="294.781" y="243" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Score B</text>
+  <rect x="144" y="288" width="96" height="32" rx="16" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="177.874" y="307" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Merge</text>
+</svg>

@@ -1,0 +1,8 @@
+# title: Two kinds side by side
+# note: Each kind settles on its own width. Widening one leaves the other where it was.
+
+kind stage box spans [1, 2]
+kind gate choice spans [1, 2]
+stage build "Build"
+gate ok "Authorized?"
+build -> ok

@@ -1,0 +1,9 @@
+# title: Lanes the other way
+# note: With the diagram running across the page, the bands are rows instead of columns.
+
+diagram "Lanes running right" { flow right }
+box a "A"
+box b "B"
+a -> b
+lane one "One" { a }
+lane two "Two" { b }

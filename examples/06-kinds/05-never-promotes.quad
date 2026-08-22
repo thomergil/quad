@@ -1,0 +1,5 @@
+# title: A kind that may not grow
+# note: With one width allowed, words that will not fit are an error rather than a box that overflows.
+
+kind gate choice spans [1]
+gate ok "Fits"

@@ -1,0 +1,4 @@
+# title: Long words wrap
+# note: Words too long for the box are broken across lines, and only where they do not fit.
+
+box notice "This label is long enough that it has to be broken across several lines"

@@ -1,0 +1,4 @@
+# title: Without any kinds
+# note: With no `kind` anywhere, every name is a box of the same size. Declare one when two sorts of box should be told apart.
+
+alpha -> beta -> gamma

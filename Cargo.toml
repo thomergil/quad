@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.80"
+license = "MIT"
+
+[workspace.dependencies]
+quad-geom = { path = "crates/quad-geom" }
+quad-syntax = { path = "crates/quad-syntax" }
+quad-model = { path = "crates/quad-model" }
+quad-theme = { path = "crates/quad-theme" }
+quad-layout = { path = "crates/quad-layout" }
+quad-invariant = { path = "crates/quad-invariant" }
+quad-emit = { path = "crates/quad-emit" }
+quadc = { path = "crates/quadc" }
+indexmap = "2.14"
+proptest = "1.11"
+
+[profile.release]
+panic = "abort"

@@ -1,0 +1,11 @@
+# title: One branch longer than the other
+# note: The box they meet at is placed after the longer branch, so no arrow has to point backwards.
+
+box start "Start"
+box a1 "A1"
+box a2 "A2"
+box a3 "A3"
+box b1 "B1"
+end join "Join"
+start -> a1 -> a2 -> a3 -> join
+start -> b1 -> join

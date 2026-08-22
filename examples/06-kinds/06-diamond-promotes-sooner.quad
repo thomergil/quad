@@ -1,0 +1,5 @@
+# title: A diamond runs out of room sooner
+# note: A diamond has about half the room a rectangle does, so it takes the wider size on shorter words.
+
+kind gate choice spans [1, 2]
+gate ok "Payload valid?"

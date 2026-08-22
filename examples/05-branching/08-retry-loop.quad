@@ -1,0 +1,9 @@
+# title: Trying again
+# note: The failing answer points back at an earlier box, which draws the retry as a loop.
+
+box try "Try"
+choice ok "OK?"
+end done "Done"
+try -> ok
+ok -> done : yes
+ok -> try : no

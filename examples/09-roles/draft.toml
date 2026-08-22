@@ -1,0 +1,18 @@
+# A theme for a diagram still being argued about: everything lighter, everything dashed.
+
+[chrome]
+lane = "#f7f4ee"
+group = "#a89a80"
+
+[role.default]
+stroke = "#8a8172"
+fill = "#fffdf8"
+text = "#5c554a"
+dash = "2pt"
+dashed = true
+
+[role.error]
+stroke = "#b8763a"
+fill = "#fdf3e8"
+text = "#b8763a"
+dashed = true

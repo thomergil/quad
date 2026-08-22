@@ -1,0 +1,17 @@
+[package]
+name = "quad-layout"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The quad layout pipeline: measure, layer, place, route."
+
+[dependencies]
+quad-geom.workspace = true
+quad-model.workspace = true
+quad-syntax.workspace = true
+quad-theme.workspace = true
+indexmap.workspace = true
+icu_segmenter = "2.3"
+rustybuzz = "0.20"
+ttf-parser = "0.25"

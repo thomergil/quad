@@ -1,0 +1,6 @@
+# title: Giving the diagram a title
+# note: `diagram` names the whole drawing, and the name is written at the head of it. Put this line at the top; you can leave it out.
+
+diagram "First steps"
+
+box alpha "Alpha"

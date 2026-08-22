@@ -1,0 +1,9 @@
+# title: Any shape can be a member
+# note: A group holds whatever you name in it, diamonds included.
+
+box start "Start"
+choice ok "OK?"
+box act "Act"
+start -> checks
+ok -> act
+group checks "Checks" { ok act }

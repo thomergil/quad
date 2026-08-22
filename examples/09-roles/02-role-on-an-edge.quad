@@ -1,0 +1,7 @@
+# title: A role on an arrow
+# note: Arrows take roles as well, so a whole failure path can be marked in one statement.
+
+choice valid "Valid?"
+box reject "Reject"
+valid -> reject : no
+role error { reject, valid -> reject }

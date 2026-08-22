@@ -1,0 +1,5 @@
+# title: choice
+# note: `choice` draws a diamond, for a question the diagram answers two ways.
+# about: A diamond has room for about half the words a rectangle does, so keep the question short. Too long and quad refuses to draw it rather than letting the words spill out.
+
+choice valid "Valid?"

@@ -1,0 +1,11 @@
+# title: A group in the middle of a chain
+# note: A group takes its place in the order as a box would.
+
+box start "Start"
+box a "A"
+box b "B"
+end finish "Finish"
+a -> b
+start -> middle
+middle -> finish
+group middle "Middle" { a b }

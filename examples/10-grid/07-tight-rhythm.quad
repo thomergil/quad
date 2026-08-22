@@ -1,0 +1,5 @@
+# title: Less room between steps
+# note: `rhythm` is the gap between one step and the next.
+
+grid { rhythm 2 }
+a -> b -> c

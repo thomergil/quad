@@ -1,0 +1,6 @@
+# title: Giving an arrow a name
+# note: `edge` names an arrow and gives it its own words, so a later statement can pick that arrow out.
+
+box job "Run job"
+end failed "Failed"
+edge timeout job -> failed "Timed out"

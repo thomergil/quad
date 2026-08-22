@@ -1,0 +1,5 @@
+# title: A box that says something else
+# note: Put the words you want drawn in quotes. The bare name in front of them is how you will refer to this box later on.
+# about: `box` says what kind of shape to draw. It is the only kind so far; the pages after this one show the rest.
+
+box alpha "Receive order"

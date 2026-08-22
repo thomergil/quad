@@ -1,0 +1,30 @@
+# title: Checkout
+# note: Lanes for who does what, and a group that runs its own way inside one of them.
+
+diagram "Checkout" {
+  flow down
+}
+
+box place     "Place order"
+box validate  "Validate order"
+box authorize "Authorize card"
+box ship      "Ship"
+end confirm   "Confirm to buyer"
+
+box log       "Log failure"
+box notify    "Notify buyer"
+box hold      "Hold order"
+
+place -> validate -> authorize
+authorize -> ship : approved
+authorize -> recovery : declined
+ship -> confirm
+log -> notify -> hold
+
+group recovery "Recovery" { flow right; log notify hold }
+
+lane customer "Customer" { place confirm }
+lane system   "System"   { validate ship recovery }
+lane bank     "Bank"     { authorize }
+
+role error { recovery, authorize -> recovery }

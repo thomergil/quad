@@ -1,0 +1,12 @@
+# title: samestep and sameline together
+# note: `sameline` puts boxes on one line the way the diagram runs; `samestep` puts them side by side in one step.
+
+box a "A"
+box b "B"
+box c "C"
+box d "D"
+a -> b
+a -> c
+b -> d
+samestep b c
+sameline a d

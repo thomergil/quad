@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160pt" height="160pt" viewBox="0 0 160 160">
+  <!-- quad: face /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf#64ed84f763426946 -->
+  <polyline points="64,64 64,96" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="64,96 61.3,90 66.7,90" fill="#1c1e22"/>
+  <text x="28" y="82.4" font-family="DejaVu Sans" font-size="7.2" fill="#1c1e22">timeout</text>
+  <polyline points="96,64 96,96" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="96,96 93.3,90 98.7,90" fill="#1c1e22"/>
+  <text x="100" y="82.4" font-family="DejaVu Sans" font-size="7.2" fill="#1c1e22">cancelled</text>
+  <rect x="32" y="32" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="62.879" y="51" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Run job</text>
+  <rect x="32" y="96" width="96" height="32" rx="16" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="66.529" y="115" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Failed</text>
+</svg>

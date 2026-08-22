@@ -1,0 +1,9 @@
+# title: A box left outside
+# note: Only the boxes you name are enclosed. An arrow may still cross the outline.
+
+box a "A"
+box b "B"
+box outside "Outside"
+a -> b
+b -> outside
+group pair "Pair" { a b }

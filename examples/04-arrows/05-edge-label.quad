@@ -1,0 +1,5 @@
+# title: Words on an arrow
+# note: Sometimes an arrow needs a word on it. Put a colon after it and write the word.
+# about: The word is set beside the line, never across it, and never on top of a box or another label.
+
+alpha -> beta : yes

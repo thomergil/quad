@@ -1,0 +1,9 @@
+# title: A group inside a group
+# note: A group can hold another group. The inner outline sits one gap inside the outer one.
+
+box parse "Parse"
+box check "Check"
+box store "Store"
+parse -> check -> store
+group reading "Reading" { parse check }
+group pipeline "Pipeline" { reading store }

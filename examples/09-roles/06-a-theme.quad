@@ -1,0 +1,15 @@
+# title: A theme
+# note: A theme is a separate file holding the colours, the typeface and the grid. The diagram below names none of them.
+# about: The source says what the diagram is; the theme says how it should look. That is what lets one diagram be drawn two ways.
+# theme: night.toml
+
+box place "Place order"
+box validate "Validate order"
+box authorize "Authorize card"
+box recover "Recover"
+place -> validate -> authorize
+authorize -> recover : declined
+lane customer "Customer" { place }
+lane system "System" { validate recover }
+lane bank "Bank" { authorize }
+role error { recover, authorize -> recover }

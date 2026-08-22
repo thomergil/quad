@@ -1,0 +1,11 @@
+# title: sameline, over boxes that never meet
+# note: The two boxes on the right come from different steps and have no arrow between them. `sameline` puts them on one line all the same.
+
+box receive "Receive"
+box publish "Publish"
+note audit   "Audit log"
+note metrics "Metrics"
+receive -> publish
+receive -> audit
+publish -> metrics
+sameline audit metrics

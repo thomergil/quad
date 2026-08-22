@@ -1,0 +1,4 @@
+# title: Your own line breaks are kept
+# note: Each quoted string is one line. quad adds no breaks it does not need.
+
+box charge "Charge card" "via Stripe"

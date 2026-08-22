@@ -1,0 +1,6 @@
+# title: kind
+# note: Sometimes several boxes mean the same sort of thing. `kind` gives that sort a name, so you write the name instead of the shape.
+# about: `spans` says how wide a box of this kind may be, counted in columns. One number means one width, always.
+
+kind stage box spans [1]
+stage build "Build"

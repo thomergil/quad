@@ -1,0 +1,12 @@
+# title: between at both ends
+# note: The box the branches leave and the box they meet at are both placed this way, so the diagram comes out symmetrical.
+
+box ingest "Ingest"
+box pa "Parse A"
+box pb "Parse B"
+box merge "Merge"
+ingest -> pa -> merge
+ingest -> pb -> merge
+apart pa pb: 2 tracks
+between pa pb: ingest
+between pa pb: merge

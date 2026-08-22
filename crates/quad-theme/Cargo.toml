@@ -1,0 +1,12 @@
+[package]
+name = "quad-theme"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The house typography, faces, and role map a diagram is compiled against."
+
+[dependencies]
+quad-geom.workspace = true
+toml = "1.1"
+ttf-parser = "0.25"

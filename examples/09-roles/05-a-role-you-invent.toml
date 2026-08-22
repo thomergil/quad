@@ -1,0 +1,7 @@
+# A theme that knows one role, and it is not a name the house theme has ever seen.
+
+[role.overnight]
+stroke = "#2f5d8a"
+fill = "#eef4fa"
+text = "#2f5d8a"
+width = "1.4pt"

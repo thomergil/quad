@@ -1,0 +1,51 @@
+# The house theme: the typography and the ink every diagram in this project is compiled against.
+#
+# Hand it to the compiler with `quadc build <file.quad> --theme theme.toml`. A file that says
+# nothing about a value keeps the built-in one, so a theme can be three lines.
+
+[grid]
+unit = "4pt"
+cell = [24, 8]
+gutter = 6
+rhythm = 8
+face = "DejaVu Sans"
+size = "9pt"
+leading = "11.25pt"
+label = "7.2pt"
+
+# The ink everything falls back to, and what a role that names no ink of its own is drawn in.
+[role.default]
+stroke = "#1c1e22"
+fill = "#ffffff"
+text = "#1c1e22"
+width = "1pt"
+dash = "4pt"
+head = "6pt"
+dashed = false
+
+[role.error]
+stroke = "#b82e24"
+fill = "#fbf1f0"
+text = "#b82e24"
+width = "1.4pt"
+
+# Something outside the system being drawn: a service someone else runs, a step done by hand.
+[role.external]
+stroke = "#4a5568"
+fill = "#f7f8fa"
+text = "#4a5568"
+dashed = true
+
+# A step that is there but not the point: a fallback, an old path kept alive.
+[role.muted]
+stroke = "#9aa0a8"
+fill = "#ffffff"
+text = "#9aa0a8"
+
+# The diagram's own furniture, which belongs to no role.
+[chrome]
+lane = "#f4f5f7"
+page = "#ffffff"
+group = "#71757c"
+rule = "0.7pt"
+dash = "3pt"

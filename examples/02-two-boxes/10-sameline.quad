@@ -1,0 +1,11 @@
+# title: sameline
+# note: `sameline` puts the boxes it names on one line, the way the diagram runs. The other boxes fill in around them.
+# about: Use it when boxes should line up and no arrow makes that happen. It only lines them up: it says nothing about arrows, and you cannot pick which line they land on.
+# without: sameline alpha gamma
+
+box alpha "Alpha"
+box beta  "Beta"
+box gamma "Gamma"
+alpha -> beta
+alpha -> gamma
+sameline alpha gamma

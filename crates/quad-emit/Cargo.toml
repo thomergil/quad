@@ -1,0 +1,17 @@
+[package]
+name = "quad-emit"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The quad backends: one trait, and the integer coordinates every one of them writes."
+
+[dependencies]
+quad-geom.workspace = true
+quad-model.workspace = true
+quad-theme.workspace = true
+quad-invariant.workspace = true
+
+[dev-dependencies]
+quad-syntax.workspace = true
+quad-layout.workspace = true

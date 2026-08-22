@@ -1,0 +1,11 @@
+# title: order
+# note: Sometimes you want a branch on the other side. `order` sets the left-to-right order of the boxes under one box.
+# about: Without it they go in the order you wrote them. `order` changes that for one box and leaves the rest of the diagram alone.
+# without: order parent: two one
+
+box parent "Parent"
+box one "One"
+box two "Two"
+parent -> one
+parent -> two
+order parent: two one

@@ -1,0 +1,23 @@
+# title: What a finished diagram looks like
+# note: Every line of this is explained later, one page at a time. Read it now for the shape of a quad file: what the boxes are, what points at what, and what should line up.
+
+diagram "Release" { flow down }
+
+kind stage box spans [1, 2]
+
+stage  build  "Build"
+stage  test   "Run tests"
+choice green  "All green?"
+stage  sign   "Sign artifacts"
+stage  notify "Notify author"
+end    ship   "Publish release"
+
+build -> test -> green
+green -> sign : yes
+green -> notify : no
+sign -> ship
+notify -> ship
+
+sameline build test green sign ship
+order green: sign notify
+role error { notify, green -> notify }
