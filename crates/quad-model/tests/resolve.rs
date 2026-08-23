@@ -79,7 +79,7 @@ fn roles_are_absent_from_the_constraints_layout_receives() {
 }
 
 #[test]
-fn a_bare_name_becomes_a_box_labelled_with_itself() {
+fn a_bare_name_becomes_a_box_labeled_with_itself() {
     let doc = document("alpha\nbeta");
     assert_eq!(doc.nodes.len(), 2);
     assert_eq!(doc.node(NodeId(0)).label, ["alpha"]);

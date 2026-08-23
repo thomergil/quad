@@ -257,7 +257,7 @@ impl Resolver {
 
     /// Declares any edge endpoint that names nothing yet.
     ///
-    /// Section 5.2: a bare name with no declaration is a `box` labelled with its own name. This
+    /// Section 5.2: a bare name with no declaration is a `box` labeled with its own name. This
     /// runs after every explicit declaration, so a name belonging to a group declared further
     /// down the file resolves to that group rather than becoming a node.
     fn declare_edge_endpoints(&mut self, ast: &Ast) {

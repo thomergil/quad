@@ -22,13 +22,13 @@ impl Invariant for Straightness {
                 return Err(Violation::new(self.id(), format!("edge {index} has no route")));
             }
             // A round self-loop is an arc rather than a run of segments, so what holds it to the
-            // grid is its circle: every corner is a quarter point, straight out from the centre
+            // grid is its circle: every corner is a quarter point, straight out from the center
             // along one axis by exactly the radius. Read off the finished geometry, so a circle
             // that does not pass through the corners drawn for it fails here.
             if let Some(turn) = edge.turn {
                 for point in &edge.points {
                     let (dx, dy) =
-                        ((point.x - turn.centre.x).get().abs(), (point.y - turn.centre.y).get().abs());
+                        ((point.x - turn.center.x).get().abs(), (point.y - turn.center.y).get().abs());
                     let quarter = (dx == turn.radius.get() && dy == 0)
                         || (dy == turn.radius.get() && dx == 0);
                     if !quarter {
@@ -59,7 +59,7 @@ impl Invariant for Straightness {
             };
             let (source, target) = (layout.node(from), layout.node(to));
             // Two edges between one pair cannot both be a single segment, so I5 holds neither of
-            // them to it: they take a slot each about the side's centre (section 4.3) and turn in
+            // them to it: they take a slot each about the side's center (section 4.3) and turn in
             // a channel like any other edge.
             // Read through a group: an edge to a region and an edge to the box inside it are
             // two lines between the same two boxes, however differently they were written.
@@ -120,10 +120,10 @@ mod tests {
     #[test]
     fn a_corner_that_is_not_on_the_circle_it_claims_is_caught() {
         let mut layout = tidy();
-        // The circle is centred on the route's own first corner, so that corner stands at no
-        // distance from the centre and is a quarter point of nothing.
+        // The circle is centered on the route's own first corner, so that corner stands at no
+        // distance from the center and is a quarter point of nothing.
         layout.edges[0].turn = Some(quad_model::Turn {
-            centre: layout.edges[0].points[0],
+            center: layout.edges[0].points[0],
             radius: Units(2),
             clockwise: false,
         });

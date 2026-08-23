@@ -4,13 +4,13 @@
 //! and face hold across every diagram in a project, and a `grid` block overrides them for the
 //! one diagram that needs its own proportions.
 
-mod colour;
+mod color;
 mod file;
 mod metrics;
 mod theme;
 mod truetype;
 
-pub use colour::{Colour, NotAColour};
+pub use color::{Color, NotAColor};
 pub use file::ThemeError;
 pub use metrics::{Embeddable, to_units, FixedMetrics, Metrics, ShapedRun};
 pub use theme::{Chrome, Ink, LoopStyle, Theme};

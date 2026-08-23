@@ -2,14 +2,14 @@
 //!
 //! The output is a `tikzpicture` in absolute point coordinates rather than a graph of `\node`s,
 //! because the placement is already decided: TikZ is asked to draw what quad laid out, never to
-//! lay anything out itself. Colours are written in pgf's inline `rgb,255:` form, so the picture
+//! lay anything out itself. Colors are written in pgf's inline `rgb,255:` form, so the picture
 //! drops into a document without a preamble to go with it.
 
 use crate::backend::{Backend, Target};
 use crate::scene::{walk, Painted, Painter};
 use quad_geom::{Grid, PagePoint, PageRect, Points};
 use quad_model::{Outline, Turn};
-use quad_theme::{Colour, Ink};
+use quad_theme::{Color, Ink};
 use std::fmt::Write;
 
 pub struct Tikz;
@@ -70,8 +70,8 @@ impl Writer {
     /// Only the quarter points of a turn are ever asked for, so the answer is one of four.
     fn angle(&self, turn: Turn, at: PagePoint) -> i32 {
         match (
-            (at.x - turn.centre.x).get().signum(),
-            (at.y - turn.centre.y).get().signum(),
+            (at.x - turn.center.x).get().signum(),
+            (at.y - turn.center.y).get().signum(),
         ) {
             (1, _) => 0,
             (_, -1) => 90,
@@ -108,12 +108,12 @@ impl Writer {
 }
 
 impl Painter for Writer {
-    fn panel(&mut self, rect: PageRect, fill: Colour) {
+    fn panel(&mut self, rect: PageRect, fill: Color) {
         let (low, high) = self.corners(rect);
         let _ = writeln!(self.out, "  \\fill[{}] {low} rectangle {high};", pgf(fill));
     }
 
-    fn region(&mut self, rect: PageRect, ink: Colour, width: Points, dash: Points) {
+    fn region(&mut self, rect: PageRect, ink: Color, width: Points, dash: Points) {
         let (low, high) = self.corners(rect);
         let run = dash.to_pt_string();
         let _ = writeln!(
@@ -183,7 +183,7 @@ impl Painter for Writer {
         );
     }
 
-    fn text_on_panel(&mut self, line: &Painted<'_>, ink: &Ink, behind: Colour) {
+    fn text_on_panel(&mut self, line: &Painted<'_>, ink: &Ink, behind: Color) {
         let pad = Points(line.size.get() / 3);
         let left = Points(line.left.get() - pad.get());
         let right = Points(left.get() + line.run.width.get() + pad.get() * 2);
@@ -194,9 +194,9 @@ impl Painter for Writer {
     }
 }
 
-/// A colour in pgf's inline form, which needs no `\definecolor` in the document's preamble.
-fn pgf(colour: Colour) -> String {
-    format!("{{rgb,255:red,{};green,{};blue,{}}}", colour.red, colour.green, colour.blue)
+/// A color in pgf's inline form, which needs no `\definecolor` in the document's preamble.
+fn pgf(color: Color) -> String {
+    format!("{{rgb,255:red,{};green,{};blue,{}}}", color.red, color.green, color.blue)
 }
 
 /// Escapes the characters TeX reads as markup.
@@ -248,7 +248,7 @@ mod tests {
     }
 
     #[test]
-    fn a_colour_needs_no_preamble() {
+    fn a_color_needs_no_preamble() {
         assert!(tikz("a -> b").contains("{rgb,255:red,28;green,30;blue,34}"));
     }
 

@@ -57,9 +57,9 @@ MONO = "Courier"
 
 # The ink a role is drawn in. The source says what a thing is; this decides how it looks, which is
 # the theme's job rather than the diagram's.
-def rgb(hex_colour):
-    """A colour quadc resolved, as reportlab wants it."""
-    digits = hex_colour.lstrip("#")
+def rgb(hex_color):
+    """A color quadc resolved, as reportlab wants it."""
+    digits = hex_color.lstrip("#")
     return tuple(int(digits[at : at + 2], 16) / 255.0 for at in (0, 2, 4))
 
 
@@ -189,7 +189,7 @@ class Diagram:
         return self.layout["width"] * self.unit, self.layout["height"] * self.unit
 
     def fit(self, left, top, width, height):
-        """Places the diagram at the top of the box, centred across it and shrunk to fit."""
+        """Places the diagram at the top of the box, centered across it and shrunk to fit."""
         natural_width, natural_height = self.size()
         if natural_width <= 0 or natural_height <= 0:
             self.scale = 1.0
@@ -239,11 +239,11 @@ class Diagram:
         self.c.setFillColorRGB(*INK)
         self.run(line, self.points(self.layout["fontSize"]))
 
-    def caption(self, line, colour):
+    def caption(self, line, color):
         """A lane's title or a group's label, where quadc put it."""
         if not line:
             return
-        self.c.setFillColorRGB(*rgb(colour))
+        self.c.setFillColorRGB(*rgb(color))
         self.run(line, self.points(self.layout["labelSize"]))
 
     def band(self, lane, index):
@@ -366,26 +366,26 @@ class Diagram:
 
     def arc(self, turn, quarters):
         """A round self-loop: the circle quadc named, drawn a quarter at a time."""
-        centre, radius = turn["centre"], turn["radius"]
+        center, radius = turn["center"], turn["radius"]
         box = (
-            self.x(centre[0] - radius),
-            self.y(centre[1] + radius),
-            self.x(centre[0] + radius),
-            self.y(centre[1] - radius),
+            self.x(center[0] - radius),
+            self.y(center[1] + radius),
+            self.x(center[0] + radius),
+            self.y(center[1] - radius),
         )
         # reportlab counts angles the way the flipped page does, so a turn that runs anticlockwise
         # on the page runs anticlockwise here.
-        start = self.angle(centre, quarters[0])
+        start = self.angle(center, quarters[0])
         path = self.c.beginPath()
         # `arc` starts the path where the sweep starts; `arcTo` would draw a line to it first.
         path.arc(*box, start, -270 if turn["clockwise"] else 270)
         self.c.drawPath(path)
 
     @staticmethod
-    def angle(centre, at):
+    def angle(center, at):
         """Where a quarter point of a circle stands, in whole degrees on reportlab's axis."""
-        across = (at[0] > centre[0]) - (at[0] < centre[0])
-        down = (at[1] > centre[1]) - (at[1] < centre[1])
+        across = (at[0] > center[0]) - (at[0] < center[0])
+        down = (at[1] > center[1]) - (at[1] < center[1])
         if across > 0:
             return 0
         if down < 0:
@@ -621,7 +621,7 @@ def measure(example, seen=None):
 def pages_of(examples):
     """Consecutive examples of one part, gathered into the pages they fit on.
 
-    Only neighbours share a page. They are the ones that belong together — a part reads in order,
+    Only neighbors share a page. They are the ones that belong together — a part reads in order,
     and two examples side by side on one page are the pair a reader was already comparing.
     """
     room = PAGE_HEIGHT - 2 * MARGIN - 20
@@ -660,7 +660,7 @@ def example_block(c, top, number, example, seen, face, height):
     for line in lines:
         draw_marked(c, MARGIN, y, line, 10)
         y -= 13.5
-    # The paragraph an example carries where it introduces a keyword, set smaller and greyer than
+    # The paragraph an example carries where it introduces a keyword, set smaller and grayer than
     # the note above it: the note says what this diagram shows, this says what the word means.
     if said:
         y -= 6

@@ -127,16 +127,16 @@ So within a kind every box is identical, always. Shape and footprint are separat
 diagram is one cell size for everything, whatever mix of shapes it holds. When a single size cannot
 hold the text, the second size is an exact multiple of the first. The inscribed rectangle of a
 diamond holds roughly half a box’s text, so those kinds promote to two tracks sooner. Where in the
-cell that rectangle sits is part of it: a diamond holds its about the centre and a triangle holds
+cell that rectangle sits is part of it: a diamond holds its about the center and a triangle holds
 its in the lower half, so the label block is dropped onto whichever half its shape offers rather
-than centred for all six.
+than centered for all six.
 
 ### Ports and channels
 
-Each cell side carries a lattice of port slots at integer-unit offsets from its centre. For `n`
-edges on a side of width `w`, the slot spacing is `⌊w/(n+1)⌋` units and the slots are centred, which
+Each cell side carries a lattice of port slots at integer-unit offsets from its center. For `n`
+edges on a side of width `w`, the slot spacing is `⌊w/(n+1)⌋` units and the slots are centered, which
 keeps every port on the grid and every gap between ports identical. A straight-through edge takes
-the centre slot; the rest fill outward, each on the side it arrives from.
+the center slot; the rest fill outward, each on the side it arrives from.
 
 **An edge leaves by the side facing where it is going.** A successor standing under the node keeps
 the trailing side, so a path straight down stays straight and an aligned path reads as one line; a
@@ -144,12 +144,12 @@ successor standing off to the side leaves by that side, because dropping into th
 doubling back under the node is a bend more and a line the eye has to follow. The arriving end is
 always the leading side, so “into the top” still means “the next rank”. A port also lies on the
 shape’s drawn outline: a box meets its cell side along the whole length and takes a lattice, while a
-diamond touches its cell at four points, so each of its sides carries the one port at its centre and
+diamond touches its cell at four points, so each of its sides carries the one port at its center and
 anything further spreads to the sides facing it.
 
-![Left: four arrows leaving a box at uneven offsets of 18, 26 and 14 units, as a router places them. Right: the same four arrows on centred port slots 42 units apart, symmetric about the box centre line.](img/design-ports.svg)
+![Left: four arrows leaving a box at uneven offsets of 18, 26 and 14 units, as a router places them. Right: the same four arrows on centered port slots 42 units apart, symmetric about the box center line.](img/design-ports.svg)
 
-**Equidistant arrows, by construction.** Four edges on a side give slot spacing `⌊w/5⌋`, centred on
+**Equidistant arrows, by construction.** Four edges on a side give slot spacing `⌊w/5⌋`, centered on
 the dashed axis, so the fan is symmetric and evenly spaced whatever the fan-out.
 
 That lattice is only as well defined as `n`, so the language settles what counts as an endpoint
@@ -161,7 +161,7 @@ side. A second loop on one node takes the next corner, because two on one corner
 drawn twice. Between its two sides the route turns through three right angles, and a theme may take
 them in one sweep instead — three quarters of a circle — by writing `loops = "round"`; that circle
 sits on the corner and gives up radius until it stands clear of every other box. And on the long
-sides of a `covers` node the slots sit on the centres of the tracks it covers rather than on the
+sides of a `covers` node the slots sit on the centers of the tracks it covers rather than on the
 `⌊w/(n+1)⌋` lattice, which is still equidistant because tracks are evenly pitched, and which keeps
 those edges straight rather than jogged.
 
@@ -185,7 +185,7 @@ while — every lane the widest count any one of them needed, sized the way a ki
 it showed the analogy was the weak link: a size class exists so two boxes of one kind are
 comparable, and two lanes are two actors rather than two boxes of one kind. The cost was plain on
 the page, a lane holding a group of three forcing three empty tracks on every lane beside it.
-Boundaries lie on gutter centre lines, so the gap between the last box of one lane and the first of
+Boundaries lie on gutter center lines, so the gap between the last box of one lane and the first of
 the next is still exactly `g` and I3 never notices a lane was drawn.
 
 ## 05 The invariants
@@ -208,9 +208,9 @@ These are the compiler’s contract. They hold for every diagram it emits, or it
   orthogonal, bending only at channel intersections. A self-loop drawn round is
   the exception, and what holds it is that every corner is a quarter point of the circle it names.
 - **I6 — Ports.** Ports on one side of a node, or of the rule drawn round a group, sit on one evenly
-  spaced, centred lattice at integer-unit offsets. Gaps between adjacent ports on a side are equal, and a fan with no straight-through
-  edge is symmetric about the side’s centre, except on the long sides of a `covers` node, where
-  slots sit on track centres. Parallel edges take one slot each; a self-loop takes one slot on each
+  spaced, centered lattice at integer-unit offsets. Gaps between adjacent ports on a side are equal, and a fan with no straight-through
+  edge is symmetric about the side’s center, except on the long sides of a `covers` node, where
+  slots sit on track centers. Parallel edges take one slot each; a self-loop takes one slot on each
   of the two sides it touches. A round one takes its slot on each side and stands at neither: both
   its ends are where its circle meets those sides.
 - **I7 — Determinism.** Layout is a pure function of the source text and the grid it is compiled
@@ -219,11 +219,11 @@ These are the compiler’s contract. They hold for every diagram it emits, or it
 - **I8 — All or nothing.** If the invariants cannot all hold, `quadc` fails with a diagnostic naming
   the conflict and the two statements that caused it. It never emits an untidy diagram.
 - **I9 — Lanes.** The bands run end to end across the tracks in declaration order, each a whole
-  number of them, together covering the diagram; lane boundaries lie on gutter centre lines; no
+  number of them, together covering the diagram; lane boundaries lie on gutter center lines; no
   footprint crosses one; and every band holds its own members. A lane naming a group holds that
   group's nodes.
 - **I10 — Ink is not geometry.** A `role` changes how its members are drawn and nothing else. Delete
-  every `role` statement from a source and the diagram loses its colouring with every coordinate
+  every `role` statement from a source and the diagram loses its coloring with every coordinate
   identical. This binds roles, not themes: a theme carries the grid as well as the role map, and
   changing the grid is meant to change the geometry — that is what a grid is.
 - **I11 — Groups.** A group's region holds its members and nothing else. Nothing outside the group
@@ -286,7 +286,7 @@ width, or a gap.
 | group g "Label" { a b } | A region drawn around these; placed and aligned as one unit, members contiguous, which I11 holds it to. Groups nest, and a member belongs to the innermost group that names it. `g` may be an edge endpoint, and an arrow naming it ends on the rule drawn round the region rather than on a member. A group carrying its own `flow` lays its members out along that flow while the diagram's layering places the group; where the two flows run on different axes the members share one rank and read across the tracks instead. |
 | lane l "Label" { a b } | A band of tracks across the flow holding these members. Lanes partition the cross axis in declaration order, each as wide as its own members need. A lane carries no direction of its own; a band that reads the other way holds a `group` declaring one. |
 | covers x: a b c | `x`’s footprint spans every track, across the flow, from the first to the last that the named nodes occupy. Under `flow right` that makes a box as tall as the three it serves; under `flow down`, as wide as them. |
-| between a b: x | `x` takes the track holding the centre of the named nodes’ combined extent. The explicit form of the default in the pipeline, and unlike the default it breaks no tie: if the centre falls in a gutter, `quadc` fails naming the statement and the two outermost members. |
+| between a b: x | `x` takes the track holding the center of the named nodes’ combined extent. The explicit form of the default in the pipeline, and unlike the default it breaks no tie: if the center falls in a gutter, `quadc` fails naming the statement and the two outermost members. |
 | apart a b: n lines | `a` and `b` sit exactly `n` lines apart across the flow. Either may be a node or a group. This is how far apart two paths, two branches or two groups are, and it is the only intent statement carrying a number. |
 | role r { a, b -> c } | These nodes and edges play role `r`. A theme outside the source settles what a role looks like, and also carries the grid and the ink of the diagram's own furniture. |
 
@@ -308,7 +308,7 @@ drawing program, and a proposal that fails one does not go in.
    for it.
 3. **The file is one diagram; the theme is the house.** `role` says what a node *is*, never how it
    looks, and the map from role to ink lives in the theme, so a role lands on every member at once
-   and a diagram cannot be coloured one box at a time. The grid is in the theme for the same reason:
+   and a diagram cannot be colored one box at a time. The grid is in the theme for the same reason:
    it is the typography of a whole project rather than of one picture, and the in-file `grid` block
    is an override for the diagram that needs its own proportions. The file keeps what is
    true of this diagram and nothing else. That also settles where a new thing goes: a **block**
@@ -320,7 +320,7 @@ drawing program, and a proposal that fails one does not go in.
 - `quadc fmt` — canonical source formatting: one edge per line, arrows aligned in a column, intent
   section sorted.
 - `quadc lint` — the counts worth reducing: crossings, total bends, aligned edges that are not
-  straight, size classes in use, rows whose track fill differs from their neighbours, unreachable
+  straight, size classes in use, rows whose track fill differs from their neighbors, unreachable
   nodes, edges spanning more than *n* rows, the member driving the lane width, and roles with one
   member, which is usually a nudge wearing a role’s clothes.
 - `quadc why <node>` — the derivation of that node’s placement: which row, which statement or edge
@@ -349,7 +349,7 @@ alignment, the language has failed.**
 
 ### Arrangement cannot be fully automatic, and should not be
 
-1. **It is intractable in general.** Crossing minimization is NP-hard, and the barycentre and median
+1. **It is intractable in general.** Crossing minimization is NP-hard, and the barycenter and median
    heuristics in real engines break ties arbitrarily.
 2. **It is underdetermined.** Many arrangements have identical crossing counts and different
    meanings. Which branch is the happy path, which two nodes are peers, whether failure goes left or
@@ -394,11 +394,11 @@ derives the order and the author can change it only through per-node attributes.
 | Box sizes uniform | compiler, always | size classes, text fitted to box |
 | Box edges aligned | compiler, always | whole-track footprints |
 | Gaps equal | compiler, always | constant gutters, not minimums |
-| Arrow spacing even | compiler, always | centred port lattice |
+| Arrow spacing even | compiler, always | centered port lattice |
 | Bend positions | compiler, always | channels in gutters |
 | Lane widths | compiler, always | each lane as wide as its own members need |
 | Rows / layering | compiler, author overrides | longest-path layering; `samestep` |
-| Where a node sits over its successors | compiler, author overrides | centre of their extent, ties to source order; `between` |
+| Where a node sits over its successors | compiler, author overrides | center of their extent, ties to source order; `between` |
 | How far apart two columns are | **author** | `apart` |
 | Order within a row | **author**, free | source order; `order` to override |
 | Which path is straight | **author** | `sameline` |
@@ -459,7 +459,7 @@ section.
 
 ### Per-node appearance attributes
 
-`reject.fill = red`, or a style block keyed by node name. Rejected in favour of `role` plus a theme.
+`reject.fill = red`, or a style block keyed by node name. Rejected in favor of `role` plus a theme.
 A per-node attribute is the numeric escape hatch of rule 1 in a different coat: written once per
 node, saying nothing about why, and leaving the next reader unable to tell a meaningful red from a
 decorative one. Naming the role instead means one statement covers every member, the reason survives
@@ -467,14 +467,14 @@ in the file, and I10 can promise that no appearance change ever moves a box.
 
 ### Row spans as a number
 
-`kind broker box rows [3]`, to match the column `spans` list. Rejected in favour of `covers`. A
+`kind broker box rows [3]`, to match the column `spans` list. Rejected in favor of `covers`. A
 column span is a number the *compiler* picks by measuring text; a row span written by hand is a
 number the *author* picks and then has to maintain. The picture wanted is always “as tall as the
 things it serves”, so that is what the language says.
 
 ### Crossing minimization on by default, source order only as a tie-break
 
-The conventional arrangement, and what ELK does. Rejected in favour of binding source order. Tie-
+The conventional arrangement, and what ELK does. Rejected in favor of binding source order. Tie-
 break-only ordering means an edit to the source can leave the picture unchanged while an unrelated
 edit reshuffles it, which loses the property that makes the default hint worth having. Crossing
 reduction survives as `quadc suggest`.
@@ -501,12 +501,12 @@ reduction survives as `quadc suggest`.
    `sameline` on one track and each `covers` node across the tracks its `covers` names turn out to
    occupy, resolved here where those tracks are known, with an I8 conflict if the covering node’s
    own rank falls outside the block it must cover. A node whose successors are already placed takes
-   the track holding the centre of their combined extent; where that extent is an even number of
-   tracks the centre falls in a gutter, and the node takes the track on the side of its first
+   the track holding the center of their combined extent; where that extent is an even number of
+   tracks the center falls in a gutter, and the node takes the track on the side of its first
    successor in source order, unless a `between` statement named the placement, which is exact or an
-   error. That centre is quantised to a track and never to half a pitch, since `p` is `27u` under
+   error. That center is quantised to a track and never to half a pitch, since `p` is `27u` under
    the default grid and a footprint offset by `p/2` is not an integer multiple of `u`. The diagram
-   axis is fixed once as either a grid line or a track centre, so cross-row alignment holds for rows
+   axis is fixed once as either a grid line or a track center, so cross-row alignment holds for rows
    with both even and odd track counts.
 6. **Routing.** For each edge, in source order, weigh every route it could take — each pair of sides
    the two shapes can carry a port on, and for the routes that turn twice, each channel in the

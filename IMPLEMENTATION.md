@@ -1,7 +1,7 @@
 # quadc — the compiler design
 
 `DESIGN.md` specifies the language and the contract. This document specifies the program that
-honours it: the models, the interfaces, the module boundaries, and the tests. Section numbers
+honors it: the models, the interfaces, the module boundaries, and the tests. Section numbers
 below refer to `DESIGN.md`.
 
 The design rests on one idea carried down a level. Section 4 makes untidy diagrams
@@ -81,7 +81,7 @@ of them twice is what drifted: two `height / 3`s, one rounded to whole units and
 port a third of a unit off the parallelogram it belonged on.
 
 A curve is the one mark a backend draws with its own primitive rather than from points: SVG has
-an arc, TikZ has one, PDF needs three cubics, and a character grid has none. The circle is handed down — centre, radius
+an arc, TikZ has one, PDF needs three cubics, and a character grid has none. The circle is handed down — center, radius
 and which way round — so the four are drawing one circle rather than four polylines that differ
 by where each rounded. `Painter::arc` defaults to the path that
 holds the arc, which is what a backend with no curve draws.
@@ -166,10 +166,10 @@ the group had not been given yet.
 
 **The theme.** `Theme` holds the grid, the face, the leading, the ink of each role and the ink of
 the diagram's own furniture, and `Theme::from_toml` is the one place a written value becomes one
-of those. A colour is a `Colour` rather than a string, so a malformed one is refused where it is
+of those. A color is a `Color` rather than a string, so a malformed one is refused where it is
 read instead of reaching three backends that each parsed it again — one of which wrote it through
-unchanged while the other two quietly drew black. Nothing in `quad-emit` holds a colour or a dash
-length of its own: `walk` hands each one down, so changing the house grey is one line in one file.
+unchanged while the other two quietly drew black. Nothing in `quad-emit` holds a color or a dash
+length of its own: `walk` hands each one down, so changing the house gray is one line in one file.
 
 **The face.** quadc carries `DejaVu Sans` in the binary — `include_bytes!` in `quad-theme`, its
 license beside it — and never reads a font from the machine. I7 says the source and the grid
@@ -198,10 +198,10 @@ re-deriving every placement decision after the fact.
 | I3 Constant gutters | check | the multiset of gaps on each axis has exactly one value |
 | I4 Rhythm | check | every rank position is a whole multiple of its axis pitch from the first |
 | I5 Straightness | check | same-track edges are one segment; every other run is axis-parallel |
-| I6 Ports | check | per side, slot offsets form an arithmetic sequence centred on the side |
+| I6 Ports | check | per side, slot offsets form an arithmetic sequence centered on the side |
 | I7 Determinism | differential | two runs in one process and one in a fresh process, compared byte for byte |
 | I8 All or nothing | corpus | every conflicting source fails with a named conflict and two spans |
-| I9 Lanes | check | the bands running end to end and covering the diagram, boundaries on gutter centres, no footprint across one, every band holding its own members |
+| I9 Lanes | check | the bands running end to end and covering the diagram, boundaries on gutter centers, no footprint across one, every band holding its own members |
 | I10 Ink is not geometry | type and differential | layout never receives `RoleMap`; confirmed by laying out twice |
 | I11 Groups | check | nothing outside a group overlaps the region drawn round it |
 
@@ -253,7 +253,7 @@ argues from, so a change that moves figure 5 breaks a test. The same test runs `
 a new process and compares the bytes, which is the half of I7 no in-process test can reach.
 
 **The conflict corpus.** One source per conflict shape named in section 4.5 — a node in two lanes, a group across two lanes, a group written inside itself, a `covers`
-its subject cannot reach, a `between` whose centre falls in a gutter, a node a `sameline` pulls out
+its subject cannot reach, a `between` whose center falls in a gutter, a node a `sameline` pulls out
 of its lane, a loop whose two named sides face the same way, an edge naming a group that holds
 no node, a group named where a statement takes nodes — each asserting the exact diagnostic.
 
@@ -313,7 +313,7 @@ The JSON backend is a fifth format `DESIGN.md` does not ask for: it
 writes the finished geometry rather than a drawing, for a tool that draws it itself, and it
 carries the outline, the baselines, the heads and the ink each thing resolved to, so that tool
 draws quad's marks in the theme quadc was handed rather than working out either for itself.
-`tools/book/build_book.py` is the tool it exists for, and it holds no colour of its own. It reads
+`tools/book/build_book.py` is the tool it exists for, and it holds no color of its own. It reads
 the corpus as it stands: one directory per part, named by that part's `PART.md`, in the order the
 language is learned in — shapes, then two boxes, then placing, arrows, branching and kinds, then
 the structure statements, then the grid and themes, and the whole diagrams last. Examples that
@@ -336,8 +336,8 @@ Incremental and animated re-layout stay out, as section 9 of `DESIGN.md` says.
 
 The compiler is a chain of seven functions, each taking the last one's output. The types are
 built so that most of the contract cannot be broken: a coordinate is a whole number of grid
-units, a footprint is a whole number of tracks, and the layout code is never handed the colours,
-so it cannot let a colour move a box. The rest is checked by one module that both the
+units, a footprint is a whole number of tracks, and the layout code is never handed the colors,
+so it cannot let a color move a box. The rest is checked by one module that both the
 compiler and the tests call, so there is one copy of every rule. Layout is written once for all
 four flow directions by working in "along the flow" and "across the flow" rather than in x and
 y, and a group that declares a direction of its own is laid out along that one while the diagram

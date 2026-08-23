@@ -14,7 +14,7 @@ use crate::backend::{Backend, Target};
 use crate::scene::{walk, Painted, Painter};
 use quad_geom::{PagePoint, PageRect, Points, Units};
 use quad_model::Outline;
-use quad_theme::{Colour, Ink};
+use quad_theme::{Color, Ink};
 
 pub struct Text;
 
@@ -87,7 +87,7 @@ struct Joins {
 }
 
 impl Joins {
-    /// Records that the line in this cell reaches toward the neighbour in that direction.
+    /// Records that the line in this cell reaches toward the neighbor in that direction.
     fn reach(&mut self, dx: i32, dy: i32) {
         self.left |= dx < 0;
         self.right |= dx > 0;
@@ -180,7 +180,7 @@ impl Canvas {
     }
 
     /// Where a run starts, placed by its own middle: the left edge is measured in points the
-    /// terminal cannot honour, but the middle of the run is the middle of the cell either way.
+    /// terminal cannot honor, but the middle of the run is the middle of the cell either way.
     fn middle_of(&self, line: &Painted<'_>) -> (i32, i32) {
         let middle = self.units(Points(line.left.get() + line.run.width.get() / 2));
         let width = line.text().chars().count() as i32;
@@ -215,9 +215,9 @@ impl Canvas {
 
 impl Painter for Canvas {
     /// A lane is a band of background, and a character grid has none.
-    fn panel(&mut self, _rect: PageRect, _fill: Colour) {}
+    fn panel(&mut self, _rect: PageRect, _fill: Color) {}
 
-    fn region(&mut self, rect: PageRect, _ink: Colour, _width: Points, _dash: Points) {
+    fn region(&mut self, rect: PageRect, _ink: Color, _width: Points, _dash: Points) {
         self.frame(rect, true);
     }
 
@@ -227,7 +227,7 @@ impl Painter for Canvas {
 
     fn text(&mut self, line: &Painted<'_>, _ink: &Ink) {
         // Placed by its own middle: the left edge is measured in points the terminal cannot
-        // honour, but the middle of the run is the middle of the cell either way. Stamped last,
+        // honor, but the middle of the run is the middle of the cell either way. Stamped last,
         // like every other mark, so a rule drawn after it does not erase a character of it.
         let (column, row) = self.middle_of(line);
         self.marks.push((column, row, line.text().to_string()));
@@ -266,7 +266,7 @@ impl Painter for Canvas {
         self.route(&turn.hull(points), ink, dashed);
     }
 
-    fn text_on_panel(&mut self, line: &Painted<'_>, _ink: &Ink, _behind: Colour) {
+    fn text_on_panel(&mut self, line: &Painted<'_>, _ink: &Ink, _behind: Color) {
         let (column, row) = self.middle_of(line);
         self.marks.push((column, row, line.text().to_string()));
     }

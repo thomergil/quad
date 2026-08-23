@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 792 184" width="792"
-     role="img" aria-label="Left: four arrows leaving a box at uneven offsets of 18, 26 and 14 units, as a router places them. Right: the same four arrows on centred port slots 42 units apart, symmetric about the box centre line.">
+     role="img" aria-label="Left: four arrows leaving a box at uneven offsets of 18, 26 and 14 units, as a router places them. Right: the same four arrows on centered port slots 42 units apart, symmetric about the box center line.">
   <style>
-    /* Literal colours rather than custom properties: this file is read as an image, and not
+    /* Literal colors rather than custom properties: this file is read as an image, and not
        every SVG renderer resolves var(). The dark block is the page palette's dark half. */
     svg    { color: #16202B; }
     .bg    { fill: #FFFFFF; }

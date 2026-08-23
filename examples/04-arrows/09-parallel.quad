@@ -4,4 +4,4 @@
 box job "Run job"
 end failed "Failed"
 job -> failed : timeout
-job -> failed : cancelled
+job -> failed : canceled

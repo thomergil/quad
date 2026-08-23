@@ -67,8 +67,8 @@ impl Builder {
     /// Joins two nodes with the straight edge their placement calls for.
     pub fn edge(mut self, from: usize, to: usize) -> Self {
         let (source, target) = (&self.nodes[from], &self.nodes[to]);
-        let start = PagePoint { x: source.page.centre_x(), y: source.page.bottom() };
-        let end = PagePoint { x: target.page.centre_x(), y: target.page.y };
+        let start = PagePoint { x: source.page.center_x(), y: source.page.bottom() };
+        let end = PagePoint { x: target.page.center_x(), y: target.page.y };
         self.edges.push(RoutedEdge {
             points: vec![start, end],
             turn: None,

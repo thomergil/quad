@@ -65,8 +65,8 @@ fn chrome(chrome: &quad_theme::Chrome) -> String {
 /// The ink one thing is drawn in, resolved against the theme rather than left as a role's name.
 ///
 /// A tool drawing this geometry draws the theme quadc was handed. Naming only the role would
-/// leave it to keep a colour table of its own, which is one more place for the house grey to
-/// drift from the house grey.
+/// leave it to keep a color table of its own, which is one more place for the house gray to
+/// drift from the house gray.
 fn ink(ink: &quad_theme::Ink) -> String {
     format!(
         "{{\"stroke\": \"{}\", \"fill\": \"{}\", \"text\": \"{}\", \"width\": {}, \
@@ -121,7 +121,7 @@ fn nodes(layout: &Layout, roles: &RoleMap, theme: &quad_theme::Theme) -> String 
                     painted(&Painted {
                         run: &line.run,
                         left: quad_geom::Points(
-                            layout.grid.to_points(node.page.centre_x()).get()
+                            layout.grid.to_points(node.page.center_x()).get()
                                 - line.run.width.get() / 2,
                         ),
                         baseline,
@@ -136,8 +136,8 @@ fn nodes(layout: &Layout, roles: &RoleMap, theme: &quad_theme::Theme) -> String 
 /// The circle a round self-loop is drawn on, where it has one.
 fn turn(turn: quad_model::Turn) -> String {
     format!(
-        "{{\"centre\": {}, \"radius\": {}, \"clockwise\": {}}}",
-        point(&turn.centre),
+        "{{\"center\": {}, \"radius\": {}, \"clockwise\": {}}}",
+        point(&turn.center),
         turn.radius.get(),
         turn.clockwise
     )
@@ -317,7 +317,7 @@ mod tests {
         let out = json("box a \"A\"\nbox b \"B\"\nbox c \"C\"\na -> b : yes\na -> c");
         assert!(out.contains("\"text\": \"yes\""), "{out}");
         assert!(out.contains("\"labelAt\": ["), "{out}");
-        assert!(out.contains("\"labelLine\": null"), "an unlabelled edge says so");
+        assert!(out.contains("\"labelLine\": null"), "an unlabeled edge says so");
     }
 
     #[test]

@@ -55,13 +55,13 @@ impl Shape {
         }
     }
 
-    /// The distance below the cell's centre this shape's label block sits, in hundredths of the cell
+    /// The distance below the cell's center this shape's label block sits, in hundredths of the cell
     /// height.
     ///
-    /// A shape holds its widest rectangle about the centre and wants nothing here. A triangle
+    /// A shape holds its widest rectangle about the center and wants nothing here. A triangle
     /// does not: its apex is at the top, so the rectangle `inscribed_width_percent` describes is
-    /// in the lower half, and a block centred on the cell puts the topmost glyphs where the
-    /// triangle is narrower than the fit allowed for. Dropping the block onto the centre of that
+    /// in the lower half, and a block centered on the cell puts the topmost glyphs where the
+    /// triangle is narrower than the fit allowed for. Dropping the block onto the center of that
     /// lower half is what keeps a mark's label inside its own outline.
     pub fn label_drop_percent(self) -> i32 {
         match self {

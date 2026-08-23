@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 792 246" width="792"
      role="img" aria-label="A column track lattice of pitch p equals w plus g. The top row holds three single-track boxes; the bottom row holds a single-track box and a two-track box whose width is exactly two pitches minus one gutter, so its left and right edges land on the same grid lines as the boxes above it.">
   <style>
-    /* Literal colours rather than custom properties: this file is read as an image, and not
+    /* Literal colors rather than custom properties: this file is read as an image, and not
        every SVG renderer resolves var(). The dark block is the page palette's dark half. */
     svg    { color: #16202B; }
     .bg    { fill: #FFFFFF; }

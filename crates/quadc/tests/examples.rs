@@ -328,20 +328,20 @@ const NOT_THE_READERS_WORDS: &[&str] = & [
 /// word used as though it were the reader's, in running prose.
 #[test]
 fn no_prose_in_the_book_uses_a_word_the_reader_has_not_been_given() {
-    let mut offences = Vec::new();
+    let mut offenses = Vec::new();
     for (where_from, prose) in book_prose() {
         let running = outside_backticks(&prose).to_lowercase();
         for word in NOT_THE_READERS_WORDS {
             if let Some(at) = whole_word(&running, word) {
                 let line = running[..at].lines().count();
-                offences.push(format!("{where_from}, line {line}, says `{word}`"));
+                offenses.push(format!("{where_from}, line {line}, says `{word}`"));
             }
         }
     }
     assert!(
-        offences.is_empty(),
+        offenses.is_empty(),
         "the book is written in the reader's words:\n  {}",
-        offences.join("\n  ")
+        offenses.join("\n  ")
     );
 }
 
@@ -357,7 +357,7 @@ fn no_prose_in_the_book_uses_a_word_the_reader_has_not_been_given() {
 /// page words by saying which way the diagram runs.
 #[test]
 fn no_prose_in_the_book_names_an_axis_by_the_page() {
-    let mut offences = Vec::new();
+    let mut offenses = Vec::new();
     for (where_from, prose) in book_prose().into_iter().chain([the_reference_card()]) {
         for sentence in outside_backticks(&prose).to_lowercase().split(['.', ';', '\n']) {
             let says_which_way = ["flow", "running", "runs", "run "]
@@ -368,15 +368,15 @@ fn no_prose_in_the_book_names_an_axis_by_the_page() {
             }
             for word in ["row", "column"] {
                 if whole_word(sentence, word).is_some() {
-                    offences.push(format!("{where_from}: `{word}` in `{}`", sentence.trim()));
+                    offenses.push(format!("{where_from}: `{word}` in `{}`", sentence.trim()));
                 }
             }
         }
     }
     assert!(
-        offences.is_empty(),
+        offenses.is_empty(),
         "a sentence measuring across the flow counts lines, or says which flow it holds for:\n  {}",
-        offences.join("\n  ")
+        offenses.join("\n  ")
     );
 }
 
@@ -400,19 +400,19 @@ fn no_prose_in_the_book_points_at_a_page_by_position() {
         "the previous page",
         "the following page",
     ];
-    let mut offences = Vec::new();
+    let mut offenses = Vec::new();
     for (where_from, prose) in book_prose().into_iter().chain([the_reference_card()]) {
         let running = outside_backticks(&prose).to_lowercase();
         for phrase in COUNTED_FROM_HERE {
             if running.contains(phrase) {
-                offences.push(format!("{where_from} says `{phrase}`"));
+                offenses.push(format!("{where_from} says `{phrase}`"));
             }
         }
     }
     assert!(
-        offences.is_empty(),
+        offenses.is_empty(),
         "an example points at another with `# see:`, which paginates:\n  {}",
-        offences.join("\n  ")
+        offenses.join("\n  ")
     );
 }
 
@@ -449,7 +449,7 @@ fn outside_backticks(prose: &str) -> String {
 /// Where `word` appears as a whole word, allowing a plural `s` or `es`.
 ///
 /// `port` must not fire on `important`, nor `edge` on `hedge`, but `edges` and `size classes` are
-/// the same word and the same offence.
+/// the same word and the same offense.
 fn whole_word(text: &str, word: &str) -> Option<usize> {
     let letter = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
     text.match_indices(word).find_map(|(at, _)| {

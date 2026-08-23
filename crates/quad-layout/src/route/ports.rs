@@ -59,7 +59,7 @@ pub struct Endpoint {
     /// says nothing and only reach keeps them from crossing.
     pub reach: Units,
     /// True where this edge joins two footprints facing each other, so I5 holds it straight and
-    /// section 4.3 gives it the centre slot.
+    /// section 4.3 gives it the center slot.
     pub straight: bool,
 }
 
@@ -87,10 +87,10 @@ pub fn assign(
             let offset = match covers_span[node] {
                 // `covers` widens a node across the flow, so its long side is the one that runs
                 // across the flow — `Leading` or `Trailing`. Those are the sides whose slots go
-                // on track centres. Reading this the other way round put the port off the shape
+                // on track centers. Reading this the other way round put the port off the shape
                 // and sent the route back through the node it had just left.
                 Some(span) if side.runs_across_flow() => {
-                    track_centre(across_pitch, span, index, here.len())
+                    track_center(across_pitch, span, index, here.len())
                 }
                 _ => {
                     let length = flow.side_length(boxes[node].page, side);
@@ -123,10 +123,10 @@ pub fn assign(
 /// it, so the longest run wants the front; one arriving has already run *before* it, so the
 /// longest run wants the back.
 fn order(here: &mut [Endpoint], flow: Flow, side: Side, page: PageRect) {
-    let centre = flow.side_centre(page, side);
+    let center = flow.side_center(page, side);
     here.sort_by_key(|endpoint| {
         let key = if side.runs_across_flow() {
-            (endpoint.along - centre).get()
+            (endpoint.along - center).get()
         } else {
             match endpoint.end {
                 WhichEnd::Leaving => -endpoint.reach.get(),
@@ -139,16 +139,16 @@ fn order(here: &mut [Endpoint], flow: Flow, side: Side, page: PageRect) {
 
 /// The number of slots the side is laid out for, and which one the first endpoint takes.
 ///
-/// One straight edge on a side has to sit on the centre slot, and the rest have to stay in the
+/// One straight edge on a side has to sit on the center slot, and the rest have to stay in the
 /// order above. Both hold at once by laying the side out as though it reached as far the other
 /// way as it does this way: the far slots go unused and the gaps between the ones in use stay
 /// equal.
 ///
-/// Two straight edges cannot both have the centre, so neither takes it and the side is laid out
+/// Two straight edges cannot both have the center, so neither takes it and the side is laid out
 /// evenly, which is what I6 asks for. They stay straight all the same: the side at the far end
 /// holds the same endpoints in the same order and hands them the same offsets, so each edge finds
-/// its own port and its partner's on one line. Reserving the centre for whichever came first
-/// instead put one parallel edge dead centre and the other beside it, which is the arrangement
+/// its own port and its partner's on one line. Reserving the center for whichever came first
+/// instead put one parallel edge dead center and the other beside it, which is the arrangement
 /// this reads as a mistake.
 fn layout(here: &[Endpoint]) -> (usize, usize) {
     let straight: Vec<usize> = here
@@ -166,9 +166,9 @@ fn layout(here: &[Endpoint]) -> (usize, usize) {
     }
 }
 
-/// Slots on the long side of a covering node sit on the centres of the tracks it covers, which
+/// Slots on the long side of a covering node sit on the centers of the tracks it covers, which
 /// are equidistant because tracks are evenly pitched (section 4.3).
-fn track_centre(across_pitch: Units, span: i32, index: usize, count: usize) -> Units {
+fn track_center(across_pitch: Units, span: i32, index: usize, count: usize) -> Units {
     let steps = (count as i32).min(span).max(1);
     let position = (index as i32).min(steps - 1);
     Units(across_pitch.get() * position) - Units(across_pitch.get() * (span - 1) / 2)
@@ -268,33 +268,33 @@ mod tests {
     }
 
     #[test]
-    fn a_straight_edge_takes_the_centre_of_its_side() {
+    fn a_straight_edge_takes_the_center_of_its_side() {
         let straight = Endpoint { straight: true, ..endpoint(0, Side::Trailing, 12, 4) };
         let lattice = placed(&[page(0, 0)], &[straight, endpoint(1, Side::Trailing, 60, 4)]);
         let slot = lattice.of(0, WhichEnd::Leaving).expect("a slot");
-        assert_eq!(slot.index, slot.of / 2, "the centre slot");
-        assert_eq!(slot.at.0, page(0, 0).centre_x(), "so the edge can be straight");
+        assert_eq!(slot.index, slot.of / 2, "the center slot");
+        assert_eq!(slot.at.0, page(0, 0).center_x(), "so the edge can be straight");
     }
 
     #[test]
-    fn two_straight_edges_share_a_side_evenly_rather_than_one_taking_the_centre() {
+    fn two_straight_edges_share_a_side_evenly_rather_than_one_taking_the_center() {
         // Parallel edges between two facing sides are both straight, so neither can have the
-        // centre. Giving it to whichever came first put one dead centre and the other beside it.
+        // center. Giving it to whichever came first put one dead center and the other beside it.
         let straight = |edge: usize| Endpoint { straight: true, ..endpoint(edge, Side::Trailing, 12, 4) };
         let lattice = placed(&[page(0, 0)], &[straight(0), straight(1)]);
         let first = lattice.of(0, WhichEnd::Leaving).expect("a slot");
         let second = lattice.of(1, WhichEnd::Leaving).expect("a slot");
         assert_eq!((first.of, second.of), (2, 2), "no slot is held back");
-        let centre = page(0, 0).centre_x();
-        assert_eq!(centre - first.at.0, second.at.0 - centre, "and the pair is symmetric");
+        let center = page(0, 0).center_x();
+        assert_eq!(center - first.at.0, second.at.0 - center, "and the pair is symmetric");
     }
 
     #[test]
-    fn one_edge_on_a_side_sits_at_its_centre() {
+    fn one_edge_on_a_side_sits_at_its_center() {
         let lattice = placed(&[page(0, 0)], &[endpoint(0, Side::Trailing, 12, 4)]);
         let slot = lattice.of(0, WhichEnd::Leaving).expect("a slot");
         assert_eq!((slot.index, slot.of), (0, 1));
-        assert_eq!(slot.at.0, page(0, 0).centre_x());
+        assert_eq!(slot.at.0, page(0, 0).center_x());
     }
 
     #[test]
@@ -305,7 +305,7 @@ mod tests {
 
     /// `covers` widens a node across the flow, so under `flow down` it is wide and the side its
     /// successors leave by is the long one. That side is `Trailing`, and `Trailing` is a side
-    /// that runs across the flow — which is what decides whether the slots sit on track centres.
+    /// that runs across the flow — which is what decides whether the slots sit on track centers.
     #[test]
     fn a_covering_node_carries_its_slots_on_the_tracks_it_covers() {
         let wide = PageRect { x: Units(0), y: Units(0), width: Units(78), height: Units(24) };

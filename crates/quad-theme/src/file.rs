@@ -8,7 +8,7 @@
 //! Every value is checked as it is read and a bad one is refused by name. A theme is edited by a
 //! person, so the failure has to say which key in which table and what would have been right.
 
-use crate::colour::Colour;
+use crate::color::Color;
 use crate::theme::{Ink, LoopStyle, Theme};
 use quad_geom::{Points, Units};
 use std::fmt;
@@ -121,9 +121,9 @@ fn read_chrome(theme: &mut Theme, chrome: &Table) -> Result<(), ThemeError> {
     for (key, value) in chrome {
         let at = format!("chrome.{key}");
         match key.as_str() {
-            "lane" => theme.chrome.lane = colour(&at, value)?,
-            "page" => theme.chrome.page = colour(&at, value)?,
-            "group" => theme.chrome.group = colour(&at, value)?,
+            "lane" => theme.chrome.lane = color(&at, value)?,
+            "page" => theme.chrome.page = color(&at, value)?,
+            "group" => theme.chrome.group = color(&at, value)?,
             "rule" => theme.chrome.rule_width = length(&at, value)?.get(),
             "dash" => theme.chrome.rule_dash = length(&at, value)?.get(),
             "loops" => theme.chrome.loops = loop_style(&at, value)?,
@@ -169,9 +169,9 @@ fn read_ink(name: &str, mut ink: Ink, table: &Table) -> Result<Ink, ThemeError> 
     for (key, value) in table {
         let at = || format!("role.{name}.{key}");
         match key.as_str() {
-            "stroke" => ink.stroke = colour(&at(), value)?,
-            "fill" => ink.fill = colour(&at(), value)?,
-            "text" => ink.text = colour(&at(), value)?,
+            "stroke" => ink.stroke = color(&at(), value)?,
+            "fill" => ink.fill = color(&at(), value)?,
+            "text" => ink.text = color(&at(), value)?,
             "width" => ink.stroke_width = length(&at(), value)?.get(),
             "dash" => ink.dash = length(&at(), value)?.get(),
             "head" => ink.head_length = length(&at(), value)?.get(),
@@ -194,9 +194,9 @@ fn read_ink(name: &str, mut ink: Ink, table: &Table) -> Result<Ink, ThemeError> 
     Ok(ink)
 }
 
-fn colour(at: &str, value: &Value) -> Result<Colour, ThemeError> {
+fn color(at: &str, value: &Value) -> Result<Color, ThemeError> {
     let written = text(at, value)?;
-    Colour::from_hex(&written)
+    Color::from_hex(&written)
         .map_err(|error| ThemeError { at: at.to_string(), why: error.to_string() })
 }
 
@@ -276,8 +276,8 @@ dashed = true
         )
         .expect("reads");
         let ink = theme.ink("error");
-        assert_eq!(ink.stroke, Colour::new(255, 0, 0));
-        assert_eq!(ink.fill, Colour::new(255, 245, 245));
+        assert_eq!(ink.stroke, Color::new(255, 0, 0));
+        assert_eq!(ink.fill, Color::new(255, 245, 245));
         assert!(ink.dashed);
         assert_eq!(ink.text, Theme::default().ink("error").text, "and keeps what it did not name");
     }
@@ -285,19 +285,19 @@ dashed = true
     #[test]
     fn a_role_the_house_theme_never_heard_of_is_added() {
         let theme = Theme::from_toml("[role.audit]\nstroke = \"#00ff00\"").expect("reads");
-        assert_eq!(theme.ink("audit").stroke, Colour::new(0, 255, 0));
+        assert_eq!(theme.ink("audit").stroke, Color::new(0, 255, 0));
     }
 
     #[test]
     fn the_default_role_is_what_everything_else_falls_back_to() {
         let theme = Theme::from_toml("[role.default]\ntext = \"#333333\"").expect("reads");
-        assert_eq!(theme.ink("no-such-role").text, Colour::new(0x33, 0x33, 0x33));
+        assert_eq!(theme.ink("no-such-role").text, Color::new(0x33, 0x33, 0x33));
     }
 
     #[test]
-    fn the_chrome_takes_its_colours_from_the_file() {
+    fn the_chrome_takes_its_colors_from_the_file() {
         let theme = Theme::from_toml("[chrome]\nlane = \"#eeeeee\"").expect("reads");
-        assert_eq!(theme.chrome.lane, Colour::new(0xee, 0xee, 0xee));
+        assert_eq!(theme.chrome.lane, Color::new(0xee, 0xee, 0xee));
         assert_eq!(theme.chrome.group, Theme::default().chrome.group, "and keeps the rest");
     }
 
@@ -341,7 +341,7 @@ size = "8pt"
     }
 
     #[test]
-    fn a_colour_that_is_not_one_says_which_key_and_what_would_have_been_right() {
+    fn a_color_that_is_not_one_says_which_key_and_what_would_have_been_right() {
         let error = Theme::from_toml("[role.error]\nstroke = \"crimson\"").expect_err("refused");
         assert_eq!(error.at, "role.error.stroke");
         assert!(error.to_string().contains("#rrggbb"), "{error}");
@@ -349,8 +349,8 @@ size = "8pt"
 
     #[test]
     fn a_key_no_theme_has_says_which_ones_it_could_have_been() {
-        let error = Theme::from_toml("[role.error]\ncolour = \"#ff0000\"").expect_err("refused");
-        assert_eq!(error.at, "role.error.colour");
+        let error = Theme::from_toml("[role.error]\ncolor = \"#ff0000\"").expect_err("refused");
+        assert_eq!(error.at, "role.error.color");
         assert!(error.to_string().contains("`stroke`"), "{error}");
 
         let error = Theme::from_toml("[grid]\npitch = 3").expect_err("refused");

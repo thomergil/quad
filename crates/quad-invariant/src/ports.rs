@@ -5,7 +5,7 @@ use indexmap::IndexMap;
 use quad_geom::{Side, Units};
 use quad_model::{Attached, Layout, NodeId, Placement, Port, Violation};
 
-/// I6. Ports on one side sit on one evenly spaced, centred lattice at whole-unit offsets.
+/// I6. Ports on one side sit on one evenly spaced, centered lattice at whole-unit offsets.
 ///
 /// Slots are recomputed from the side's length and the number of endpoints on it, rather than
 /// trusted from the port that claims them, so a hand-placed port is caught.
@@ -47,7 +47,7 @@ impl Invariant for Ports {
             if let Attached::Node(node_id) = attached {
                 let node = layout.node(node_id);
                 if node.covers.is_some() && side.runs_across_flow() {
-                // Section 4.3: a covering node's long sides carry slots on the centres of the
+                // Section 4.3: a covering node's long sides carry slots on the centers of the
                 // tracks it covers, which are equidistant because tracks are evenly pitched.
                 // `covers` widens a node across the flow, so those long sides are exactly the
                 // ones running across it.
@@ -66,7 +66,7 @@ impl Invariant for Ports {
 
             let span = layout.flow.side_length(page, side);
             let expected = quad_geom::slot_offsets(span, count);
-            let centre = layout.flow.side_centre(page, side);
+            let center = layout.flow.side_center(page, side);
             for port in &ports {
                 let Some(&offset) = expected.get(port.index()) else {
                     return Err(Violation::new(
@@ -78,13 +78,13 @@ impl Invariant for Ports {
                     ));
                 };
                 let along = if layout.flow.slots_run_along_x(side) { port.at.x } else { port.at.y };
-                if along != centre + offset {
+                if along != center + offset {
                     return Err(Violation::new(
                         self.id(),
                         format!(
                             "a port on {attached:?} sits at {along:?}, where its slot puts it \
                              at {:?}",
-                            centre + offset
+                            center + offset
                         ),
                     ));
                 }
@@ -138,7 +138,7 @@ mod tests {
     use quad_model::{Port, RoutedEdge};
 
     #[test]
-    fn a_single_centred_port_passes() {
+    fn a_single_centerd_port_passes() {
         assert!(Ports.check(&tidy()).is_ok());
     }
 
@@ -156,9 +156,9 @@ mod tests {
         let source = layout.nodes[0].page;
         let offsets = quad_geom::slot_offsets(source.width, 2);
         for (slot, target) in [1usize, 2].into_iter().enumerate() {
-            let at = PagePoint { x: source.centre_x() + offsets[slot], y: source.bottom() };
+            let at = PagePoint { x: source.center_x() + offsets[slot], y: source.bottom() };
             let target_page = layout.nodes[target].page;
-            let end = PagePoint { x: target_page.centre_x(), y: target_page.y };
+            let end = PagePoint { x: target_page.center_x(), y: target_page.y };
             layout.edges.push(RoutedEdge {
                 points: vec![at, PagePoint { x: at.x, y: end.y }, end],
                 turn: None,

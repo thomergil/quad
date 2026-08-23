@@ -92,7 +92,7 @@ fn with_margin(title_band: Units, mut layout: Layout) -> Layout {
         for point in &mut edge.points {
             *point = point.offset(margin);
         }
-        edge.turn = edge.turn.map(|turn| Turn { centre: turn.centre.offset(margin), ..turn });
+        edge.turn = edge.turn.map(|turn| Turn { center: turn.center.offset(margin), ..turn });
         edge.label_at = edge.label_at.map(|at| at.offset(margin));
         edge.from.at = edge.from.at.offset(margin);
         edge.to.at = edge.to.at.offset(margin);
@@ -104,7 +104,7 @@ fn with_margin(title_band: Units, mut layout: Layout) -> Layout {
         group.page = group.page.offset(margin);
         group.label_at = group.label_at.map(|at| at.offset(margin));
     }
-    // The diagram's own name goes at the head of everything, centred across what was drawn. It is
+    // The diagram's own name goes at the head of everything, centered across what was drawn. It is
     // placed after the margin because the margin is what made room for it.
     layout.title_at = layout.title.as_ref().map(|run| {
         let (width, _) = layout.flow.page_size(&layout.grid, layout.extent);
@@ -176,7 +176,7 @@ fn drawn_points(layout: &Layout) -> impl Iterator<Item = PagePoint> + '_ {
 /// Everything one self-loop is drawn from.
 struct SelfLoop<'a> {
     sides: (Side, Side),
-    /// The place its two ports sit: the side centres while the room it takes is being reserved, and
+    /// The place its two ports sit: the side centers while the room it takes is being reserved, and
     /// the slots the lattice gave it afterwards. A round loop names its own and ignores these.
     at: (PagePoint, PagePoint),
     page: PageRect,
@@ -256,7 +256,7 @@ impl<'a> Assembly<'a> {
     /// flow rather than only the ranks its members sit on — a group's rule reaches a gutter past
     /// its last member, and a band that stopped at the rank grid would end short of it.
     ///
-    /// Across the flow the boundary is the gutter's centre line, so the band reaches half a
+    /// Across the flow the boundary is the gutter's center line, so the band reaches half a
     /// gutter past its members and nothing it holds touches the rule. Where the gutter is an odd
     /// number of units the extra one falls on the far side: a band edge sits on the grid like
     /// every other coordinate, and the bands still meet exactly.
@@ -347,12 +347,12 @@ impl<'a> Assembly<'a> {
         let pad = self.half_gap();
         let clear = to_units(&self.grid, self.theme().label_size);
         if self.flow.0.is_vertical() {
-            return PagePoint { x: band.centre_x(), y: origin.y - pad.y - clear };
+            return PagePoint { x: band.center_x(), y: origin.y - pad.y - clear };
         }
         // A title is set about the point it is given, so half its width stands between that point
         // and the first rank. Rounded up, so the run ends before the rank rather than on it.
         let half = Units((to_units(&self.grid, run.width).get() + 1) / 2);
-        PagePoint { x: origin.x - pad.x - Units(1) - half, y: band.centre_y() }
+        PagePoint { x: origin.x - pad.x - Units(1) - half, y: band.center_y() }
     }
 
     /// Half a gap on each page axis, rounded down, which is the inset a band and a group's rule
@@ -381,7 +381,7 @@ impl<'a> Assembly<'a> {
 
     /// The rule drawn round each group.
     ///
-    /// A group encloses what it holds with half a gap of clearance — the gutter's centre line,
+    /// A group encloses what it holds with half a gap of clearance — the gutter's center line,
     /// the same place a lane boundary falls — and what it holds may be another group, so a nested
     /// rule sits inside the one around it rather than on top of it.
     fn groups(&self, nodes: &[PlacedNode]) -> Vec<PlacedGroup> {
@@ -517,7 +517,7 @@ impl<'a> Assembly<'a> {
                 let page = nodes[from].page;
                 let others = others(from, &pages);
                 let sides = self.loop_sides(node, id, wanted[index], page, &others);
-                let at = self.self_loop_at_centres(page, sides);
+                let at = self.self_loop_at_centers(page, sides);
                 let shape = self.loop_shape(id, node, page, at, round[index], &others);
                 let (corners, turn) = self.self_loop(&shape);
                 let held = occupied(&corners, turn);
@@ -587,12 +587,12 @@ impl<'a> Assembly<'a> {
     ) -> Vec<PortEnd> {
         // Two edges between one pair cannot both be a single segment, so neither claims to be:
         // I5's straightness is for an edge that is alone between its two nodes, and a bundle of
-        // parallel ones is laid out evenly about the side's centre instead (section 4.3).
+        // parallel ones is laid out evenly about the side's center instead (section 4.3).
         let alone = |from: usize, to: usize| {
             ends.iter().filter(|pair| **pair == (from, to) || **pair == (to, from)).count() == 1
         };
         // I5 promises a single segment between two nodes on one track. A region stands on no
-        // track, so an edge ending on one is outside that promise and does not claim the centre
+        // track, so an edge ending on one is outside that promise and does not claim the center
         // slot for it: claiming it took the slot away from an edge that had to be straight.
         let between_nodes = |from: usize, to: usize| {
             matches!((attached[from], attached[to]), (Attached::Node(_), Attached::Node(_)))
@@ -719,7 +719,7 @@ impl<'a> Assembly<'a> {
             (None, None) => {
                 // No route was found, which needs a footprint with no usable side at all.
                 let page = routed.pages[from_index];
-                let at = PagePoint { x: page.centre_x(), y: page.bottom() };
+                let at = PagePoint { x: page.center_x(), y: page.bottom() };
                 let stub = |index: usize, at: PagePoint| Port {
                     on: routed.attached[index],
                     side: Side::Trailing,
@@ -825,7 +825,7 @@ impl<'a> Assembly<'a> {
             let box_at = best.unwrap_or_else(|| {
                 self.candidate(seen[chosen].0, seen[chosen].1, size, gap, 1, 0)
             });
-            edge.label_at = Some(PagePoint { x: box_at.x, y: box_at.centre_y() });
+            edge.label_at = Some(PagePoint { x: box_at.x, y: box_at.center_y() });
             taken.push(box_at);
         }
     }
@@ -848,9 +848,9 @@ impl<'a> Assembly<'a> {
                     let box_at = self.candidate(from, to, size, gap, away, step * sense);
                     let along_flow = from.x == to.x;
                     let (at, low, high) = if along_flow {
-                        (box_at.centre_y(), from.y.min(to.y), from.y.max(to.y))
+                        (box_at.center_y(), from.y.min(to.y), from.y.max(to.y))
                     } else {
-                        (box_at.centre_x(), from.x.min(to.x), from.x.max(to.x))
+                        (box_at.center_x(), from.x.min(to.x), from.x.max(to.x))
                     };
                     if at < low || at > high || !clear(&box_at) {
                         continue;
@@ -897,7 +897,7 @@ impl<'a> Assembly<'a> {
     /// Section 4.3 makes it one edge with both endpoints on one node, on two different sides, so
     /// it is a shape of its own rather than a route between two footprints. Like every other
     /// route it is a function of where its two ports ended up, so it is built once the lattice
-    /// has placed them rather than built at the side centres and moved afterwards.
+    /// has placed them rather than built at the side centers and moved afterwards.
     fn square_loop(
         &self,
         sides: (Side, Side),
@@ -960,7 +960,7 @@ impl<'a> Assembly<'a> {
                 low
             }
         };
-        let centre = PagePoint {
+        let center = PagePoint {
             x: coordinate(leaving.0, arriving.0, page.x, page.right()),
             y: coordinate(leaving.1, arriving.1, page.y, page.bottom()),
         };
@@ -968,7 +968,7 @@ impl<'a> Assembly<'a> {
         // of them. Half a cell is the size a loop wants to be, and it gives that up a unit at a
         // time until it stands clear of everything else on the page: a node with room beside it
         // gets the loop the drawing wants, and one hemmed in gets a smaller one rather than a
-        // circle that touches its neighbour. Where even the smallest would touch, there is no
+        // circle that touches its neighbor. Where even the smallest would touch, there is no
         // round loop to draw.
         let air = Units(1);
         let wanted = Units(self.grid.cell_height.get() / 2)
@@ -978,19 +978,19 @@ impl<'a> Assembly<'a> {
             .rev()
             .map(Units)
             .find(|&radius| {
-                let bounds = Turn { centre, radius, clockwise: false }.bounds();
+                let bounds = Turn { center, radius, clockwise: false }.bounds();
                 beside.iter().all(|held| !overlaps(held, &pad(&bounds, air)))
             })?;
         // Both ports follow from the radius: the route leaves the side it leaves a radius from
         // that corner, and arrives on the other side a radius from it the other way.
-        let out = step(centre, (-arriving.0, -arriving.1), radius);
-        let back = step(centre, (-leaving.0, -leaving.1), radius);
+        let out = step(center, (-arriving.0, -arriving.1), radius);
+        let back = step(center, (-leaving.0, -leaving.1), radius);
         // Anticlockwise on a page whose y grows downward turns (dx, dy) into (dy, -dx). The route
         // leaves along the side's normal, so whichever sense gives that tangent is the one.
-        let turn = Turn { centre, radius, clockwise: false };
+        let turn = Turn { center, radius, clockwise: false };
         let turn = Turn { clockwise: turn.tangent_at(out) != leaving, ..turn };
         Some((
-            vec![out, step(centre, leaving, radius), step(centre, arriving, radius), back],
+            vec![out, step(center, leaving, radius), step(center, arriving, radius), back],
             turn,
         ))
     }
@@ -1126,7 +1126,7 @@ impl<'a> Assembly<'a> {
         //
         // A corner with a box beside it is skipped. A loop turns a gutter clear of the side it
         // leaves, and a gutter is exactly the room between two tracks, so a loop on that side
-        // lands on the neighbour rather than beside it.
+        // lands on the neighbor rather than beside it.
         const CORNERS: &[(Side, Side)] = &[
             (Side::CrossEnd, Side::Leading),
             (Side::CrossEnd, Side::Trailing),
@@ -1137,7 +1137,7 @@ impl<'a> Assembly<'a> {
         let free = |corner: &&(Side, Side)| {
             let out = self.flow.side_normal(corner.0);
             let back = self.flow.side_normal(corner.1);
-            // Padded, because a loop that ends exactly on a neighbour's edge touches it: the
+            // Padded, because a loop that ends exactly on a neighbor's edge touches it: the
             // gutter it turns in is the whole of the room between two tracks.
             let room = pad(&reach(page, out, back, self.loop_clearance()), Units(1));
             beside.iter().all(|held| !overlaps(held, &room))
@@ -1176,12 +1176,12 @@ impl<'a> Assembly<'a> {
     }
 
     /// The place a self-loop's two ports sit before the lattice has placed them.
-    fn self_loop_at_centres(&self, page: PageRect, sides: (Side, Side)) -> (PagePoint, PagePoint) {
+    fn self_loop_at_centers(&self, page: PageRect, sides: (Side, Side)) -> (PagePoint, PagePoint) {
         (self.point_on(page, sides.0), self.point_on(page, sides.1))
     }
 
     fn point_on(&self, page: PageRect, side: Side) -> PagePoint {
-        let along = self.flow.side_centre(page, side);
+        let along = self.flow.side_center(page, side);
         match self.flow.side_normal(side) {
             (0, 1) => PagePoint { x: along, y: page.bottom() },
             (0, -1) => PagePoint { x: along, y: page.y },
@@ -1301,7 +1301,7 @@ const STEPS_ALONG_A_RUN: i32 = 4;
 /// The footprint of one label set beside a run.
 ///
 /// `samestep` is the run's own coordinate on the axis it does not travel along, `at` is how far
-/// along it the label is centred, and `out` is the direction it stands off the line in.
+/// along it the label is centered, and `out` is the direction it stands off the line in.
 fn label_box(
     across: Units,
     at: Units,
@@ -1581,8 +1581,8 @@ mod tests {
         let turn = edge.turn.expect("the theme asks for a circle");
         for point in &edge.points {
             let (dx, dy) = (
-                (point.x - turn.centre.x).get().abs(),
-                (point.y - turn.centre.y).get().abs(),
+                (point.x - turn.center.x).get().abs(),
+                (point.y - turn.center.y).get().abs(),
             );
             assert!(
                 (dx == turn.radius.get() && dy == 0) || (dy == turn.radius.get() && dx == 0),
@@ -1598,7 +1598,7 @@ mod tests {
     fn a_loop_takes_a_corner_with_room_beside_it() {
         // `mid` has a box on its high-track side, and a loop turns exactly one gutter clear of
         // the side it leaves — which is the whole of the room between two tracks. Left there it
-        // would land on the neighbour, so it goes round a corner that has room.
+        // would land on the neighbor, so it goes round a corner that has room.
         for theme in [Theme::default(), round()] {
             let layout = drawn(
                 "box west\nbox mid\nbox east\nwest -> mid\nmid -> mid\nsamestep mid east",

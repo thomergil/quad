@@ -105,7 +105,7 @@ PAGE = [
     Prose(
         "`box`, `choice` and `end` draw the shapes. `->` draws an arrow, and a word after a "
         "colon labels it. `sameline` keeps the main path straight. `role error` marks "
-        "the branch that goes wrong; the colour for it lives in a theme file."
+        "the branch that goes wrong; the color for it lives in a theme file."
     ),
 
     Heading("No coordinates, anywhere"),

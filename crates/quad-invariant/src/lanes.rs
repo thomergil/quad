@@ -4,7 +4,7 @@ use crate::Invariant;
 use quad_model::{Layout, Violation};
 
 /// I9. The bands run end to end across the tracks in declaration order, boundaries lie on gutter
-/// centre lines, no footprint crosses one, and each band holds its own members.
+/// center lines, no footprint crosses one, and each band holds its own members.
 pub struct Lanes;
 
 impl Invariant for Lanes {
@@ -120,7 +120,7 @@ mod tests {
     }
 
     #[test]
-    fn a_lane_wider_than_its_neighbour_is_allowed() {
+    fn a_lane_wider_than_its_neighbor_is_allowed() {
         // Each lane takes the tracks its own members need (section 4.4), so two bands of
         // different widths are what a diagram usually has.
         assert!(Lanes.check(&with_lanes([3, 2], 0, 1)).is_ok());

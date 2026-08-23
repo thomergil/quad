@@ -45,7 +45,7 @@ mod tests {
     use crate::fixture::Builder;
 
     #[test]
-    fn a_group_holding_its_two_neighbours_is_tidy() {
+    fn a_group_holding_its_two_neighbors_is_tidy() {
         let layout = Builder::new(1, 3).node(0, 0, 0, 1).node(0, 0, 1, 1).group(&[0, 1]).build();
         assert!(Groups.check(&layout).is_ok());
     }

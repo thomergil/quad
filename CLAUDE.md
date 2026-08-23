@@ -1,7 +1,7 @@
 # Working in this repository
 
 `DESIGN.md` is the contract for the language. `IMPLEMENTATION.md` is the design of the compiler
-that honours it. Both are edited in the same commit as the code, and a change to behaviour that
+that honors it. Both are edited in the same commit as the code, and a change to behavior that
 leaves them stale is an unfinished change.
 
 The two do not have the same standing, and the difference decides which one gives way. **The

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 838 300" width="838"
      role="img" aria-label="The same five-node flow drawn twice. On the left, as a continuous-coordinate engine emits it: three different box widths, five diagonal edges, and row gaps of 15, 23 and 34 units. On the right, typeset on column tracks: one box size, row gaps all 26 units, the main path dead straight down one track, the branch routed orthogonally through a lane, and every box edge landing on a dashed grid line.">
   <style>
-    /* Literal colours rather than custom properties: this file is read as an image, and not
+    /* Literal colors rather than custom properties: this file is read as an image, and not
        every SVG renderer resolves var(). The dark block is the page palette's dark half. */
     svg    { color: #16202B; }
     .bg    { fill: #FFFFFF; }

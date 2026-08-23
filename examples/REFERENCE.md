@@ -25,7 +25,7 @@ apart a b: 2 lines | Exactly how many lines sit between these two.
 between a b: x | `x` sits at the middle of what the boxes before the colon cover.
 covers x: a b c | `x` is as wide as the boxes named, without you writing how many.
 
-## Grouping and colouring
+## Grouping and coloring
 
 group g "Words" { a b } | A region drawn around these, placed as one thing. Groups may hold groups.
 lane l "Words" { a b } | A band behind these, running the length of the diagram.

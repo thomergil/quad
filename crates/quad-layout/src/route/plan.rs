@@ -17,7 +17,7 @@ use quad_model::{Outline, Shape};
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct End {
     pub side: Side,
-    /// The centre of that side, which is where the route is scored from. `ports` moves it onto
+    /// The center of that side, which is where the route is scored from. `ports` moves it onto
     /// the lattice afterwards, along the side, which changes no crossing this scored.
     pub at: (Units, Units),
 }
@@ -237,8 +237,8 @@ impl<'a> Router<'a> {
         let mut out = Vec::new();
         for leaving in wanted.leaving.map_or(SIDES.to_vec(), |side| vec![side]) {
             for arriving in wanted.arriving.map_or(SIDES.to_vec(), |side| vec![side]) {
-                let start = self.side_centre(from, leaving);
-                let end = self.side_centre(to, arriving);
+                let start = self.side_center(from, leaving);
+                let end = self.side_center(to, arriving);
                 for channel in self.channels_between(from, to, leaving, arriving, start, end) {
                     out.push(Plan {
                         from: End { side: leaving, at: start },
@@ -251,7 +251,7 @@ impl<'a> Router<'a> {
         out
     }
 
-    fn side_centre(&self, node: usize, side: Side) -> (Units, Units) {
+    fn side_center(&self, node: usize, side: Side) -> (Units, Units) {
         let box2 = self.boxes[node];
         port_on_outline(self.flow, box2, side, Units::ZERO)
     }
@@ -476,7 +476,7 @@ mod tests {
         Router::new(Flow(Direction::Down), Units(3), boxes, boxes.len())
     }
 
-    /// The corners the plan gives, read at the side centres it was scored at.
+    /// The corners the plan gives, read at the side centers it was scored at.
     fn corners_of(plan: &Plan, flow: Flow) -> Vec<(Units, Units)> {
         plan.corners(flow, plan.from.at, plan.to.at)
     }
@@ -601,17 +601,17 @@ mod tests {
     }
 
     #[test]
-    fn every_shape_puts_an_off_centre_port_on_its_own_outline() {
+    fn every_shape_puts_an_off_center_port_on_its_own_outline() {
         // A port that drifts along a side has to follow the shape in, or it draws detached.
         let page = boxed(0, 0).page;
         for shape in [Shape::Box, Shape::Choice, Shape::End, Shape::Io, Shape::Mark, Shape::Note] {
             let box2 = Box2 { page, shape, rank: 0 };
-            let centre = port_on_outline(DOWN, box2, Side::Trailing, Units::ZERO);
+            let center = port_on_outline(DOWN, box2, Side::Trailing, Units::ZERO);
             let drifted = port_on_outline(DOWN, box2, Side::Trailing, Units(10));
-            assert_eq!(centre.1, page.bottom(), "{shape:?} meets its cell at the middle");
-            assert!(drifted.1 <= centre.1, "{shape:?} may only move inward");
+            assert_eq!(center.1, page.bottom(), "{shape:?} meets its cell at the middle");
+            assert!(drifted.1 <= center.1, "{shape:?} may only move inward");
             if matches!(shape, Shape::Choice) {
-                assert!(drifted.1 < centre.1, "a diamond falls away from its vertex");
+                assert!(drifted.1 < center.1, "a diamond falls away from its vertex");
             }
         }
     }

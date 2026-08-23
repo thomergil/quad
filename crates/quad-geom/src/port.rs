@@ -2,12 +2,12 @@
 
 use crate::scalar::Units;
 
-/// The offsets, from a side's centre, of `n` evenly spaced port slots on a side of `span`.
+/// The offsets, from a side's center, of `n` evenly spaced port slots on a side of `span`.
 ///
 /// Section 4.3 gives the spacing as `⌊span/(n+1)⌋`. Two further conditions come from I1 and I6
 /// and are met here rather than left to the caller: every offset is a whole number of units,
-/// and the run is symmetric about the centre. An even `n` puts slots at half-spacing either
-/// side of the centre, so for an even `n` the spacing is rounded down to an even number. Gaps
+/// and the run is symmetric about the center. An even `n` puts slots at half-spacing either
+/// side of the center, so for an even `n` the spacing is rounded down to an even number. Gaps
 /// stay equal, which is what I6 asks for; the run is merely a unit or two tighter than the
 /// bound.
 ///
@@ -19,8 +19,8 @@ pub fn slot_offsets(span: Units, n: usize) -> Vec<Units> {
     let spacing = slot_spacing(span, n);
     (0..n)
         .map(|k| {
-            let steps_from_centre = 2 * k as i32 - (n as i32 - 1);
-            let doubled = steps_from_centre * spacing.get();
+            let steps_from_center = 2 * k as i32 - (n as i32 - 1);
+            let doubled = steps_from_center * spacing.get();
             debug_assert_eq!(doubled % 2, 0, "slot spacing must keep every offset whole");
             Units(doubled / 2)
         })
@@ -43,7 +43,7 @@ mod tests {
 
     /// Every property I6 states, checked over the whole plausible range at once.
     #[test]
-    fn the_lattice_is_whole_equal_and_centred() {
+    fn the_lattice_is_whole_equal_and_centerd() {
         for span in 4..=120 {
             for n in 1..=8 {
                 let offsets = slot_offsets(Units(span), n);
@@ -63,15 +63,15 @@ mod tests {
     }
 
     #[test]
-    fn one_edge_takes_the_centre_slot() {
+    fn one_edge_takes_the_center_slot() {
         assert_eq!(slot_offsets(Units(24), 1), vec![Units(0)]);
     }
 
     #[test]
     fn the_documented_case_matches_the_worked_figures() {
-        // A 24u side carrying two edges: spacing 8, so slots sit 4u either side of centre.
+        // A 24u side carrying two edges: spacing 8, so slots sit 4u either side of center.
         assert_eq!(slot_offsets(Units(24), 2), vec![Units(-4), Units(4)]);
-        // Four edges: spacing 4, symmetric about the centre with no slot on it.
+        // Four edges: spacing 4, symmetric about the center with no slot on it.
         assert_eq!(slot_offsets(Units(24), 4), vec![Units(-6), Units(-2), Units(2), Units(6)]);
     }
 

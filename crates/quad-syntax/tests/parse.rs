@@ -213,7 +213,7 @@ fn a_self_loop_is_an_ordinary_edge_to_parse() {
 
 #[test]
 fn parallel_edges_stay_two_edges() {
-    let ast = parse("job -> failed : timeout\njob -> failed : cancelled").expect("parses");
+    let ast = parse("job -> failed : timeout\njob -> failed : canceled").expect("parses");
     assert_eq!(ast.edges().count(), 2);
 }
 

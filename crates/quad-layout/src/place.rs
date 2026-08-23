@@ -93,7 +93,7 @@ pub fn place(ranked: Ranked) -> Result<Placed, Conflict> {
         lane_first_track = starts(&lane_widths);
     }
 
-    state.centre_bands(&lane_first_track, &lane_widths);
+    state.center_bands(&lane_first_track, &lane_widths);
     state.check_same_line_holds()?;
     state.check_apart_holds()?;
     state.check_lanes_hold(&lane_first_track, &lane_widths)?;
@@ -148,7 +148,7 @@ impl Placer {
     ///
     /// Rules that read only the source go first. The two that read tracks follow, each after a
     /// pack has given the nodes they name a real track to be measured against, and in the order
-    /// they depend on one another: `between` takes the centre of an extent that `apart` sets, so
+    /// they depend on one another: `between` takes the center of an extent that `apart` sets, so
     /// it reads that extent after `apart` has had it.
     fn settle(&mut self, lane_first_track: &[i32], widths: &[i32]) -> Result<(), Conflict> {
         self.forget_wants();
@@ -184,7 +184,7 @@ impl Placer {
         self.why.iter_mut().for_each(|w| *w = None);
     }
 
-    /// Centres what each band holds in the room the band was given.
+    /// Centers what each band holds in the room the band was given.
     ///
     /// A lane is as wide as its own members need, so one whose widest rank is narrower than the
     /// band it was given has room to spare, and its contents against one edge read as a mistake
@@ -192,7 +192,7 @@ impl Placer {
     /// band moves together — everything whose tracks fall in it, whether a lane named it or not —
     /// so every gap and every along inside the band comes through unchanged. That is the global
     /// freedom section 4.5 allows rather than a nudge on any one node.
-    fn centre_bands(&mut self, lane_first_track: &[i32], widths: &[i32]) {
+    fn center_bands(&mut self, lane_first_track: &[i32], widths: &[i32]) {
         for (band, (&start, &width)) in lane_first_track.iter().zip(widths).enumerate() {
             let holds = |track: i32| {
                 track >= start && (band + 1 == widths.len() || track < start + width)
@@ -444,7 +444,7 @@ impl Placer {
         }
     }
 
-    /// `between` puts a node on the track at the centre of the nodes it names, exactly or not
+    /// `between` puts a node on the track at the center of the nodes it names, exactly or not
     /// at all: the author asked for a specific track, so a gutter is a conflict rather than a
     /// tie to break (section 5.4).
     fn want_from_between(&mut self) -> Result<(), Conflict> {
@@ -461,18 +461,18 @@ impl Placer {
                 .unwrap_or(first);
             let extent = last - first;
             if extent % 2 == 0 {
-                // An even number of tracks has its centre in a gutter, and `between` names an
+                // An even number of tracks has its center in a gutter, and `between` names an
                 // exact track, so this is a conflict rather than a tie to break.
                 return Err(Conflict::new(
-                    ConflictKind::BetweenCentreFallsInAGutter {
+                    ConflictKind::BetweenCenterFallsInAGutter {
                         subject: self.document().node(*subject).name.clone(),
                     },
                     rule.span,
                     rule.span,
                 ));
             }
-            let centre = first + (extent - 1) / 2;
-            self.ask(*subject, centre, Some(Reason { statement: "between", span: rule.span }));
+            let center = first + (extent - 1) / 2;
+            self.ask(*subject, center, Some(Reason { statement: "between", span: rule.span }));
         }
         Ok(())
     }
@@ -514,10 +514,10 @@ impl Placer {
     /// Widths are accumulated bottom-up and the blocks handed out top-down, so two branches
     /// never crowd one another: a branch that needs three tracks gets three, and the branch
     /// beside it starts after them. Packing each rank on its own instead is what squeezes a
-    /// diagram — a node lands beside its neighbour's subtree with no room for an edge to leave
+    /// diagram — a node lands beside its neighbor's subtree with no room for an edge to leave
     /// between them, however much space the page has.
     ///
-    /// A parent sits at the centre of its own block, by the rule `hand_out_block` applies.
+    /// A parent sits at the center of its own block, by the rule `hand_out_block` applies.
     fn want_from_subtrees(&mut self) {
         // One level at a time, the way `pack_within` packs: a group is one unit to what is
         // outside it and a whole level of its own to what is inside. Outermost first, so a
@@ -705,8 +705,8 @@ impl Placer {
             return;
         }
 
-        // The unit sits at the centre of its own block. Where the room left over is an odd
-        // number of tracks the centre falls in a gutter, and it takes the track toward its first
+        // The unit sits at the center of its own block. Where the room left over is an odd
+        // number of tracks the center falls in a gutter, and it takes the track toward its first
         // successor, which is the side the block was filled from.
         let block = width[&item];
         let at = first + (block - self.own_width(item)) / 2;
@@ -1057,10 +1057,10 @@ mod tests {
     /// A node pointing at a group stands over the region rather than over the box the line
     /// reaches, which is the box declared first (section 5.4).
     ///
-    /// Three members, because over two the centre and the first member are the same track and a
-    /// test over two passes with the centring deleted.
+    /// Three members, because over two the center and the first member are the same track and a
+    /// test over two passes with the centering deleted.
     #[test]
-    fn a_node_pointing_at_a_group_centres_over_it() {
+    fn a_node_pointing_at_a_group_centers_over_it() {
         let placed = placed(
             "box source\nbox a\nbox b\nbox c\nsource -> trio\ngroup trio \"Trio\" { a b c }",
         );
@@ -1080,10 +1080,10 @@ mod tests {
 
     /// However deep the group is written, what points at it stands over it.
     ///
-    /// Where the region reaches the pointing box's own rank there is no centred track to stand
+    /// Where the region reaches the pointing box's own rank there is no centered track to stand
     /// on — I11 keeps a non-member out of the region — and the box stands beside it instead.
     #[test]
-    fn a_node_pointing_at_a_nested_group_centres_over_it() {
+    fn a_node_pointing_at_a_nested_group_centers_over_it() {
         let placed = placed(
             "box source\nbox a\nbox b\nbox c\nsource -> inner\n\
              group inner \"In\" { a b c }\ngroup outer \"Out\" { inner }",
@@ -1091,10 +1091,10 @@ mod tests {
         assert_eq!(track_of(&placed, "source"), track_of(&placed, "b"), "not over the region");
     }
 
-    /// A box inside a group still centres over its own successors: naming a group somewhere in
+    /// A box inside a group still centers over its own successors: naming a group somewhere in
     /// the file must not stop the default rule applying to the boxes inside it.
     #[test]
-    fn a_node_inside_a_group_still_centres_over_its_successors() {
+    fn a_node_inside_a_group_still_centers_over_its_successors() {
         let placed = placed(
             "box top\nbox a\nbox b\nbox c\ntop -> a\ntop -> b\ntop -> c\n\
              group held \"Held\" { top a b c }",
@@ -1110,7 +1110,7 @@ mod tests {
     }
 
     #[test]
-    fn siblings_take_neighbouring_tracks_in_source_order() {
+    fn siblings_take_neighboring_tracks_in_source_order() {
         let placed = placed("box a\nbox b\nbox c\na -> b\na -> c");
         assert!(track_of(&placed, "b") < track_of(&placed, "c"));
     }
@@ -1159,7 +1159,7 @@ sameline pb eb
     }
 
     #[test]
-    fn between_puts_a_node_at_the_centre_of_what_it_names() {
+    fn between_puts_a_node_at_the_center_of_what_it_names() {
         let placed = placed(
             r#"
 box ingest
@@ -1286,13 +1286,13 @@ group pair "Pair" { x y }
     }
 
     #[test]
-    fn a_parent_centres_over_an_odd_extent_of_successors() {
+    fn a_parent_centers_over_an_odd_extent_of_successors() {
         let placed = placed("box p\nbox a\nbox b\nbox c\np -> a\np -> b\np -> c");
         assert_eq!(track_of(&placed, "p"), track_of(&placed, "b"), "the middle of three");
     }
 
     #[test]
-    fn a_group_keeps_its_members_on_neighbouring_tracks() {
+    fn a_group_keeps_its_members_on_neighboring_tracks() {
         // `b` is written between them and belongs to no group, so without this it lands between
         // the two members and the region drawn round them encloses it.
         let placed = placed(
@@ -1308,7 +1308,7 @@ group pair "Pair" { a c }
 "#,
         );
         let (a, c) = (track_of(&placed, "a"), track_of(&placed, "c"));
-        assert_eq!((a - c).abs(), 1, "the two members are neighbours");
+        assert_eq!((a - c).abs(), 1, "the two members are neighbors");
         let b = track_of(&placed, "b");
         assert!(b < a.min(c) || b > a.max(c), "and the outsider is not between them");
     }

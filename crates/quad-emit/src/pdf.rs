@@ -9,7 +9,7 @@ use crate::backend::{Backend, Target};
 use crate::scene::{walk, Painted, Painter};
 use quad_geom::{Grid, PagePoint, PageRect, Points, Units};
 use quad_model::{Outline, Turn};
-use quad_theme::{Colour, Embeddable, Ink};
+use quad_theme::{Color, Embeddable, Ink};
 use std::fmt::Write;
 
 pub struct Pdf;
@@ -152,7 +152,7 @@ impl Page {
         self.out.push_str("h\n");
     }
 
-    fn colours(&mut self, stroke: Colour, fill: Colour) {
+    fn colors(&mut self, stroke: Color, fill: Color) {
         let _ = writeln!(self.out, "{} RG", channels(stroke));
         let _ = writeln!(self.out, "{} rg", channels(fill));
     }
@@ -164,14 +164,14 @@ impl Page {
         let _ = writeln!(self.out, "{dash}");
     }
 
-    fn run(&mut self, line: &Painted<'_>, colour: Colour) {
+    fn run(&mut self, line: &Painted<'_>, color: Color) {
         if !self.has_face {
             return;
         }
         let _ = writeln!(
             self.out,
             "BT\n{} rg\n/F1 {} Tf",
-            channels(colour),
+            channels(color),
             line.size.to_pt_string()
         );
         for (_, glyph, left) in line.characters() {
@@ -188,14 +188,14 @@ impl Page {
 }
 
 impl Painter for Page {
-    fn panel(&mut self, rect: PageRect, fill: Colour) {
-        self.colours(fill, fill);
+    fn panel(&mut self, rect: PageRect, fill: Color) {
+        self.colors(fill, fill);
         self.rectangle(rect);
         self.out.push_str("f\n");
     }
 
-    fn region(&mut self, rect: PageRect, ink: Colour, width: Points, dash: Points) {
-        self.colours(ink, ink);
+    fn region(&mut self, rect: PageRect, ink: Color, width: Points, dash: Points) {
+        self.colors(ink, ink);
         let run = dash.to_pt_string();
         let _ = writeln!(self.out, "{} w\n[{run} {run}] 0 d", width.to_pt_string());
         self.rectangle(rect);
@@ -203,7 +203,7 @@ impl Painter for Page {
     }
 
     fn shape(&mut self, outline: &Outline, ink: &Ink) {
-        self.colours(ink.stroke, ink.fill);
+        self.colors(ink.stroke, ink.fill);
         self.pen(ink, ink.dashed);
         match outline {
             Outline::Rect(rect) => self.rectangle(*rect),
@@ -226,7 +226,7 @@ impl Painter for Page {
 
     fn route(&mut self, points: &[PagePoint], ink: &Ink, dashed: bool) {
         let Some((first, rest)) = points.split_first() else { return };
-        self.colours(ink.stroke, ink.fill);
+        self.colors(ink.stroke, ink.fill);
         self.pen(ink, dashed);
         self.move_to(*first);
         for point in rest {
@@ -237,7 +237,7 @@ impl Painter for Page {
 
     fn arc(&mut self, turn: Turn, points: &[PagePoint], ink: &Ink, dashed: bool) {
         let Some((first, rest)) = points.split_first() else { return };
-        self.colours(ink.stroke, ink.fill);
+        self.colors(ink.stroke, ink.fill);
         self.pen(ink, dashed);
         self.move_to(*first);
         // PDF has no arc operator, so each quarter is the cubic that matches it: the control
@@ -269,7 +269,7 @@ impl Painter for Page {
     }
 
     fn head(&mut self, corners: [(Points, Points); 3], ink: &Ink) {
-        self.colours(ink.stroke, ink.stroke);
+        self.colors(ink.stroke, ink.stroke);
         for (index, (x, y)) in corners.iter().enumerate() {
             let (x, y) = self.place(*x, *y);
             let operator = if index == 0 { "m" } else { "l" };
@@ -278,11 +278,11 @@ impl Painter for Page {
         self.out.push_str("h\nf\n");
     }
 
-    fn text_on_panel(&mut self, line: &Painted<'_>, ink: &Ink, behind: Colour) {
+    fn text_on_panel(&mut self, line: &Painted<'_>, ink: &Ink, behind: Color) {
         let pad = Points(line.size.get() / 3);
         let left = Points(line.left.get() - pad.get());
         let (x, y) = self.place(left, Points(line.baseline.get() + line.size.get() / 5));
-        self.colours(behind, behind);
+        self.colors(behind, behind);
         let _ = writeln!(
             self.out,
             "{} {} {} {} re\nf",
@@ -295,9 +295,9 @@ impl Painter for Page {
     }
 }
 
-/// A colour as PDF wants it: three numbers from zero to one.
-fn channels(colour: Colour) -> String {
-    let parts = colour.thousandths().map(|part| Points(part).to_pt_string());
+/// A color as PDF wants it: three numbers from zero to one.
+fn channels(color: Color) -> String {
+    let parts = color.thousandths().map(|part| Points(part).to_pt_string());
     parts.join(" ")
 }
 

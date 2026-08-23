@@ -1,4 +1,4 @@
-# title: Centring over several boxes
+# title: Centering over several boxes
 # note: A box that points at several is drawn at the middle of them.
 
 box parent "Parent"

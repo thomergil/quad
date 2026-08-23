@@ -4,7 +4,7 @@ use crate::backend::{Backend, Target};
 use crate::scene::{walk, Painted, Painter};
 use quad_geom::{Grid, PagePoint, PageRect, Points, Units};
 use quad_model::{Outline, Turn};
-use quad_theme::{Colour, Ink};
+use quad_theme::{Color, Ink};
 use std::fmt::Write;
 
 /// Writes a diagram as SVG.
@@ -87,10 +87,10 @@ impl Writer {
         )
     }
 
-    fn run(&mut self, line: &Painted<'_>, colour: Colour) {
+    fn run(&mut self, line: &Painted<'_>, color: Color) {
         let _ = writeln!(
             self.out,
-            "  <text x=\"{}\" y=\"{}\" font-family=\"{}\" font-size=\"{}\" fill=\"{colour}\">{}\
+            "  <text x=\"{}\" y=\"{}\" font-family=\"{}\" font-size=\"{}\" fill=\"{color}\">{}\
              </text>",
             line.left.to_pt_string(),
             line.baseline.to_pt_string(),
@@ -102,11 +102,11 @@ impl Writer {
 }
 
 impl Painter for Writer {
-    fn panel(&mut self, rect: PageRect, fill: Colour) {
+    fn panel(&mut self, rect: PageRect, fill: Color) {
         self.rect(rect, None, &format!("fill=\"{fill}\""));
     }
 
-    fn region(&mut self, rect: PageRect, ink: Colour, width: Points, dash: Points) {
+    fn region(&mut self, rect: PageRect, ink: Color, width: Points, dash: Points) {
         let dash = dash.to_pt_string();
         self.rect(
             rect,
@@ -180,7 +180,7 @@ impl Painter for Writer {
         );
     }
 
-    fn text_on_panel(&mut self, line: &Painted<'_>, ink: &Ink, behind: Colour) {
+    fn text_on_panel(&mut self, line: &Painted<'_>, ink: &Ink, behind: Color) {
         let pad = Points(line.size.get() / 3);
         let _ = writeln!(
             self.out,
@@ -223,15 +223,15 @@ mod tests {
     #[test]
     fn a_role_changes_the_ink_and_not_the_coordinates() {
         let plain = svg("box a\nbox b\na -> b");
-        let coloured = svg("box a\nbox b\na -> b\nrole error { b }");
+        let colored = svg("box a\nbox b\na -> b\nrole error { b }");
         let coordinates = |svg: &str| {
             svg.lines()
                 .filter(|l| l.contains("<rect"))
                 .map(|l| l.split("fill=").next().unwrap_or("").to_string())
                 .collect::<Vec<_>>()
         };
-        assert_eq!(coordinates(&plain), coordinates(&coloured), "I10: nothing moved");
-        assert_ne!(plain, coloured, "but the ink changed");
+        assert_eq!(coordinates(&plain), coordinates(&colored), "I10: nothing moved");
+        assert_ne!(plain, colored, "but the ink changed");
     }
 
     #[test]
@@ -246,7 +246,7 @@ mod tests {
     }
 
     #[test]
-    fn an_unlabelled_edge_draws_no_label() {
+    fn an_unlabeled_edge_draws_no_label() {
         assert!(!svg("a -> b").contains("</text>\n  <text"));
     }
 

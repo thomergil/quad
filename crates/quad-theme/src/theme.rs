@@ -1,6 +1,6 @@
 //! The house typography and role map a diagram is compiled against.
 
-use crate::colour::Colour;
+use crate::color::Color;
 use quad_geom::{Grid, Points, Units};
 
 /// The way one role is drawn.
@@ -9,9 +9,9 @@ use quad_geom::{Grid, Points, Units};
 /// position here, so I10 is held by the shape of the type rather than by a rule to remember.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Ink {
-    pub stroke: Colour,
-    pub fill: Colour,
-    pub text: Colour,
+    pub stroke: Color,
+    pub fill: Color,
+    pub text: Color,
     /// Stroke width in thousandths of a point.
     pub stroke_width: i32,
     /// The length of one dash, and of the gap after it, in thousandths of a point.
@@ -31,9 +31,9 @@ pub struct Ink {
 impl Default for Ink {
     fn default() -> Self {
         Self {
-            stroke: Colour::new(0x1c, 0x1e, 0x22),
-            fill: Colour::new(0xff, 0xff, 0xff),
-            text: Colour::new(0x1c, 0x1e, 0x22),
+            stroke: Color::new(0x1c, 0x1e, 0x22),
+            fill: Color::new(0xff, 0xff, 0xff),
+            text: Color::new(0x1c, 0x1e, 0x22),
             stroke_width: 1000,
             dash: 4000,
             head_length: 6000,
@@ -42,19 +42,19 @@ impl Default for Ink {
     }
 }
 
-/// The colours of the diagram's own furniture, which belongs to no role.
+/// The colors of the diagram's own furniture, which belongs to no role.
 ///
 /// A lane band and a group's rule are drawn for every diagram that has them, so their ink is the
-/// house's rather than any one thing's. Kept here so a backend never holds a colour of its own:
-/// four of them each naming the same grey is four places for it to drift.
+/// house's rather than any one thing's. Kept here so a backend never holds a color of its own:
+/// four of them each naming the same gray is four places for it to drift.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Chrome {
     /// The shaded lane band. Bands alternate between this and the page.
-    pub lane: Colour,
+    pub lane: Color,
     /// The page itself, which is also what an edge label is set on.
-    pub page: Colour,
+    pub page: Color,
     /// The rule drawn round a group.
-    pub group: Colour,
+    pub group: Color,
     /// That rule's width, and the length of each of its dashes, in thousandths of a point.
     pub rule_width: i32,
     pub rule_dash: i32,
@@ -93,9 +93,9 @@ impl LoopStyle {
 impl Default for Chrome {
     fn default() -> Self {
         Self {
-            lane: Colour::new(0xf4, 0xf5, 0xf7),
-            page: Colour::new(0xff, 0xff, 0xff),
-            group: Colour::new(0x71, 0x75, 0x7c),
+            lane: Color::new(0xf4, 0xf5, 0xf7),
+            page: Color::new(0xff, 0xff, 0xff),
+            group: Color::new(0x71, 0x75, 0x7c),
             rule_width: 700,
             rule_dash: 3000,
             loops: LoopStyle::Square,
@@ -134,9 +134,9 @@ impl Default for Theme {
                 (
                     "error".into(),
                     Ink {
-                        stroke: Colour::new(0xb8, 0x2e, 0x24),
-                        fill: Colour::new(0xfb, 0xf1, 0xf0),
-                        text: Colour::new(0xb8, 0x2e, 0x24),
+                        stroke: Color::new(0xb8, 0x2e, 0x24),
+                        fill: Color::new(0xfb, 0xf1, 0xf0),
+                        text: Color::new(0xb8, 0x2e, 0x24),
                         stroke_width: 1400,
                         dash: 4000,
                         head_length: 6000,
@@ -146,9 +146,9 @@ impl Default for Theme {
                 (
                     "external".into(),
                     Ink {
-                        stroke: Colour::new(0x4a, 0x55, 0x68),
-                        fill: Colour::new(0xf7, 0xf8, 0xfa),
-                        text: Colour::new(0x4a, 0x55, 0x68),
+                        stroke: Color::new(0x4a, 0x55, 0x68),
+                        fill: Color::new(0xf7, 0xf8, 0xfa),
+                        text: Color::new(0x4a, 0x55, 0x68),
                         stroke_width: 1000,
                         dash: 4000,
                         head_length: 6000,
@@ -158,9 +158,9 @@ impl Default for Theme {
                 (
                     "muted".into(),
                     Ink {
-                        stroke: Colour::new(0x9a, 0xa0, 0xa8),
-                        fill: Colour::new(0xff, 0xff, 0xff),
-                        text: Colour::new(0x9a, 0xa0, 0xa8),
+                        stroke: Color::new(0x9a, 0xa0, 0xa8),
+                        fill: Color::new(0xff, 0xff, 0xff),
+                        text: Color::new(0x9a, 0xa0, 0xa8),
                         stroke_width: 1000,
                         dash: 4000,
                         head_length: 6000,

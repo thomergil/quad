@@ -1,5 +1,5 @@
 # title: A theme can change shapes too
-# note: Not only colour: this theme draws a loop as a circle rather than as three corners.
+# note: Not only color: this theme draws a loop as a circle rather than as three corners.
 # theme: round.toml
 
 box wait "Wait"

@@ -42,16 +42,16 @@ impl Outline {
                 ])
             }
             Shape::Mark => Outline::Polygon(vec![
-                point(rect.centre_x(), rect.y),
+                point(rect.center_x(), rect.y),
                 point(rect.right(), rect.bottom()),
                 point(rect.x, rect.bottom()),
             ]),
             Shape::End => Outline::Stadium { rect, radius: Units(rect.height.get() / 2) },
             Shape::Choice => Outline::Polygon(vec![
-                point(rect.centre_x(), rect.y),
-                point(rect.right(), rect.centre_y()),
-                point(rect.centre_x(), rect.bottom()),
-                point(rect.x, rect.centre_y()),
+                point(rect.center_x(), rect.y),
+                point(rect.right(), rect.center_y()),
+                point(rect.center_x(), rect.bottom()),
+                point(rect.x, rect.center_y()),
             ]),
             Shape::Io => {
                 let skew = Units(rect.height.get() / 3);
@@ -81,10 +81,10 @@ impl Outline {
     pub fn port(&self, normal: (i32, i32), offset: Units) -> PagePoint {
         let rect = self.rect();
         let (along, inward) = match normal {
-            (0, 1) => (rect.centre_x() + offset, Inward::Up),
-            (0, -1) => (rect.centre_x() + offset, Inward::Down),
-            (1, 0) => (rect.centre_y() + offset, Inward::Left),
-            _ => (rect.centre_y() + offset, Inward::Right),
+            (0, 1) => (rect.center_x() + offset, Inward::Up),
+            (0, -1) => (rect.center_x() + offset, Inward::Down),
+            (1, 0) => (rect.center_y() + offset, Inward::Left),
+            _ => (rect.center_y() + offset, Inward::Right),
         };
         let across = self.crossing(along, inward);
         match inward {
@@ -104,19 +104,19 @@ impl Outline {
             Outline::Rect(_) => rect_edge(rect, inward),
             Outline::Stadium { rect, radius } => {
                 let flat = (rect.width.get() / 2 - radius.get()).max(0);
-                let from_centre = match inward {
-                    Inward::Up | Inward::Down => (along - rect.centre_x()).get().abs(),
-                    Inward::Left | Inward::Right => (along - rect.centre_y()).get().abs(),
+                let from_center = match inward {
+                    Inward::Up | Inward::Down => (along - rect.center_x()).get().abs(),
+                    Inward::Left | Inward::Right => (along - rect.center_y()).get().abs(),
                 };
                 let inset = match inward {
                     // The caps sit at the two ends of the page's x axis, so a port on the top or
                     // the bottom follows the curve and one on an end sits on the cap's apex.
                     Inward::Up | Inward::Down => {
-                        let into_cap = (from_centre - flat).clamp(0, radius.get());
+                        let into_cap = (from_center - flat).clamp(0, radius.get());
                         radius.get() - isqrt(radius.get() * radius.get() - into_cap * into_cap)
                     }
                     Inward::Left | Inward::Right => {
-                        radius.get() - isqrt((radius.get() * radius.get() - from_centre * from_centre).max(0))
+                        radius.get() - isqrt((radius.get() * radius.get() - from_center * from_center).max(0))
                     }
                 };
                 match inward {
@@ -175,7 +175,7 @@ pub fn creases(shape: Shape, rect: PageRect) -> Vec<Vec<PagePoint>> {
     ]]
 }
 
-/// The way a reader of the outline is travelling, coming in from outside the shape.
+/// The way a reader of the outline is traveling, coming in from outside the shape.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Inward {
     /// From below the shape, so the answer is the largest coordinate on the outline.
@@ -318,13 +318,13 @@ mod tests {
                 if flat {
                     return point.x >= rect.x && point.x <= rect.right();
                 }
-                let centre_x = if point.x < rect.centre_x() {
+                let center_x = if point.x < rect.center_x() {
                     rect.x + *radius
                 } else {
                     rect.right() - *radius
                 };
-                let dx = (point.x - centre_x).get();
-                let dy = (point.y - rect.centre_y()).get();
+                let dx = (point.x - center_x).get();
+                let dy = (point.y - rect.center_y()).get();
                 let distance = isqrt(dx * dx + dy * dy);
                 (distance - radius.get()).abs() <= 1
             }
@@ -370,7 +370,7 @@ mod tests {
     }
 
     #[test]
-    fn a_diamond_touches_its_cell_at_the_four_side_centres() {
+    fn a_diamond_touches_its_cell_at_the_four_side_centers() {
         let outline = Outline::of(Shape::Choice, cell());
         assert_eq!(outline.port((0, 1), Units::ZERO).y, cell().bottom());
         assert_eq!(outline.port((1, 0), Units::ZERO).x, cell().right());
@@ -379,9 +379,9 @@ mod tests {
     #[test]
     fn a_diamond_falls_away_from_the_corners() {
         let outline = Outline::of(Shape::Choice, cell());
-        let centre = outline.port((0, 1), Units::ZERO).y;
+        let center = outline.port((0, 1), Units::ZERO).y;
         let out = outline.port((0, 1), Units(6)).y;
-        assert!(out < centre, "the lower edge rises toward the corner");
+        assert!(out < center, "the lower edge rises toward the corner");
     }
 
     #[test]
@@ -432,7 +432,7 @@ mod tests {
             panic!("a mark is a polygon")
         };
         assert_eq!(points.len(), 3);
-        assert_eq!(points[0], PagePoint { x: rect.centre_x(), y: rect.y }, "apex over the middle");
+        assert_eq!(points[0], PagePoint { x: rect.center_x(), y: rect.y }, "apex over the middle");
         assert_eq!(points[1].y, rect.bottom(), "on a base along the whole cell");
         assert_eq!(points[2].y, rect.bottom());
     }

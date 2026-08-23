@@ -52,11 +52,11 @@ impl PageRect {
         self.y + self.height
     }
 
-    pub fn centre_x(&self) -> Units {
+    pub fn center_x(&self) -> Units {
         self.x + Units(self.width.get() / 2)
     }
 
-    pub fn centre_y(&self) -> Units {
+    pub fn center_y(&self) -> Units {
         self.y + Units(self.height.get() / 2)
     }
 
@@ -183,12 +183,12 @@ impl Flow {
         }
     }
 
-    /// The centre of a side, on the axis its slots are spread along.
-    pub fn side_centre(self, page: PageRect, side: Side) -> Units {
+    /// The center of a side, on the axis its slots are spread along.
+    pub fn side_center(self, page: PageRect, side: Side) -> Units {
         if self.slots_run_along_x(side) {
-            page.centre_x()
+            page.center_x()
         } else {
-            page.centre_y()
+            page.center_y()
         }
     }
 

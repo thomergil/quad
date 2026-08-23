@@ -78,7 +78,7 @@ impl Port {
 impl PlacedNode {
     /// The baseline each line of the label sits on, in page points.
     ///
-    /// The block of lines is centred on the cell, at the leading the theme sets, and then dropped
+    /// The block of lines is centered on the cell, at the leading the theme sets, and then dropped
     /// by whatever its shape asks for. This is the rule for every backend: two of them working it
     /// out separately is how a label came to sit a fraction lower in one drawing than in another.
     pub fn baselines(&self, grid: &Grid, size: Points, leading: Points) -> Vec<Points> {
@@ -86,7 +86,7 @@ impl PlacedNode {
         let height = grid.to_points(self.page.height).get();
         let drop = height * self.shape.label_drop_percent() / 100;
         let first = Points(
-            grid.to_points(self.page.centre_y()).get() + drop - leading.get() * (count - 1) / 2
+            grid.to_points(self.page.center_y()).get() + drop - leading.get() * (count - 1) / 2
                 + size.get() / 3,
         );
         (0..count).map(|index| Points(first.get() + leading.get() * index)).collect()
@@ -277,7 +277,7 @@ mod tests {
     }
 
     /// The width a label was fitted to is the width of the rectangle its shape leaves, and in a
-    /// triangle that rectangle is in the lower half. A block centred on the cell would put the
+    /// triangle that rectangle is in the lower half. A block centered on the cell would put the
     /// topmost glyphs where the triangle is narrower than the fit assumed, which is how a mark's
     /// label came to be drawn outside its own outline.
     #[test]
@@ -301,15 +301,15 @@ mod tests {
         );
     }
 
-    /// Every other shape holds its widest rectangle about the centre, so its block stays there.
+    /// Every other shape holds its widest rectangle about the center, so its block stays there.
     #[test]
-    fn every_other_shape_centres_its_label_on_the_cell() {
+    fn every_other_shape_centers_its_label_on_the_cell() {
         let grid = Grid::default();
         for shape in [Shape::Box, Shape::Note, Shape::End, Shape::Choice, Shape::Io] {
             let node = cell(shape);
             let baseline = node.baselines(&grid, Points(9_000), Points(11_250))[0];
-            let centre = grid.to_points(node.page.centre_y()).get();
-            assert_eq!(baseline.get() - centre, 9_000 / 3, "{shape:?}");
+            let center = grid.to_points(node.page.center_y()).get();
+            assert_eq!(baseline.get() - center, 9_000 / 3, "{shape:?}");
         }
     }
 }

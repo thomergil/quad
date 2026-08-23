@@ -158,7 +158,7 @@ mod tests {
     }
 
     #[test]
-    fn a_span_leaves_exactly_one_gutter_between_neighbours() {
+    fn a_span_leaves_exactly_one_gutter_between_neighbors() {
         let g = Grid::default();
         let f = Flow(Direction::Down);
         // Two single-track footprints one pitch apart leave exactly `g` between them (I3).

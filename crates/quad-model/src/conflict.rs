@@ -37,7 +37,7 @@ pub enum ConflictKind {
     CoversNamesItsSubject { subject: String },
     LabelTooLongForKind { kind: String, node: String },
     CoveredNodesNotReachable { subject: String },
-    BetweenCentreFallsInAGutter { subject: String },
+    BetweenCenterFallsInAGutter { subject: String },
     SameStepCannotAllHold { node: String },
     ApartCannotHold { first: String, second: String, tracks: i32 },
     SelfLoopNeedsTwoSides { node: String },
@@ -120,9 +120,9 @@ impl fmt::Display for ConflictKind {
                 f,
                 "`{subject}` cannot cover nodes that sit outside the block it would span"
             ),
-            ConflictKind::BetweenCentreFallsInAGutter { subject } => write!(
+            ConflictKind::BetweenCenterFallsInAGutter { subject } => write!(
                 f,
-                "the centre of the nodes `{subject}` sits between falls in a gutter, where there \
+                "the center of the nodes `{subject}` sits between falls in a gutter, where there \
                  is no track to put it on"
             ),
             ConflictKind::SameStepCannotAllHold { node } => write!(

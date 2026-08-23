@@ -11,15 +11,15 @@
 use crate::backend::Target;
 use quad_geom::{Grid, PagePoint, PageRect, Points};
 use quad_model::{creases, EdgeId, Layout, NodeId, Outline, RoutedEdge, Turn};
-use quad_theme::{Colour, Ink, ShapedRun, Theme};
+use quad_theme::{Color, Ink, ShapedRun, Theme};
 
 /// The marks a diagram is made of.
 pub trait Painter {
-    /// The band behind one lane, in the colour the theme gives it.
-    fn panel(&mut self, rect: PageRect, fill: Colour);
+    /// The band behind one lane, in the color the theme gives it.
+    fn panel(&mut self, rect: PageRect, fill: Color);
 
-    /// The rule round one group: its colour, how wide it is drawn and how long each dash.
-    fn region(&mut self, rect: PageRect, ink: Colour, width: Points, dash: Points);
+    /// The rule round one group: its color, how wide it is drawn and how long each dash.
+    fn region(&mut self, rect: PageRect, ink: Color, width: Points, dash: Points);
 
     /// A node's drawn edge.
     fn shape(&mut self, outline: &Outline, ink: &Ink);
@@ -45,7 +45,7 @@ pub trait Painter {
 
     /// Text set on a panel of `behind`, so the line or rule under it does not read through. An
     /// edge's label and a group's are both drawn this way.
-    fn text_on_panel(&mut self, line: &Painted<'_>, ink: &Ink, behind: Colour);
+    fn text_on_panel(&mut self, line: &Painted<'_>, ink: &Ink, behind: Color);
 }
 
 /// A run of text, and where it goes.
@@ -82,7 +82,7 @@ pub fn walk(target: &Target<'_>, painter: &mut impl Painter) {
     let theme = target.theme;
 
     // Bands alternate between the shade the theme names and the page itself.
-    let annotation = |ink: Colour| Ink { text: ink, ..theme.default_ink.clone() };
+    let annotation = |ink: Color| Ink { text: ink, ..theme.default_ink.clone() };
 
     for (index, lane) in layout.lanes.iter().enumerate() {
         let fill = if index % 2 == 0 { theme.chrome.lane } else { theme.chrome.page };
@@ -108,7 +108,7 @@ pub fn walk(target: &Target<'_>, painter: &mut impl Painter) {
     }
 
     // The diagram's own name, at the head of everything it names. Drawn after the bands,
-    // because a band is a panel of colour and would cover it.
+    // because a band is a panel of color and would cover it.
     if let (Some(run), Some(at)) = (layout.title.as_ref(), layout.title_at) {
         painter.text(
             &Painted {
@@ -155,7 +155,7 @@ pub fn walk(target: &Target<'_>, painter: &mut impl Painter) {
             painter.route(&crease, &ink, false);
         }
 
-        let centre = layout.grid.to_points(node.page.centre_x());
+        let center = layout.grid.to_points(node.page.center_x());
         for (line, baseline) in node
             .lines
             .iter()
@@ -164,7 +164,7 @@ pub fn walk(target: &Target<'_>, painter: &mut impl Painter) {
             painter.text(
                 &Painted {
                     run: &line.run,
-                    left: Points(centre.get() - line.run.width.get() / 2),
+                    left: Points(center.get() - line.run.width.get() / 2),
                     baseline,
                     size: theme.face_size,
                 },
@@ -229,7 +229,7 @@ pub fn arrow_heads(
 
 /// A caption, and where it goes.
 ///
-/// `centred` places the run about the point rather than starting from it, which is what a lane's
+/// `centered` places the run about the point rather than starting from it, which is what a lane's
 /// title wants and a group's label does not: one names the band it sits over, the other sits at
 /// the corner of the rule it belongs to.
 pub fn caption<'a>(
@@ -237,16 +237,16 @@ pub fn caption<'a>(
     theme: &Theme,
     run: Option<&'a ShapedRun>,
     at: Option<PagePoint>,
-    centred: bool,
+    centered: bool,
 ) -> Option<Painted<'a>> {
     let (run, at) = (run?, at?);
     let size = theme.label_size;
     let x = layout.grid.to_points(at.x);
-    let left = if centred { Points(x.get() - run.width.get() / 2) } else { x };
+    let left = if centered { Points(x.get() - run.width.get() / 2) } else { x };
     // A title sits on the grid line it names; a label sits on the rule it belongs to, so it is
     // dropped by the same fraction of its size an edge label is.
     let baseline = layout.grid.to_points(at.y);
-    let baseline = if centred { baseline } else { Points(baseline.get() + size.get() * 7 / 20) };
+    let baseline = if centered { baseline } else { Points(baseline.get() + size.get() * 7 / 20) };
     Some(Painted { run, left, baseline, size })
 }
 

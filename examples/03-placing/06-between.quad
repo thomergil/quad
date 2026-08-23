@@ -1,6 +1,6 @@
 # title: between
 # note: `between` puts a box exactly in the middle of the boxes it names.
-# about: A box is centred over the ones under it already. Write `between` when the centring has to be exact: if the middle falls in the gap between two lines, quad stops and tells you rather than picking a side.
+# about: A box is centered over the ones under it already. Write `between` when the centering has to be exact: if the middle falls in the gap between two lines, quad stops and tells you rather than picking a side.
 
 box ingest "Ingest"
 box near "Near"
