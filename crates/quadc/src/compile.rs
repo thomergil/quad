@@ -8,7 +8,7 @@ use quad_model::{Conflict, Violation};
 use quad_syntax::{Span, SyntaxError};
 use quad_theme::{FixedMetrics, Metrics, Theme};
 
-/// Why a source did not compile.
+/// The reason a source did not compile.
 ///
 /// The three cases are kept apart because they mean different things to the person reading them:
 /// a syntax error and a conflict are the source's, and a violation is this compiler's.
@@ -23,7 +23,7 @@ pub enum Error {
 }
 
 impl Error {
-    /// Where in the source to point, for a message a person reads.
+    /// The place in the source to point, for a message a person reads.
     pub fn spans(&self) -> Vec<Span> {
         match self {
             Error::Syntax(e) => vec![e.span],

@@ -1,4 +1,4 @@
-//! How one axis-parallel segment meets another, and a footprint.
+//! The way one axis-parallel segment meets another, and a footprint.
 //!
 //! Every route is a run of these, so the questions the router asks about a candidate — does it
 //! cut through a node, does it cross something already routed, does it share a channel — are all
@@ -59,7 +59,7 @@ impl Segment {
         strictly_between(upright.from.0, x0, x1) && strictly_between(flat.from.1, y0, y1)
     }
 
-    /// How far the two segments run along one another on the same line.
+    /// The distance the two segments run along one another on the same line.
     ///
     /// Two edges in one channel draw over each other, so the router counts this and prefers a
     /// candidate that takes the next channel along.

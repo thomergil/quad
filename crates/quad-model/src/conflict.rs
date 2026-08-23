@@ -11,9 +11,9 @@ use std::fmt;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Conflict {
     pub kind: ConflictKind,
-    /// Where the first of the two statements is written.
+    /// The place the first of the two statements is written.
     pub first: Span,
-    /// Where the second is written. Equal to `first` only for a statement in conflict with
+    /// The place the second is written. Equal to `first` only for a statement in conflict with
     /// itself, such as a `between` naming its own subject.
     pub second: Span,
 }

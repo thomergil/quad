@@ -27,7 +27,7 @@ impl AxisRect {
     }
 }
 
-/// How many ranks and tracks the whole diagram occupies.
+/// The number of ranks and tracks the whole diagram occupies.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct AxisExtent {
     pub ranks: Ranks,
@@ -192,7 +192,7 @@ impl Flow {
         }
     }
 
-    /// Which way a side faces on the page: `(dx, dy)`, one of the four unit directions.
+    /// The way a side faces on the page: `(dx, dy)`, one of the four unit directions.
     pub fn side_normal(self, side: Side) -> (i32, i32) {
         let toward_high_rank = match self.0 {
             Direction::Down => (0, 1),

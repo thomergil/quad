@@ -1,6 +1,6 @@
 //! Choosing a route for every edge.
 //!
-//! Which side an edge leaves by, which side it arrives at, where it turns and what shape it
+//! The sides an edge leaves by and arrives at, where it turns and what shape it
 //! takes are one decision, not four. Splitting them is what makes each rule contradict the
 //! others: a rule that picks a side cannot know whether the route it implies runs through a
 //! node, and a rule that picks a shape cannot go back and choose a different side.
@@ -81,7 +81,7 @@ impl Plan {
     }
 }
 
-/// How far a route travels along a side, and away from it, before it turns.
+/// The distance a route travels along a side, and away from it, before it turns.
 ///
 /// Both are read walking outward from that end, so the far end of an edge is read backwards: the
 /// question either way is what the route does once it is clear of the node. The two answers are
@@ -118,7 +118,7 @@ pub fn outward_from(
 pub struct Box2 {
     pub page: PageRect,
     pub shape: Shape,
-    /// Which rank it sits on, which is how the router tells an edge that advances the flow from
+    /// The rank it sits on, which is how the router tells an edge that advances the flow from
     /// one that runs back against it. The two are read in opposite shapes.
     pub rank: i32,
 }
@@ -138,10 +138,10 @@ struct Cost {
     against: i32,
     /// Edges already routed that this one crosses.
     crossings: i32,
-    /// How far it runs along a channel another edge is already using.
+    /// The distance it runs along a channel another edge is already using.
     shared: i32,
     bends: i32,
-    /// How far the route departs from the shape its direction is read in. An edge that advances
+    /// The distance the route departs from the shape its direction is read in. An edge that advances
     /// the flow is read down out of one rank and into the top of the next, so arriving anywhere
     /// but the leading side costs more than leaving by a cross side: "into the top" is what tells
     /// a reader the rank advanced. An edge that runs back against the flow is read the opposite
@@ -149,7 +149,7 @@ struct Cost {
     /// same gutter as the path forward and is mistaken for it (section 8.1 step 3).
     unconventional: i32,
     length: i32,
-    /// Which of the two cross sides a route that could take either one takes. Ties go to the
+    /// The cross side a route that could take either one takes. Ties go to the
     /// outward side — east under `flow down` — which is the side section 4.3 sends a self-loop
     /// out of, so a loop and a back edge on one node read as one gesture.
     inward: i32,
@@ -160,7 +160,7 @@ struct Cost {
 /// Source order decides who chooses first, which is the tie-break section 6.3 makes binding, so
 /// the same diagram always routes the same way.
 pub struct Router<'a> {
-    /// How many of `boxes` are shapes rather than regions.
+    /// The count of `boxes` that are shapes rather than regions.
     solid: usize,
     flow: Flow,
     grid_gutter: Units,
@@ -289,7 +289,7 @@ impl<'a> Router<'a> {
         self.channels(leaving, span, out_horizontal).into_iter().map(Some).collect()
     }
 
-    /// Where a footprint's own cell ends on the side it is leaving or arriving by.
+    /// The place a footprint's own cell ends on the side it is leaving or arriving by.
     fn cell_edge(&self, node: usize, side: Side, horizontal: bool) -> Units {
         let page = self.boxes[node].page;
         let normal = self.flow.side_normal(side);
@@ -448,7 +448,7 @@ fn laid(runs: Vec<Segment>, ends: (usize, usize)) -> Vec<Laid> {
         .collect()
 }
 
-/// Where a port sits on a footprint: on the drawn outline, offset along the side by `offset`.
+/// The place a port sits on a footprint: on the drawn outline, offset along the side by `offset`.
 ///
 /// Section 4.3 puts a port on the outline rather than on the cell, and [`Outline`] is the one
 /// description of that outline there is, so the port a route ends at and the line a backend draws

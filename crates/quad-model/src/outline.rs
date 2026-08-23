@@ -10,7 +10,7 @@ use quad_geom::{PagePoint, PageRect, Units};
 
 /// A shape's drawn edge, in whole grid units.
 ///
-/// The three cases are the three things a backend can draw. Which one a shape takes is fixed by
+/// The three cases are the three things a backend can draw. The case a shape takes is fixed by
 /// [`Outline::of`], and the numbers inside it are the only description of that shape there is.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Outline {
@@ -73,7 +73,7 @@ impl Outline {
         }
     }
 
-    /// Where the outline crosses the side facing `normal`, `offset` along that side.
+    /// The place the outline crosses the side facing `normal`, `offset` along that side.
     ///
     /// This is where a port goes. A box meets its cell everywhere so the answer is the cell's own
     /// edge; every other shape falls away from the cell as the port moves off the middle of a
@@ -150,7 +150,7 @@ impl Outline {
     }
 }
 
-/// How far a `note`'s corner is turned back.
+/// The distance a `note`'s corner is turned back.
 ///
 /// One number, read by the outline that cuts the corner and by the crease drawn inside it, so the
 /// fold cannot land anywhere but on the corner it belongs to.
@@ -175,7 +175,7 @@ pub fn creases(shape: Shape, rect: PageRect) -> Vec<Vec<PagePoint>> {
     ]]
 }
 
-/// Which way a reader of the outline is travelling, coming in from outside the shape.
+/// The way a reader of the outline is travelling, coming in from outside the shape.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Inward {
     /// From below the shape, so the answer is the largest coordinate on the outline.
@@ -207,7 +207,7 @@ fn rect_edge(rect: PageRect, inward: Inward) -> Units {
     }
 }
 
-/// Where the polygon's boundary sits, reading inward at `along`.
+/// The place the polygon's boundary sits, reading inward at `along`.
 ///
 /// Returns `None` where no edge spans `along`, which happens only for a port past the end of the
 /// shape; the caller falls back to the cell.

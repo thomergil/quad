@@ -31,7 +31,7 @@ pub struct Sized {
     /// The diagram's own title, measured at the size a box's words are set in. A diagram that
     /// names itself has that name drawn at its head; one that does not has nothing there.
     pub title: Option<quad_theme::ShapedRun>,
-    /// How the face identified itself, carried so I7 can attribute a byte difference.
+    /// The way the face identified itself, carried so I7 can attribute a byte difference.
     pub face_identity: String,
 }
 

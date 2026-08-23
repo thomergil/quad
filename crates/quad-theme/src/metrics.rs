@@ -35,7 +35,7 @@ pub struct Embeddable<'a> {
 /// Behind a trait so layout is testable without a font file, and so the production face can be
 /// replaced without any stage above noticing.
 pub trait Metrics {
-    /// How the face identifies itself, written into the output so I7 can attribute a byte
+    /// The way the face identifies itself, written into the output so I7 can attribute a byte
     /// difference to the source or to the font.
     fn identity(&self) -> String;
 

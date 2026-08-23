@@ -144,7 +144,7 @@ PAGE = [
             "to right",
     ),
 
-    Heading("How it works"),
+    Heading("On a grid"),
     Sub(
         "One box size",
         "quad measures every label with the real font and gives every box of a kind the same "

@@ -66,7 +66,7 @@ are tidy.
 **Every system that reliably produces even spacing does it by discretizing the output space, and
 every system that fails at it uses continuous coordinates.**
 
-## 03 Where the mainstream tools go wrong
+## 03 The fault in the mainstream tools
 
 Three causes, all in the output model rather than the algorithm.
 
@@ -539,7 +539,7 @@ layering plus a two-pass track assignment. libavoid is out for the same reason: 
 continuous and object-avoiding, where this needs a channel router over a fixed lane graph, which is
 both simpler and exact.
 
-### How it gets tested
+### The test suite
 
 The invariants are the test suite. Property tests over generated graphs assert I1–I6 on every
 emitted diagram: all coordinates divisible by `u`, one footprint per kind, the multiset of

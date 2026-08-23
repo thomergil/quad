@@ -55,7 +55,7 @@ impl Shape {
         }
     }
 
-    /// How far below the cell's centre this shape's label block sits, in hundredths of the cell
+    /// The distance below the cell's centre this shape's label block sits, in hundredths of the cell
     /// height.
     ///
     /// A shape holds its widest rectangle about the centre and wants nothing here. A triangle
@@ -132,7 +132,7 @@ impl SideWord {
     }
 }
 
-/// Which side of the aligned path a subtree falls on.
+/// The side of the aligned path a subtree falls on.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum SideChoice {
     Left,

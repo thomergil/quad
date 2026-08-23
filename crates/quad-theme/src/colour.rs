@@ -15,7 +15,7 @@ pub struct Colour {
     pub blue: u8,
 }
 
-/// Why a written colour could not be read.
+/// The reason a written colour could not be read.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct NotAColour {
     pub written: String,

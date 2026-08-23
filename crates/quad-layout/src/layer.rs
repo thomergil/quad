@@ -10,11 +10,11 @@ pub struct Ranked {
     pub sized: Sized,
     /// The rank of each node, indexed by `NodeId`.
     pub rank: Vec<Ranks>,
-    /// How many ranks the diagram occupies.
+    /// The number of ranks the diagram occupies.
     pub ranks: Ranks,
     /// The statement that fixed a node's rank, where one did.
     pub why: Vec<Option<Reason>>,
-    /// Where a node sits along the flow of the group that turned it, for the groups whose own
+    /// The place a node sits along the flow of the group that turned it, for the groups whose own
     /// flow runs across the diagram's. Those members share one rank, so the order they read in
     /// is a track order, and this is it. Zero for every other node.
     pub across_in_group: Vec<i32>,
@@ -124,7 +124,7 @@ struct Turned {
 
 struct TurnedGroup {
     members: Vec<NodeId>,
-    /// How far along the group's own flow each member sits, in the same order as `members`.
+    /// The distance along the group's own flow each member sits, in the same order as `members`.
     along: Vec<i32>,
     /// True where the group's flow runs across the diagram's, so its members share one rank and
     /// read across the tracks instead.
@@ -196,7 +196,7 @@ impl Turned {
         moved
     }
 
-    /// Where each node reads across the tracks, for the groups that turned across the diagram.
+    /// The place each node reads across the tracks, for the groups that turned across the diagram.
     fn across(&self, count: usize) -> Vec<i32> {
         let mut out = vec![0; count];
         for group in &self.groups {
@@ -211,7 +211,7 @@ impl Turned {
     }
 }
 
-/// How far along a group's own flow each of its members sits.
+/// The distance along a group's own flow each of its members sits.
 ///
 /// The group's members are layered among themselves by the same longest-path rule the diagram
 /// uses, and the result is then read in the direction the group declared: a group flowing the

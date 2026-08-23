@@ -143,7 +143,7 @@ lane bank     "Bank"     { authorize }
 role error { recovery, authorize -> recovery }
 ```
 
-## How it works
+## On a grid
 
 ### One box size
 

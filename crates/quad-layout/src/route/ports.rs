@@ -8,7 +8,7 @@ use crate::route::plan::{port_on_outline, Box2};
 use indexmap::IndexMap;
 use quad_geom::{slot_offsets, Flow, PageRect, Side, Units};
 
-/// Which end of an edge an endpoint is. The two are ordered differently on a side, because an
+/// The end of an edge an endpoint stands for. The two are ordered differently on a side, because an
 /// edge leaving runs *after* its port and an edge arriving runs *before* it.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum WhichEnd {
@@ -21,7 +21,7 @@ pub enum WhichEnd {
 pub struct Slot {
     pub side: Side,
     pub index: usize,
-    /// How many share the side, the `n` of section 4.3's spacing.
+    /// The number sharing the side, the `n` of section 4.3's spacing.
     pub of: usize,
     pub at: (Units, Units),
 }
@@ -50,11 +50,11 @@ pub struct Endpoint {
     pub end: WhichEnd,
     pub node: usize,
     pub side: Side,
-    /// How far along the side the route has moved by the time it is clear of the node. This
+    /// The distance along the side the route has moved by the time it is clear of the node. This
     /// orders a fan on a side that runs across the flow, where the slots and the routes spread
     /// on the same axis.
     pub along: Units,
-    /// How far from the side the route runs before it turns. This orders the endpoints on a
+    /// The distance from the side the route runs before it turns. This orders the endpoints on a
     /// cross side, where the slots spread on one axis and the routes on the other, so position
     /// says nothing and only reach keeps them from crossing.
     pub reach: Units,
@@ -113,7 +113,7 @@ pub fn assign(
 
 /// Puts the endpoints on one side in the order their routes run.
 ///
-/// Which order that is depends on the side. A side running across the flow spreads its slots on
+/// That order depends on the side. A side running across the flow spreads its slots on
 /// the same axis the routes fan out along, so the fan reads in the order its far ends sit. A
 /// cross side spreads its slots on one axis while its routes run on the other, so position says
 /// nothing: what keeps two of them from crossing is reach, and the one running furthest before
@@ -137,7 +137,7 @@ fn order(here: &mut [Endpoint], flow: Flow, side: Side, page: PageRect) {
     });
 }
 
-/// How many slots the side is laid out for, and which one the first endpoint takes.
+/// The number of slots the side is laid out for, and which one the first endpoint takes.
 ///
 /// One straight edge on a side has to sit on the centre slot, and the rest have to stay in the
 /// order above. Both hold at once by laying the side out as though it reached as far the other

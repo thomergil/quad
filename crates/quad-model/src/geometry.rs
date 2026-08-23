@@ -37,7 +37,7 @@ pub enum Attached {
     Group(GroupId),
 }
 
-/// Where an edge meets what it names.
+/// The place an edge meets what it names.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Port {
     pub on: Attached,
@@ -46,7 +46,7 @@ pub struct Port {
     pub at: PagePoint,
 }
 
-/// How a port's position along its side was decided.
+/// The way a port's position along its side was decided.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Placement {
     /// Slot `at` of `of` on the side's lattice, counting from the low end (section 4.3).
@@ -58,7 +58,7 @@ pub enum Placement {
 }
 
 impl Port {
-    /// Which slot of the side's lattice this port took, and how many share it. A port the curve
+    /// The slot of the side's lattice this port took, and how many share it. A port the curve
     /// placed is on no lattice, so it counts as the only one of one.
     pub fn index(&self) -> usize {
         match self.placed {
@@ -161,7 +161,7 @@ pub struct PlacedGroup {
     pub page: PageRect,
 }
 
-/// Why each node landed where it did, which is what `quadc why` prints.
+/// The reason each node landed where it did, which is what `quadc why` prints.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct Provenance {
     /// One entry per node: the statement that fixed its rank, where a statement did.
@@ -200,7 +200,7 @@ pub struct Layout {
     pub grid: Grid,
     pub flow: Flow,
     pub extent: AxisExtent,
-    /// Where the track grid sits on the page.
+    /// The place the track grid sits on the page.
     ///
     /// A channel outside the last track is as much part of the drawing as a box, so the page is
     /// the grid with room around it for the ones the routes used. The margin is one number for
@@ -248,7 +248,7 @@ impl Layout {
         (width + self.origin.x * 2, height + self.origin.y * 2)
     }
 
-    /// Where a footprint sits on the page, margin included.
+    /// The place a footprint sits on the page, margin included.
     ///
     /// Every stage that needs a page rectangle goes through here, so the margin is applied in one
     /// place and the checker of I3 reads the same rule the router laid the diagram out by.

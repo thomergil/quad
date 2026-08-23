@@ -15,7 +15,7 @@ pub struct TrueTypeFace {
     line_gap: i16,
 }
 
-/// Why a face could not be loaded.
+/// The reason a face could not be loaded.
 #[derive(Debug)]
 pub enum FaceError {
     Unreadable { path: String, cause: String },

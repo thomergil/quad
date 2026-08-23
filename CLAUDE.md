@@ -134,6 +134,14 @@ states disagrees with the code the moment either changes.
 Test every sentence with one question: what can a reader do differently for having read it? A
 sentence that fails it is cut, not softened.
 
+**A question word opens a question or a clause, never a name.** *How it works*, *Why a face could
+not be loaded*, *What a name refers to*, *Where each invariant lives*: each is a headless clause
+standing where a noun belongs, and each sits one word away from the thing it names — the
+mechanism, the reason, the referent, the home. Name it. The same word opening a subordinate
+clause is doing another job and stays: *When a lane holds a group, the band is as wide as the
+group needs*. The test is the sentence or heading itself — if it is not a question, it does not
+start with what, how, why, where, when, which or who.
+
 ## The book
 
 `docs/quad-book.pdf` is a manual. Someone who has never seen quad reads it front to back and can

@@ -98,7 +98,7 @@ The consequence for this design: do not try to optimize your way to a tidy pictu
 an output space in which untidy pictures cannot be expressed, and the compiler never has to
 solve the problems above.
 
-## 3. Where the mainstream tools go wrong
+## 3. The fault in the mainstream tools
 
 Three causes, all in the output model rather than the algorithm.
 
@@ -971,7 +971,7 @@ Rejected: **Python**, whose `fontTools` is the best font library in any language
 give a single binary and would make I7's golden-file test a promise about an interpreter as well;
 and **TypeScript**, which wins the playground and loses the pipeline.
 
-### 8.4 How it gets tested
+### 8.4 The test suite
 
 The invariants are the test suite. Property tests over generated graphs assert I1 to I6 and I9
 on every emitted diagram: all coordinates divisible by `u`, one footprint per kind but for

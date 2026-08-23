@@ -176,12 +176,12 @@ fn drawn_points(layout: &Layout) -> impl Iterator<Item = PagePoint> + '_ {
 /// Everything one self-loop is drawn from.
 struct SelfLoop<'a> {
     sides: (Side, Side),
-    /// Where its two ports sit: the side centres while the room it takes is being reserved, and
+    /// The place its two ports sit: the side centres while the room it takes is being reserved, and
     /// the slots the lattice gave it afterwards. A round loop names its own and ignores these.
     at: (PagePoint, PagePoint),
     page: PageRect,
     round: bool,
-    /// How many gutters out this loop is drawn, so a node's fifth loop clears its first.
+    /// The ring this loop is drawn on, counted in gutters, so a node's fifth loop clears its first.
     ring: usize,
     /// Every other node's footprint, which a round loop sizes itself to stand clear of.
     beside: &'a [PageRect],
@@ -197,7 +197,7 @@ struct Routed<'a> {
     /// The thing each router index stands for: the nodes first, then one entry per group whose
     /// region an edge names, so a group's rule is a footprint the router can end on.
     attached: &'a [Attached],
-    /// Which self-loops the theme's round style applies to, indexed by edge.
+    /// The self-loops the theme's round style applies to, indexed by edge.
     round: &'a [bool],
 }
 
@@ -300,7 +300,7 @@ impl<'a> Assembly<'a> {
             .collect()
     }
 
-    /// How much room the lane titles need at the head of the diagram, in whole units.
+    /// The room the lane titles need at the head of the diagram, in whole units.
     ///
     /// Section 4.4 reserves a band there for them. Along a vertical flow that is a line of type;
     /// along a horizontal one the titles read across the head, so it is the widest of them.
@@ -336,10 +336,10 @@ impl<'a> Assembly<'a> {
         whole(Points(widest)) + pad.x + Units(2)
     }
 
-    /// Where a lane's title sits in the band reserved at the head of the diagram: over the middle
+    /// The place a lane's title sits in the band reserved at the head of the diagram: over the middle
     /// of its own band, against the last grid line before the first rank.
     ///
-    /// Which page axis carries which half of that depends on the flow, so it is written as a
+    /// The flow decides which page axis carries which half of that, so it is written as a
     /// choice between the two rather than in x and y. Under `flow right` the bands are rows, and
     /// a title placed by its band's horizontal middle would land on the same point for every one
     /// of them.
@@ -416,7 +416,7 @@ impl<'a> Assembly<'a> {
     }
 
 
-    /// Where each region's own label sits, for an edge label to keep off.
+    /// The place each region's own label sits, for an edge label to keep off.
     fn region_labels(&self, nodes: &[PlacedNode]) -> Vec<PageRect> {
         let height = to_units(&self.grid, self.theme().label_size).max(Units(1));
         (0..self.document().groups.len())
@@ -754,7 +754,7 @@ impl<'a> Assembly<'a> {
         }
     }
 
-    /// Where every edge label sits.
+    /// The place every edge label sits.
     ///
     /// Section 4.3 gives labels a band of their own, so a label never overlaps a box or another
     /// label. A label is set beside a run of its edge rather than across it: a line broken to let
@@ -1035,7 +1035,7 @@ impl<'a> Assembly<'a> {
         }
     }
 
-    /// Which self-loops the theme's round style actually applies to.
+    /// The self-loops the theme's round style actually applies to.
     ///
     /// A round loop's radius comes from the grid rather than from where its ports landed, so two
     /// on one corner would be one circle drawn twice. The first between a given pair of sides is
@@ -1152,7 +1152,7 @@ impl<'a> Assembly<'a> {
         (wanted.leaving.or(mirrored).unwrap_or(taken.0), wanted.arriving.unwrap_or(taken.1))
     }
 
-    /// How many rings out a self-loop is drawn, and which corner of that ring it takes.
+    /// The ring a self-loop is drawn on, and the corner of that ring it takes.
     ///
     /// Loops on one node are counted in source order: the first four take the four corners, and
     /// the four after them go round again a gutter further out.
@@ -1175,7 +1175,7 @@ impl<'a> Assembly<'a> {
         (earlier / 4, earlier)
     }
 
-    /// Where a self-loop's two ports sit before the lattice has placed them.
+    /// The place a self-loop's two ports sit before the lattice has placed them.
     fn self_loop_at_centres(&self, page: PageRect, sides: (Side, Side)) -> (PagePoint, PagePoint) {
         (self.point_on(page, sides.0), self.point_on(page, sides.1))
     }
@@ -1295,7 +1295,7 @@ fn enclosing(mut boxes: impl Iterator<Item = PageRect>) -> Option<PageRect> {
 }
 
 /// The middle of the route's longest straight run, which is where a label has most room.
-/// How far along its own run a label may step to find room, in whole label heights.
+/// The distance along its own run a label may step to find room, in whole label heights.
 const STEPS_ALONG_A_RUN: i32 = 4;
 
 /// The footprint of one label set beside a run.
@@ -1363,7 +1363,7 @@ fn overlaps(first: &PageRect, second: &PageRect) -> bool {
         && second.y < first.bottom()
 }
 
-/// How long a run is, on whichever axis it travels.
+/// A run's length, on whichever axis it travels.
 fn span((from, to): (PagePoint, PagePoint)) -> i32 {
     (to.x - from.x).get().abs() + (to.y - from.y).get().abs()
 }
@@ -1411,7 +1411,7 @@ fn visible_run(from: PagePoint, to: PagePoint, nodes: &[PageRect]) -> (PagePoint
     (at(a), at(b))
 }
 
-/// How many times one edge's run crosses another's, which `quadc lint` leads with.
+/// The number of times one edge's run crosses another's, which `quadc lint` leads with.
 ///
 /// An edge the author released with `~>` is left out: it is not on the channel model, so there
 /// is no run of it to count, and counting it would report a number the router cannot act on.

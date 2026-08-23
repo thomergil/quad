@@ -47,7 +47,7 @@ impl Grid {
     }
 }
 
-/// Which way ranks progress (section 5.4's `flow`).
+/// The way ranks progress (section 5.4's `flow`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Direction {
     #[default]

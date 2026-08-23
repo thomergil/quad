@@ -65,7 +65,7 @@ impl Writer {
         )
     }
 
-    /// Where a point on a circle stands, in whole degrees on TikZ's own axis.
+    /// The place a point on a circle stands, in whole degrees on TikZ's own axis.
     ///
     /// Only the quarter points of a turn are ever asked for, so the answer is one of four.
     fn angle(&self, turn: Turn, at: PagePoint) -> i32 {

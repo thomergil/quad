@@ -1,4 +1,4 @@
-# title: Which way the diagram runs
+# title: The direction the diagram runs
 # note: Every diagram so far has run down the page, and `flow down` says so. Change that one word and the whole diagram turns.
 # see: 02-two-boxes/05-flow-right.quad
 # about: `flow` goes inside the `diagram` block and takes `down`, `right`, `up` or `left`. It is the only place a direction is written, so nothing else in the file has to change.

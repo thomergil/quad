@@ -189,7 +189,7 @@ than a promise each backend keeps separately.
 track. `quadc why` reads that map. Deciding it now costs a field; retrofitting it means
 re-deriving every placement decision after the fact.
 
-## 5. Where each invariant lives
+## 5. The home of each invariant
 
 | | Enforced by | How |
 | --- | --- | --- |

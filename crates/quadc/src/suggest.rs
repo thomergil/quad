@@ -9,7 +9,7 @@
 use quad_model::{Document, NodeId};
 use quad_theme::{Metrics, Theme};
 
-/// How many successors a parent may have before its orderings stop being enumerated.
+/// The number of successors a parent may have before its orderings stop being enumerated.
 ///
 /// Six would be seven hundred and twenty compilations of the whole diagram for one parent. A
 /// parent past the limit is named in the report rather than passed over silently.

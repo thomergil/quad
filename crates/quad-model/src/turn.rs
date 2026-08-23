@@ -18,7 +18,7 @@ use quad_geom::{PagePoint, PageRect, Units};
 pub struct Turn {
     pub centre: PagePoint,
     pub radius: Units,
-    /// Which way round the circle the route runs, on a page whose `y` grows downward.
+    /// The way round the circle the route runs, on a page whose `y` grows downward.
     pub clockwise: bool,
 }
 

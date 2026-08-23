@@ -3,7 +3,7 @@
 use crate::colour::Colour;
 use quad_geom::{Grid, Points, Units};
 
-/// How one role is drawn.
+/// The way one role is drawn.
 ///
 /// A role carries ink and nothing that could move a box: there is no width, no span and no
 /// position here, so I10 is held by the shape of the type rather than by a rule to remember.
@@ -16,7 +16,7 @@ pub struct Ink {
     pub stroke_width: i32,
     /// The length of one dash, and of the gap after it, in thousandths of a point.
     pub dash: i32,
-    /// How long an arrowhead is, in thousandths of a point.
+    /// An arrowhead's length, in thousandths of a point.
     ///
     /// A head is ink rather than geometry: it marks which way a line runs and carries no meaning
     /// a reader measures, so it is set in points beside the stroke rather than in grid units,
@@ -55,10 +55,10 @@ pub struct Chrome {
     pub page: Colour,
     /// The rule drawn round a group.
     pub group: Colour,
-    /// How wide that rule is, and how long each of its dashes, in thousandths of a point.
+    /// That rule's width, and the length of each of its dashes, in thousandths of a point.
     pub rule_width: i32,
     pub rule_dash: i32,
-    /// How a self-loop is drawn.
+    /// The way a self-loop is drawn.
     pub loops: LoopStyle,
 }
 

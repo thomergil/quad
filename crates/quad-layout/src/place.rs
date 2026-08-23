@@ -18,7 +18,7 @@ pub struct Placed {
     pub ranked: Ranked,
     /// The first track of each node, indexed by `NodeId`.
     pub track: Vec<i32>,
-    /// How many tracks each node's footprint takes: the size class its kind settled on, widened
+    /// The number of tracks each node's footprint takes: the size class its kind settled on, widened
     /// where `covers` reaches further. This is the one place a node's width is stated, so what
     /// packing reserved and what a backend draws cannot differ.
     pub track_span: Vec<i32>,
@@ -110,7 +110,7 @@ pub fn place(ranked: Ranked) -> Result<Placed, Conflict> {
     })
 }
 
-/// Where each band starts, given how wide each one is.
+/// The first track of each band, given how wide each one is.
 fn starts(widths: &[i32]) -> Vec<i32> {
     widths
         .iter()
@@ -131,7 +131,7 @@ struct Placer {
     track: Vec<i32>,
     track_span: Vec<i32>,
     why: Vec<Option<Reason>>,
-    /// How many tracks each group needs, which one it starts on once a pack has decided, and the
+    /// The number of tracks each group needs, which one it starts on once a pack has decided, and the
     /// ranks it reaches across.
     group_width: Vec<i32>,
     group_track: Vec<Option<i32>>,
@@ -212,7 +212,7 @@ impl Placer {
         }
     }
 
-    /// How many tracks a node's footprint takes, `covers` included.
+    /// The number of tracks a node's footprint takes, `covers` included.
     fn width_of(&self, node: NodeId) -> i32 {
         self.track_span[node.index()]
     }
@@ -297,7 +297,7 @@ impl Placer {
         Ok(())
     }
 
-    /// How many tracks each lane turned out to need, measured from where its band starts.
+    /// The number of tracks each lane turned out to need, measured from where its band starts.
     ///
     /// Never less than it already has: a band that grew to hold something keeps the room, so the
     /// rounds settle rather than circling.
@@ -660,7 +660,7 @@ impl Placer {
         out.into_iter().collect()
     }
 
-    /// How many tracks a subtree needs: the larger of its own width and its children's together.
+    /// The number of tracks a subtree needs: the larger of its own width and its children's together.
     fn measure_subtree(
         &self,
         item: Item,
@@ -912,7 +912,7 @@ impl Placer {
         }
     }
 
-    /// How many tracks a group needs: on the rank where it holds the most, the room its items
+    /// The number of tracks a group needs: on the rank where it holds the most, the room its items
     /// take side by side.
     fn measure_group(&mut self, group: GroupId) -> i32 {
         if self.group_width[group.index()] > 0 {
@@ -1011,7 +1011,7 @@ impl Placer {
         Ok(())
     }
 
-    /// How many tracks the diagram occupies.
+    /// The number of tracks the diagram occupies.
     ///
     /// Lanes partition the whole cross axis, so where a diagram has them the extent is the bands
     /// rather than the nodes: the last lane is as wide as the first even when nothing fills it.

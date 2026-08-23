@@ -147,13 +147,13 @@ pub struct TrackConstraints {
     pub between: Vec<Rule<(NodeId, Vec<NodeId>)>>,
 }
 
-/// How far a covering node reaches across the flow (section 5.4's `covers`).
+/// The distance a covering node reaches across the flow (section 5.4's `covers`).
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct ExtentConstraints {
     pub covers: Vec<Rule<(NodeId, Vec<NodeId>)>>,
 }
 
-/// Where source order is overridden locally.
+/// The statements that override source order locally.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct OrderConstraints {
     pub orders: Vec<Rule<(NodeId, Vec<NodeId>)>>,

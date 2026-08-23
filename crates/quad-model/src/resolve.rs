@@ -621,7 +621,7 @@ impl Resolver {
         out
     }
 
-    /// Which lane claims each node, by way of the lane that names it or the group it is in.
+    /// The lane claiming each node, by way of the lane that names it or the group it is in.
     fn lane_of_each_node(&self) -> Result<IndexMap<NodeId, (LaneId, Span)>, Conflict> {
         let mut claimed: IndexMap<NodeId, (LaneId, Span)> = IndexMap::new();
         for (index, lane) in self.lanes.iter().enumerate() {

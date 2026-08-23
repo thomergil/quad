@@ -14,7 +14,7 @@ use quad_geom::{Points, Units};
 use std::fmt;
 use toml::{Table, Value};
 
-/// Why a theme could not be read.
+/// The reason a theme could not be read.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct ThemeError {
     /// Where in the file the trouble is, as a person would name it: `role.error.stroke`.
