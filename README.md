@@ -4,7 +4,7 @@
 
 Diagrams rot. You add one box and spend ten minutes dragging the others around. You hand the file to a graph layout tool and everything jumps. Labels of different lengths give you boxes of different widths. Arrows come out almost straight. Gaps come out almost even.
 
-quad puts everything on a grid. One box size, one gap, integer coordinates from the first statement to the last line of SVG.
+quad puts everything on a grid. One box size, one gap, integer coordinates from the first statement to the last line of SVG. Every label is measured with the real font, so a longer one does not make a wider box.
 
 ![A release pipeline, the main path straight down the page and a red branch to one side](site/img/release.png)
 
@@ -143,23 +143,9 @@ lane bank     "Bank"     { authorize }
 role error { recovery, authorize -> recovery }
 ```
 
-## On a grid
-
-### One box size
-
-quad measures every label with the real font and gives every box of a kind the same size. The boxes line up because they are the same box.
-
-### No floating point
-
-Positions are whole grid units until the last step. Arrows meet boxes exactly, and two parallel runs stay parallel.
-
-### It refuses when it can't do both
-
-Ask for two things that can't both be true and quad stops and points at both lines. It won't quietly pick one and drop the other.
-
 ## quad doesn't do very much
 
-quad isn't a drawing program and it won't lay out an arbitrary graph. Hand it a hairball and you get a hairball. It draws flow diagrams: things that happen in an order, with branches, sometimes in lanes. If that's not what you have, use Graphviz.
+quad isn't a drawing program and it won't lay out an arbitrary graph. Hand it an ugly mess and you get an ugly mess. It draws flow diagrams: things that happen in an order, with branches, sometimes in lanes. If that's not what you have, use Graphviz.
 
 There's no editor, no live preview and no web playground. You write a file and run a compiler.
 

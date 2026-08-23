@@ -9,7 +9,6 @@ Mermaid, Graphviz, nomnoml, kroki — and what the general-purpose ones do — Z
 
   * one sentence saying what this is, in the first line, in the form "X is a ... for ...";
   * a working example and the picture it draws, together, before anything is explained;
-  * a few named things it does, each a heading and two declarative sentences, never a paragraph;
   * how to get it;
   * where to read more.
 
@@ -93,7 +92,8 @@ PAGE = [
     ),
     Prose(
         "quad puts everything on a grid. One box size, one gap, integer coordinates from the "
-        "first statement to the last line of SVG."
+        "first statement to the last line of SVG. Every label is measured with the real font, so "
+        "a longer one does not make a wider box."
     ),
     Figure(
         "release",
@@ -144,27 +144,10 @@ PAGE = [
             "to right",
     ),
 
-    Heading("On a grid"),
-    Sub(
-        "One box size",
-        "quad measures every label with the real font and gives every box of a kind the same "
-        "size. The boxes line up because they are the same box.",
-    ),
-    Sub(
-        "No floating point",
-        "Positions are whole grid units until the last step. Arrows meet boxes exactly, and two "
-        "parallel runs stay parallel.",
-    ),
-    Sub(
-        "It refuses when it can't do both",
-        "Ask for two things that can't both be true and quad stops and points at both lines. "
-        "It won't quietly pick one and drop the other.",
-    ),
-
     Heading("quad doesn't do very much"),
     Prose(
-        "quad isn't a drawing program and it won't lay out an arbitrary graph. Hand it a "
-        "hairball and you get a hairball. It draws flow diagrams: things that happen in an "
+        "quad isn't a drawing program and it won't lay out an arbitrary graph. Hand it an "
+        "ugly mess and you get an ugly mess. It draws flow diagrams: things that happen in an "
         "order, with branches, sometimes in lanes. If that's not what you have, use Graphviz."
     ),
     Prose(

@@ -31,7 +31,7 @@ h4 + p { margin-top: 0; }
 <h2 id="top" class="title">quad</h2>
 <p class="lede">quad is a small language for flow diagrams. You write the boxes and the arrows; quad works out where everything goes and lines it up on a grid.</p>
 <p>Diagrams rot. You add one box and spend ten minutes dragging the others around. You hand the file to a graph layout tool and everything jumps. Labels of different lengths give you boxes of different widths. Arrows come out almost straight. Gaps come out almost even.</p>
-<p>quad puts everything on a grid. One box size, one gap, integer coordinates from the first statement to the last line of SVG.</p>
+<p>quad puts everything on a grid. One box size, one gap, integer coordinates from the first statement to the last line of SVG. Every label is measured with the real font, so a longer one does not make a wider box.</p>
 <figure class="quad-figure quad-beside">
   <pre><code>diagram &quot;Release&quot; { flow down }
 
@@ -155,15 +155,8 @@ lane system   &quot;System&quot;   { validate ship recovery }
 lane bank     &quot;Bank&quot;     { authorize }
 
 role error { recovery, authorize -&gt; recovery }</code></pre>
-<h3>On a grid</h3>
-<h4>One box size</h4>
-<p>quad measures every label with the real font and gives every box of a kind the same size. The boxes line up because they are the same box.</p>
-<h4>No floating point</h4>
-<p>Positions are whole grid units until the last step. Arrows meet boxes exactly, and two parallel runs stay parallel.</p>
-<h4>It refuses when it can&#x27;t do both</h4>
-<p>Ask for two things that can&#x27;t both be true and quad stops and points at both lines. It won&#x27;t quietly pick one and drop the other.</p>
 <h3>quad doesn&#x27;t do very much</h3>
-<p>quad isn&#x27;t a drawing program and it won&#x27;t lay out an arbitrary graph. Hand it a hairball and you get a hairball. It draws flow diagrams: things that happen in an order, with branches, sometimes in lanes. If that&#x27;s not what you have, use Graphviz.</p>
+<p>quad isn&#x27;t a drawing program and it won&#x27;t lay out an arbitrary graph. Hand it an ugly mess and you get an ugly mess. It draws flow diagrams: things that happen in an order, with branches, sometimes in lanes. If that&#x27;s not what you have, use Graphviz.</p>
 <p>There&#x27;s no editor, no live preview and no web playground. You write a file and run a compiler.</p>
 <h3>Related work</h3>
 <p>All of these are older, better documented and more capable than quad, and quad took something from every one of them.</p>
