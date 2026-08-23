@@ -109,7 +109,7 @@ fn every_example_compiles_against_the_theme_it_names() {
 /// The book reads six headers and nothing else, so a seventh spelling is a line nobody sees.
 #[test]
 fn an_examples_header_says_only_what_the_book_reads() {
-    const HEADERS: [&str; 6] =
+    const HEADERS: &[&str] = &
         ["# title: ", "# note: ", "# about: ", "# theme: ", "# without: ", "# see: "];
     for path in every_example() {
         let source = std::fs::read_to_string(&path).expect("the file reads");
@@ -312,7 +312,7 @@ fn compiling_an_example_twice_gives_the_same_geometry() {
 /// Each one names the machine's idea of the drawing rather than the drawing. `DESIGN.md` and the
 /// compiler keep them and should; the book's reader has a box, an arrow, a step, a line and a
 /// gap, and every one of these would send them looking for a definition the book never gives.
-const NOT_THE_READERS_WORDS: [&str; 15] = [
+const NOT_THE_READERS_WORDS: &[&str] = & [
     "node", "edge", "rank", "track", "spine", "gutter", "slot", "footprint", "port", "channel",
     "layering", "successor", "predecessor", "size class", "compiler",
 ];
@@ -324,7 +324,7 @@ const NOT_THE_READERS_WORDS: [&str; 15] = [
 /// while the pages beside it were being written to the rule by hand.
 ///
 /// A keyword in backticks is exempt, and has to be: `edge` and `gutter` are words the language
-/// itself uses, and a page that teaches one has to name it. What this refuses is the machine's
+/// itself uses, and a page that teaches one has to name it. This refuses the machine's
 /// word used as though it were the reader's, in running prose.
 #[test]
 fn no_prose_in_the_book_uses_a_word_the_reader_has_not_been_given() {
@@ -388,7 +388,7 @@ fn no_prose_in_the_book_names_an_axis_by_the_page() {
 /// rot silently.
 #[test]
 fn no_prose_in_the_book_points_at_a_page_by_position() {
-    const COUNTED_FROM_HERE: [&str; 10] = [
+    const COUNTED_FROM_HERE: &[&str] = & [
         "the next page",
         "next two pages",
         "next three pages",

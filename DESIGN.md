@@ -5,7 +5,7 @@ are `.quad`; the compiler is `quadc`. The name is a label and can change without
 anything below.
 
 This document is the source of truth for the language. `IMPLEMENTATION.md` is the compiler
-design that honours it. `docs/quad-design.md` is the same argument as an illustrated document, with three figures the
+design that honours it. `docs/quad-design.md` is the same argument as an illustrated document, with figures the
 prose cannot carry: the same graph in both output models, why a second box size still aligns,
 and port spacing. Edit both when the design changes, or delete that document rather than let it
 disagree with this file.
@@ -22,7 +22,7 @@ spaced arrows — exists somewhere as an *option*, a *constraint you write by ha
 The survey below is the evidence. Section 3 explains why the mainstream tools produce uneven
 output: it follows from their coordinate model.
 
-## 2. What already exists
+## 2. The systems that already exist
 
 ### 2.1 Tools that lay out automatically and treat alignment as an objective
 
@@ -98,7 +98,7 @@ The consequence for this design: do not try to optimize your way to a tidy pictu
 an output space in which untidy pictures cannot be expressed, and the compiler never has to
 solve the problems above.
 
-## 3. What goes wrong in the mainstream tools
+## 3. Where the mainstream tools go wrong
 
 Three causes, all in the output model rather than the algorithm.
 
@@ -276,8 +276,7 @@ Each lane is as wide as its own members need, in whole tracks. This document sai
 for a while — every lane the widest count any one of them needed, on the grounds that the
 compiler sizes lanes the way it sizes kinds — and building it showed the analogy was the weak
 link. A size class exists so that two boxes *of one kind* are comparable, which is I2; two lanes
-are two actors rather than two boxes of one kind, and there is no comparison to protect. What the
-rule cost was plain on the page: one lane holding a group of three forced three empty tracks on
+are two actors rather than two boxes of one kind, and there is no comparison to protect. The rule's cost was plain on the page: one lane holding a group of three forced three empty tracks on
 every lane beside it, and half the diagram was band with nothing in it. Unequal bands are not a
 local exception either — every lane is sized by the same rule, which is what section 4.5 asks
 for; what it forbids is a nudge with no rule behind it.
@@ -317,7 +316,8 @@ These are the compiler's contract. They hold for every diagram it emits, or it e
   the diagram is the track grid with room around it for the ones its routes used. That margin is
   one number for the whole diagram, never extra room on the side that needed it.
 - **I5 Straightness.** An edge that is alone between two nodes on the same column track, whose
-  ports face each other along the flow, is a single straight segment. All other edges are
+  ports face each other along the flow, is a single straight segment. A region stands on no track,
+  so an edge ending on one is outside that clause and orthogonal like any other. All other edges are
   orthogonal, with bends only at channel intersections. Diagonals exist only on edges the author
   writes `a ~> b`, and on the corners of a self-loop a theme draws round: that loop is three
   quarters of one circle rather than a run of segments, and what holds it to the grid is that
@@ -325,15 +325,15 @@ These are the compiler's contract. They hold for every diagram it emits, or it e
   both be a single segment, so neither is held
   to it: they take a slot each about the side's centre, which is what section 4.3 means by
   parallel edges being edges.
-- **I6 Ports.** Ports on one side of a node sit on one evenly spaced, centred lattice at
-  integer-unit offsets. Gaps between adjacent ports on a side are equal, and a fan with no
+- **I6 Ports.** Ports on one side of a node, or of the rule drawn round a group, sit on one
+  evenly spaced, centred lattice at integer-unit offsets. Gaps between adjacent ports on a side are equal, and a fan with no
   straight-through edge is symmetric about the side's centre, except on the long sides of a
   `covers` node, where slots sit on track centres and are equidistant for that reason. Parallel
   edges take one slot each; a self-loop takes one slot on each of the two sides it touches.
   A self-loop the theme draws round still takes its slot on each of its two sides, so turning the
   style on moves the loop and nothing else, but it stands at neither: its radius comes from the
   grid and the room beside the node, so both its ends are where that circle meets the two sides.
-  What holds them is that each one stands on the side it names.
+  Each one is held to standing on the side it names.
 - **I7 Determinism.** Layout is a pure function of the source text and the grid it is compiled
   against, the theme's or the `grid` block's override, including the face that grid pins. Same input, same bytes out. No
   randomness, no iteration count, no version drift. `quadc` writes the resolved font's identity
@@ -352,13 +352,14 @@ These are the compiler's contract. They hold for every diagram it emits, or it e
 - **I11 Groups.** A group's region holds its members and nothing else. Nothing outside the group
   overlaps the region drawn round it, on any rank the group reaches across.
 
-I8 is the commitment that separates this from everything in section 2. In every existing tool
+I8 separates this from everything in section 2. In every existing tool
 the failure mode is an ugly picture. Here the failure mode is a compile error: `quadc` refuses
 to emit a result that violates its own contract. The conflicts it names all have one shape,
 two statements that cannot both hold: a node claimed by two
 lanes, a group whose members are spread across two lanes, a group written inside itself, a
 `covers` naming nodes its subject cannot reach, a node a `sameline` pulls out of the lane it
-belongs to, a loop whose two named sides face the same way.
+belongs to, a loop whose two named sides face the same way, an edge naming a group that holds no
+node, a group named where a statement takes nodes.
 
 **The compiler's only freedom is global.** It may widen every row gutter to fit more channels,
 or promote a whole kind to two tracks. It may never adjust one node, one gap, or one lane,
@@ -475,7 +476,15 @@ any member needed, so where a label breaks helps decide how wide every box of th
 
 **Edges.** `a -> b`, `a -> b : label`, `a <-> b`, `a --> b` (dashed), `a -> b -> c` chained.
 `a -> a` is a self-loop, placed by the rule in section 4.3. Two edges between the same pair are
-two edges. Either endpoint may be the name of a group. `a ~> b` releases the edge from I5: the
+two edges. Either endpoint may be the name of a group. The group is placed as one unit, so what
+points at it reserves the room the whole region needs and stands at the centre of it, exactly as
+it would over one box, and every member ranks after it. The line ends on the rule drawn round the
+region rather than on a member: an arrow naming a group is about the group, and one that reached
+past the rule for the box declared first would say something the author did not. A group holding
+no node is a conflict rather than a line drawn to some node the author never named, and an edge
+whose two ends name one group is another, because a loop leaves one side of a node and comes back
+by another and a region is not a node.
+`a ~> b` releases the edge from I5: the
 compiler may bend or slant it freely. Every other edge is orthogonal and, where the two nodes
 share a column track, straight.
 
@@ -519,7 +528,7 @@ and not the machine's.
 
 ### 5.4 The intent vocabulary
 
-Twelve statements. Every one of them names a **relation between named things**. None of them
+Every statement below names a **relation between named things**. None of them
 names a position, a size, or a colour.
 
 There was a third alignment statement, `spine`, for `sameline` over a path. It placed its members
@@ -532,7 +541,7 @@ keyword to delete, and it is gone.
 It is a preposition, so `between ingest: pa pb` read as English says `ingest` is one of the two
 things being sat between, which is the opposite of what it means. `covers` and `order` are verbs
 and read correctly with their subject in front. This also puts `between a b: x` in the same shape
-as `apart a b: n tracks`: the pair first, what is being asked for after the colon.
+as `apart a b: n lines`: the pair first, what is being asked for after the colon.
 
 Two of these say outright what they do to the boxes they name: `samestep a b` puts them in the
 same step, `sameline a b` on the same line. Both are flow-relative, so `samestep` draws a row of
@@ -550,17 +559,16 @@ did not already hold the axes in their head.
 | `sameline a b c` | These nodes share one track. It claims nothing about edges: nodes that never meet can still be told to line up. Where they do form a path, I5 draws the edges between them straight, because they share a track. |
 | `order p: a b c` | Left-to-right order of `p`'s successors. Overrides source order locally. |
 | `side x left` \| `right` | Which side of the first `sameline` `x` and its subtree fall on, and the side a self-loop on `x` leaves from. |
-| `group g "Label" { a b }` | A region drawn around these; placed and aligned as one unit, members contiguous, which I11 holds it to. Groups nest, and a member of a nested group belongs to the innermost that names it. `g` may be an edge endpoint. A group carrying its own `flow` lays its members out along that flow and the diagram's layering places the group rather than the members; where the two flows run on different axes the members share one rank and read across the tracks instead. The innermost declaration governs. |
-| `lane l "Label" { a b }` | A band of tracks across the flow holding these members, which may be nodes or groups. Lanes partition the cross axis in declaration order and all share one width (section 4.4). A lane carries no direction of its own; a lane that reads the other way holds a `group` that declares one. |
+| `group g "Label" { a b }` | A region drawn around these; placed and aligned as one unit, members contiguous, which I11 holds it to. Groups nest, and a member of a nested group belongs to the innermost that names it. `g` may be an edge endpoint, and an arrow naming it ends on the rule drawn round the region rather than on a member. The rule stands two units off its members, which is air enough to read it as the region's own and little enough that the gap it sits in still holds an arrow between two regions; the terminal backend takes its character cell from that same clearance, so a rule is one cell clear of what it holds. A group carrying its own `flow` lays its members out along that flow and the diagram's layering places the group rather than the members; where the two flows run on different axes the members share one rank and read across the tracks instead. The innermost declaration governs. |
+| `lane l "Label" { a b }` | A band of tracks across the flow holding these members, which may be nodes or groups. Lanes partition the cross axis in declaration order, each as wide as its own members need (section 4.4). A lane carries no direction of its own; a lane that reads the other way holds a `group` that declares one. |
 | `covers x: a b c` | `x`'s footprint spans every track, across the flow, from the first to the last that the named nodes occupy. Under `flow right` that makes a box as tall as the three it serves; under `flow down` it makes it as wide as them. Either way, without writing "three". |
 | `between a b: x` | `x` takes the track holding the centre of the named nodes' combined extent. This is the explicit form of the default in section 8.1 step 5, and unlike the default it does not break a tie: if the centre falls in a gutter, `quadc` fails naming the statement and the two outermost members. |
-| `apart a b: n tracks` | `a` and `b` sit exactly `n` tracks apart across the flow. Either may be a node or a group. This is how far apart two paths, two branches or two groups are, and it is the only intent statement that carries a number. |
-| `role r { a, b -> c }` | These nodes and edges play role `r`. What a role looks like is settled by a theme outside the source. |
+| `apart a b: n lines` | `a` and `b` sit exactly `n` lines apart across the flow. Either may be a node or a group. This is how far apart two paths, two branches or two groups are, and it is the only intent statement that carries a number. The unit is the word the manual uses: a line is what `sameline` puts boxes on. |
+| `role r { a, b -> c }` | These nodes and edges play role `r`. A theme outside the source settles what a role looks like. |
 
 ### 5.5 The three rules that keep this a language
 
-This vocabulary went from six statements to twelve while the design was being written, and each
-addition had to pass these. They are what stops the list decaying into a drawing program, and a
+The vocabulary grew while the design was being written, and every addition had to pass these. They are what stops the list decaying into a drawing program, and a
 proposal that fails one does not go in.
 
 1. **A hint names things, or counts tracks — never lengths, never positions.** There is no
@@ -574,7 +582,7 @@ proposal that fails one does not go in.
    leaves the grid. It is also why `side x left` and the side an edge may name in section 5.3 are
    in: a side is one of four named parts of a node, not a place on the page, and every invariant
    survives it. A track count is quantised and relative: it cannot express a 3.4-unit gap,
-   it cannot put a box off a grid line, and every invariant survives it. `apart a b: 3 tracks`
+   it cannot put a box off a grid line, and every invariant survives it. `apart a b: 3 lines`
    is the one statement that carries a number. It ages the way any hand-written count does, and
    when it ages it fails as an I8 conflict rather than as a slightly wrong picture, which is the
    difference between it and `pos`.
@@ -582,13 +590,13 @@ proposal that fails one does not go in.
 3. **The file is one diagram; the theme is the house.** `role` says what a node *is*, never how
    it looks, and the map from role to ink lives in the theme, so a role lands on every member at
    once and a diagram cannot be coloured one box at a time. The grid is in the theme for the same
-   reason: it is the typography of a whole project rather than of one picture. What stays in the
+   reason: it is the typography of a whole project rather than of one picture. The file keeps only the
    file is what is true of this diagram and nothing else — its graph, its intent, its title and
    its flow.
 
    That also settles where a new thing goes. A **block** holds what is true of the whole document:
    `grid` its typography, `diagram` its title and flow, `group` the same two for a region. A
-   **statement** holds what is true of named things. `apart a b: 3 tracks` names two nodes, so it
+   **statement** holds what is true of named things. `apart a b: 3 lines` names two nodes, so it
    is a statement, and it stays one despite carrying a number — filing it under a block because of
    the number would sort the language by data type rather than by meaning, and split what is said
    about two nodes across two places.
@@ -627,7 +635,7 @@ its note, and the book hands that file to `quadc`. A comment rather than a state
 theme is the house's rather than one diagram's: the two pages at the end of part 9 are the same
 source drawn twice.
 
-What is *not* in the theme is anything that would move a box: the file decides the grid, and the
+The theme holds nothing that would move a box: the file decides the grid, and the
 grid is geometry, but nothing here can shift one node without shifting every diagram in the
 project the same way. That is I10 from the other side — a role carries ink and no position, and
 the theme is where the ink lives.
@@ -742,11 +750,11 @@ is, and what role a thing plays.
 | Which side an edge leaves by | compiler, author overrides | the side facing where it is going; `a.right -> b` |
 | Grouping | **author** | `group` |
 | Which lane a node is in | **author** | `lane` |
-| Lane widths | compiler, always | one width for every lane |
+| Lane widths | compiler, always | each lane as wide as its own members need |
 | Nodes lined up along the flow | **author** | `sameline` |
 | How far a covering node spans | **author**, by naming what it covers | `covers` |
 | Direction inside a group | **author** | `flow` in a `group` block |
-| What a role looks like | theme, uniformly | `role` plus a theme file |
+| A role's appearance | theme, uniformly | `role` plus a theme file |
 | Typographic scale | author, once per diagram | `grid` block |
 
 **The compiler owns the geometry; the author owns the meaning.** The tools in section 2 do the
@@ -754,7 +762,7 @@ reverse: they derive the arrangement and bound the spacing only from below.
 
 ## 7. Alternatives rejected
 
-Seven forks were live during this design. Each is recorded with the reason, so they are not
+These forks were live during this design. Each is recorded with the reason, so they are not
 reopened by accident.
 
 **A typographic mode on an existing language** — a `--typographic` flag on D2, or a
@@ -796,7 +804,7 @@ rejection the whole document rests on. I3 says every horizontal gap is exactly `
 vertical gap exactly `v`, as values rather than minimums, and section 3 is the argument for why:
 an eye reads unequal gaps as meaning, so three gaps of 3, 3.4 and 3 units look like a grouping
 that is not there. A language that can set one gap can produce that picture, and no invariant
-survives being optional. Distance across the flow is available as `apart a b: n tracks`, which
+survives being optional. Distance across the flow is available as `apart a b: n lines`, which
 moves a column by whole tracks and leaves every gap in the diagram equal to every other.
 
 Distance *along* the flow is not offered in any form. A rank is what the edges say it is, so
@@ -828,7 +836,7 @@ picture wanted is always "as tall as the things it serves", so that is what the 
    than a diagonal.
 4. **Ordering.** Source order is binding. `order` overrides it. `side` partitions a branch about
    its own line. Crossings are counted here for `lint` and `suggest`, and never acted on silently.
-5. **Lanes and track assignment.** Size every lane to the largest track count any lane needs and
+5. **Lanes and track assignment.** Size every lane to the track count its own members need and
    lay the lanes across the cross axis in declaration order. Then accumulate subtree widths
    bottom-up in whole tracks and place each node on its tracks in a top-down pass inside its
    lane, holding each `sameline` on one track, and each `covers` node across the
@@ -891,12 +899,12 @@ picture wanted is always "as tall as the things it serves", so that is what the 
    requiring identical coordinates. A failed assertion is a compiler bug and says so.
 8. **Emit** SVG, with a TikZ backend for LaTeX users, a PDF backend, and a
    box-drawing-character backend for terminals, all from the same integer coordinates and all
-   over one walk of the finished geometry, so two of them cannot disagree about a diagram. What a
-   shape's outline is, where a label's baseline sits and how big an arrowhead is are each decided
-   once, upstream of every backend. The terminal is the one place a coordinate is quantised a
+   over one walk of the finished geometry, so two of them cannot disagree about a diagram. A
+   shape's outline, a label's baseline and an arrowhead's size are each decided once, upstream of
+   every backend. The terminal is the one place a coordinate is quantised a
    second time, onto the character cell, and that happens at the edge rather than upstream.
 
-### 8.2 What to reuse rather than write
+### 8.2 Reused rather than written
 
 - **Font metrics and shaping**: HarfBuzz via a binding, or `fontkit`/`opentype.js` in a JS
   implementation. Correct text measurement is the one place this design cannot approximate,
@@ -968,11 +976,11 @@ and **TypeScript**, which wins the playground and loses the pipeline.
 The invariants are the test suite. Property tests over generated graphs assert I1 to I6 and I9
 on every emitted diagram: all coordinates divisible by `u`, one footprint per kind but for
 `covers` nodes, the multiset of horizontal gaps a single value, row pitches constant, aligned
-edges with one segment, equal port gaps on every side, one width for every lane, and no
-footprint across a lane boundary. I10 is the second layout of step 7. I7 is a golden-file test
+edges with one segment, equal port gaps on every side, and no footprint across a lane
+boundary. I10 is the second layout of step 7. I7 is a golden-file test
 run twice in one process and once in a fresh one, so an emitter that leaks a timestamp into its
 output fails it. I8 is a set of conflicting sources that must each fail with a named conflict
-rather than a picture. Ten diagrams from the corpus are pinned as golden files of the
+rather than a picture. Diagrams from the corpus are pinned as golden files of the
 compiler's own SVG, so a change that moves anything in them fails the suite; the same test runs
 `quadc` again in a new process and compares the bytes.
 

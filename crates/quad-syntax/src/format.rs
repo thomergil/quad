@@ -228,7 +228,7 @@ fn intent_statement(intent: &Intent) -> String {
             format!("between {}: {}", names(members), subject.text)
         }
         Intent::Apart { first, second, tracks, .. } => {
-            format!("apart {} {}: {tracks} tracks", first.text, second.text)
+            format!("apart {} {}: {tracks} lines", first.text, second.text)
         }
         Intent::Role { name, members, .. } => {
             let members: Vec<String> = members

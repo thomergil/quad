@@ -1,4 +1,4 @@
-# title: What a finished diagram looks like
+# title: A finished diagram
 # note: Every line of this is explained later, one page at a time. Read it now for the shape of a quad file: what the boxes are, what points at what, and what should line up.
 
 diagram "Release" { flow down }

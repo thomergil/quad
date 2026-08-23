@@ -21,7 +21,7 @@ sameline a b c | These boxes sit on one line in the direction the diagram runs.
 samestep a b c | These boxes sit in the same step, whatever the arrows would have done.
 order p: a b c | The order of what comes out of `p`, left to right.
 side x left | Which side of the first `sameline` `x` and everything after it falls on. `right` is the other.
-apart a b: 2 tracks | Exactly how many lines sit between these two.
+apart a b: 2 lines | Exactly how many lines sit between these two.
 between a b: x | `x` sits at the middle of what the boxes before the colon cover.
 covers x: a b c | `x` is as wide as the boxes named, without you writing how many.
 
@@ -29,7 +29,7 @@ covers x: a b c | `x` is as wide as the boxes named, without you writing how man
 
 group g "Words" { a b } | A region drawn around these, placed as one thing. Groups may hold groups.
 lane l "Words" { a b } | A band behind these, running the length of the diagram.
-role r { a, b -> c } | These boxes and arrows play role `r`. What that looks like comes from a theme.
+role r { a, b -> c } | These boxes and arrows play role `r`. A theme says what that looks like.
 kind k box spans [1, 2] | A new kind of box: its shape, and how wide it is allowed to grow.
 
 ## The diagram itself

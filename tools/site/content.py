@@ -1,4 +1,4 @@
-"""What the page says, once, for both the website and the README.
+"""The page's prose, once, for both the website and the README.
 
 Two renderings of one page would drift the day someone fixed a sentence in whichever they had
 open. So the page is a list of blocks here, and `build_site.py` turns the same list into a
@@ -16,18 +16,15 @@ Mermaid, Graphviz, nomnoml, kroki — and what the general-purpose ones do — Z
 A `Figure` names a file in `examples/`. The picture is compiled from that file and the source
 printed with it is that same file, so a figure cannot illustrate something the corpus no longer
 does. `pair=True` draws it twice, with and without the one line its `# without:` header names,
-which is how a statement a reader cannot see the absence of is made visible.
+so a statement a reader cannot see the absence of becomes visible.
 """
 
 from typing import NamedTuple
 
 TITLE = "quad"
+# The first line of the page, and what a search engine is handed for it. One sentence, because
+# two of them said the same thing in slightly different words and only one could be right.
 TAGLINE = (
-    "quad is a small language for flow diagrams. You write the boxes and the arrows; quad "
-    "works out where everything goes and lines it up."
-)
-
-DESCRIPTION = (
     "quad is a small language for flow diagrams. You write the boxes and the arrows; quad "
     "works out where everything goes and lines it up on a grid."
 )
@@ -51,7 +48,7 @@ class Prose(NamedTuple):
 class Figure(NamedTuple):
     """One example from the corpus, drawn and printed.
 
-    Every figure prints its source. What is printed is the text the picture was compiled from,
+    Every figure prints its source, and prints the text the picture was compiled from,
     never an edited version of it, so a reader can copy any drawing on the page and get it back.
     """
 
@@ -68,6 +65,19 @@ class Code(NamedTuple):
 
 class Bullets(NamedTuple):
     items: list
+
+
+class Link(NamedTuple):
+    """A file in `docs/` the page sends a reader to.
+
+    `travels=True` copies it into `site/` so the website serves it; the rest are read on GitHub,
+    which is where a Markdown document renders anyway.
+    """
+
+    name: str
+    file: str
+    blurb: str = ""
+    travels: bool = False
 
 
 class Kin(NamedTuple):
@@ -89,16 +99,16 @@ PAGE = [
         "release",
         "examples/00-start/01-a-finished-diagram.quad",
         "A release pipeline.",
-        alt="A release pipeline drawn as six boxes, the main path straight down the page and a "
-            "red branch to one side",
+        alt="A release pipeline, the main path straight down the page and a red branch to one "
+            "side",
     ),
     Prose(
         "`box`, `choice` and `end` draw the shapes. `->` draws an arrow, and a word after a "
-        "colon labels it. `sameline` is what keeps the main path straight. `role error` marks "
+        "colon labels it. `sameline` keeps the main path straight. `role error` marks "
         "the branch that goes wrong; the colour for it lives in a theme file."
     ),
 
-    Heading("What you write"),
+    Heading("No coordinates, anywhere"),
     Prose(
         "There are no coordinates anywhere in the language. `samestep` puts boxes in the same "
         "step. `apart` says how far apart two of them sit. `between` puts a box in the middle of "
@@ -122,7 +132,8 @@ PAGE = [
     Figure(
         "incident",
         "examples/11-worked/06-incident-review.quad",
-        "Three lanes, six shapes, an arrow back onto the box it left, and one red branch.",
+        "Lanes for who does what, every shape the language draws, an arrow back onto the box it "
+        "left, and a branch marked as the one that goes wrong.",
         alt="An incident review drawn across three swimlanes",
     ),
     Figure(
@@ -133,7 +144,7 @@ PAGE = [
             "to right",
     ),
 
-    Heading("How does it work?"),
+    Heading("How it works"),
     Sub(
         "One box size",
         "quad measures every label with the real font and gives every box of a kind the same "
@@ -150,7 +161,7 @@ PAGE = [
         "It won't quietly pick one and drop the other.",
     ),
 
-    Heading("What it doesn't do"),
+    Heading("quad doesn't do very much"),
     Prose(
         "quad isn't a drawing program and it won't lay out an arbitrary graph. Hand it a "
         "hairball and you get a hairball. It draws flow diagrams: things that happen in an "
@@ -225,10 +236,17 @@ KIN = [
      "to describe."),
 ]
 
-# Where a reader goes next. Each name is a file in `docs/`, and the two renderings resolve it
-# differently: the README links to the file in the repository, the website to the same file on
-# GitHub, since only `site/` is copied to thomer.com.
+# Where a reader goes next. Each name is a file in `docs/`, and the README links to it there.
+# A blurb may name `{examples}` and `{parts}`, which the corpus answers for rather than anyone
+# counting a directory by hand.
+# The website reaches only what `site/` holds, so `travels` says which of them is copied in
+# beside the page and which is linked on GitHub instead.
 LINKS = [
-    ("The manual", "quad-book.pdf", "A tutorial, front to back: 133 worked examples over 13 parts."),
-    ("The design", "quad-design.md", "What the language promises, invariant by invariant."),
+    Link(
+        "quad manual",
+        "quad-book.pdf",
+        "a tutorial in {examples} examples",
+        travels=True,
+    ),
+    Link("quad language design", "quad-design.md"),
 ]

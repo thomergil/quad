@@ -27,10 +27,20 @@ impl TextLine {
     }
 }
 
-/// Where an edge meets a node.
+/// The thing an edge's end stands on: a node, or the region drawn round a group.
+///
+/// A group is placed as one unit (section 5.4), so an edge naming one is about the region and
+/// ends on its rule rather than reaching past it for a node the author did not name.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, PartialOrd, Ord)]
+pub enum Attached {
+    Node(NodeId),
+    Group(GroupId),
+}
+
+/// Where an edge meets what it names.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Port {
-    pub node: NodeId,
+    pub on: Attached,
     pub side: Side,
     pub placed: Placement,
     pub at: PagePoint,
@@ -213,6 +223,19 @@ pub struct Layout {
 impl Layout {
     pub fn node(&self, id: NodeId) -> &PlacedNode {
         &self.nodes[id.index()]
+    }
+
+    /// The region drawn round a group, by the group it is drawn for.
+    pub fn region(&self, id: GroupId) -> &PlacedGroup {
+        self.groups.iter().find(|placed| placed.group == id).expect("every group is placed")
+    }
+
+    /// The rectangle a port stands on the side of.
+    pub fn under(&self, port: &Port) -> PageRect {
+        match port.on {
+            Attached::Node(id) => self.node(id).page,
+            Attached::Group(id) => self.region(id).page,
+        }
     }
 
     pub fn edge(&self, id: EdgeId) -> &RoutedEdge {

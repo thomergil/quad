@@ -1,24 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="288pt" height="320pt" viewBox="0 0 288 320">
+<svg xmlns="http://www.w3.org/2000/svg" width="160pt" height="304pt" viewBox="0 0 160 304">
   <!-- quad: face DejaVu Sans#64ed84f763426946 -->
-  <rect x="24" y="32" width="120" height="128" fill="none" stroke="#71757c" stroke-width="0.7" stroke-dasharray="3 3"/>
+  <rect x="24" y="32" width="112" height="112" fill="none" stroke="#71757c" stroke-width="0.7" stroke-dasharray="3 3"/>
   <rect x="45.6" y="27.32" width="27.06" height="8.64" fill="#ffffff"/>
   <text x="48" y="34.52" font-family="DejaVu Sans" font-size="7.2" fill="#71757c">Ingest</text>
-  <rect x="144" y="160" width="120" height="128" fill="none" stroke="#71757c" stroke-width="0.7" stroke-dasharray="3 3"/>
-  <rect x="165.6" y="155.32" width="32.97" height="8.64" fill="#ffffff"/>
-  <text x="168" y="162.52" font-family="DejaVu Sans" font-size="7.2" fill="#71757c">Storage</text>
-  <polyline points="84,80 84,112" fill="none" stroke="#1c1e22" stroke-width="1"/>
-  <polygon points="84,112 81.3,106 86.7,106" fill="#1c1e22"/>
-  <polyline points="204,208 204,240" fill="none" stroke="#1c1e22" stroke-width="1"/>
-  <polygon points="204,240 201.3,234 206.7,234" fill="#1c1e22"/>
-  <polyline points="132,64 204,64 204,176" fill="none" stroke="#1c1e22" stroke-width="1"/>
-  <polygon points="204,176 201.3,170 206.7,170" fill="#1c1e22"/>
-  <text x="208" y="122.4" font-family="DejaVu Sans" font-size="7.2" fill="#1c1e22">batches</text>
-  <rect x="36" y="48" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="63.994" y="67" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Collector</text>
-  <rect x="36" y="112" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="59.409" y="131" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Normalizer</text>
-  <rect x="156" y="176" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="176.939" y="195" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Index writer</text>
-  <polygon points="164,240 252,240 244,272 156,272" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="176.434" y="259" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Object store</text>
+  <rect x="24" y="160" width="112" height="112" fill="none" stroke="#71757c" stroke-width="0.7" stroke-dasharray="3 3"/>
+  <rect x="45.6" y="155.32" width="32.97" height="8.64" fill="#ffffff"/>
+  <text x="48" y="162.52" font-family="DejaVu Sans" font-size="7.2" fill="#71757c">Storage</text>
+  <polyline points="80,72 80,104" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="80,104 77.3,98 82.7,98" fill="#1c1e22"/>
+  <polyline points="80,200 80,232" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="80,232 77.3,226 82.7,226" fill="#1c1e22"/>
+  <polyline points="80,144 80,160" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="80,160 77.3,154 82.7,154" fill="#1c1e22"/>
+  <text x="84" y="154.4" font-family="DejaVu Sans" font-size="7.2" fill="#1c1e22">batches</text>
+  <rect x="32" y="40" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="59.994" y="59" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Collector</text>
+  <rect x="32" y="104" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="55.409" y="123" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Normalizer</text>
+  <rect x="32" y="168" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="52.939" y="187" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Index writer</text>
+  <polygon points="40,232 128,232 120,264 32,264" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="52.434" y="251" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Object store</text>
 </svg>

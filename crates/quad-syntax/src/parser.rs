@@ -502,9 +502,9 @@ impl Parser {
                 let first = self.name()?;
                 let second = self.name()?;
                 self.expect(Token::Colon, "`:` before the track count")?;
-                let tracks = self.integer("a whole number of tracks")?;
-                if !self.eat_keyword("tracks") {
-                    return self.error("`tracks`, the unit `apart` is measured in");
+                let tracks = self.integer("a whole number of lines")?;
+                if !self.eat_keyword("lines") {
+                    return self.error("`lines`, the unit `apart` is measured in");
                 }
                 Intent::Apart { first, second, tracks, span: open }
             }

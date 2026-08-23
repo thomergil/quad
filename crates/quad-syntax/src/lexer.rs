@@ -33,9 +33,10 @@ impl fmt::Display for Arrow {
 /// rule, so a statement may be wrapped across lines wherever it reads better.
 pub const KEYWORDS: &[&str] = &[
     "apart", "between", "box", "cell", "choice", "covers", "diagram", "down",
-    "edge", "end", "face", "flow", "grid", "group", "gutter", "in", "io", "kind", "lane", "left", "mark",
+    "edge", "end", "face", "flow", "grid", "group", "gutter", "in", "io", "kind", "lane", "left",
+    "lines", "mark",
     "note", "order", "out", "rhythm", "right", "role", "sameline", "samestep", "side",
-    "spans", "tracks",
+    "spans",
     "unit", "up",
 ];
 

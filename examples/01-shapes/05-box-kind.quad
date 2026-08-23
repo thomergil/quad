@@ -1,4 +1,4 @@
 # title: box
-# note: `box` draws a rectangle. It is what a name on its own gives you, written out.
+# note: `box` draws a rectangle. A name on its own gives you the same box; this writes it out.
 
 box step "Step"

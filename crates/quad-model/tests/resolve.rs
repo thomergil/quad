@@ -230,6 +230,85 @@ group two "Two" { a }
 }
 
 #[test]
+fn an_arrow_naming_a_group_that_holds_no_box_is_refused() {
+    let error = conflict(
+        r#"
+box a
+group empty "Empty" { }
+a -> empty
+"#,
+    );
+    assert!(matches!(error.kind, ConflictKind::EdgeNamesAnEmptyGroup { .. }));
+    assert_ne!(error.first, error.second);
+}
+
+/// A declared name used where it does not belong is not an unknown name, and saying so sent the
+/// author looking for a typo in a name they had spelled right.
+#[test]
+fn a_statement_that_names_nodes_says_what_a_group_is_rather_than_calling_it_unknown() {
+    let error = conflict(
+        r#"
+box p
+box a
+box b
+p -> pair
+group pair "Pair" { a b }
+order p: pair
+"#,
+    );
+    let ConflictKind::NotANode { name, is } = &error.kind else {
+        panic!("a group named where a node belongs is refused as a group: {:?}", error.kind)
+    };
+    assert_eq!((name.as_str(), *is), ("pair", "a group"));
+    assert_ne!(error.first, error.second, "the declaration and the use are both named");
+}
+
+/// Either end, not only the head: `route` narrows both, and only the refusal keeps that safe.
+#[test]
+fn an_arrow_out_of_a_group_that_holds_no_box_is_refused() {
+    let error = conflict(
+        r#"
+box a
+group empty "Empty" { }
+empty -> a
+"#,
+    );
+    assert!(matches!(error.kind, ConflictKind::EdgeNamesAnEmptyGroup { .. }));
+    assert_ne!(error.first, error.second);
+}
+
+/// A group holding only another empty group holds no box either.
+#[test]
+fn an_arrow_naming_a_group_of_empty_groups_is_refused() {
+    let error = conflict(
+        r#"
+box a
+group inner "In" { }
+group outer "Out" { inner }
+a -> outer
+"#,
+    );
+    assert!(matches!(error.kind, ConflictKind::EdgeNamesAnEmptyGroup { .. }));
+}
+
+/// A group holding only another group still holds boxes, so the arrow reaches them.
+#[test]
+fn an_arrow_naming_a_group_of_groups_is_allowed() {
+    let resolved = resolved(
+        r#"
+box a
+box b
+group inner "In" { b }
+group outer "Out" { inner }
+a -> outer
+"#,
+    );
+    let document = resolved.document;
+    let reached = document.endpoint_nodes(document.edge(EdgeId(0)).to);
+    assert_eq!(reached.len(), 1, "the arrow reaches the box inside the nested group");
+}
+
+#[test]
 fn a_group_written_inside_itself_is_refused() {
     let error = conflict(
         r#"
@@ -266,8 +345,8 @@ a.left -> a.right");
 
 #[test]
 fn apart_insists_on_at_least_one_track() {
-    let error = conflict("box a\nbox b\napart a b: 0 tracks");
-    assert!(matches!(error.kind, ConflictKind::ApartNeedsAtLeastOneTrack { .. }));
+    let error = conflict("box a\nbox b\napart a b: 0 lines");
+    assert!(matches!(error.kind, ConflictKind::ApartNeedsAtLeastOneLine { .. }));
 }
 
 #[test]
@@ -297,7 +376,7 @@ fn every_conflict_carries_two_spans_that_point_into_the_source() {
         "box a \"one\"\nbox a \"two\"",
         "box a\nbox b\nlane one \"One\" { a }\nlane two \"Two\" { b }\ngroup g \"G\" { a b }",
         "box a\nlane one \"One\" { a }\nlane two \"Two\" { a }",
-        "box a\nbox b\napart a b: 0 tracks",
+        "box a\nbox b\napart a b: 0 lines",
         "box a\nbox b\nbetween a b: a",
         "kind stage box spans [3, 1]\nstage a \"A\"",
     ];

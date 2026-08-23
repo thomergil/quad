@@ -7,6 +7,6 @@ box pb "Parse B"
 box merge "Merge"
 ingest -> pa -> merge
 ingest -> pb -> merge
-apart pa pb: 2 tracks
+apart pa pb: 2 lines
 between pa pb: ingest
 between pa pb: merge

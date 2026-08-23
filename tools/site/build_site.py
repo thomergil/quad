@@ -6,6 +6,7 @@ It compiles every figure with quadc, rasterises the SVG, and writes:
 
     site/index.html   a Template Toolkit page, to be rsynced to website/src/quad/
     site/img/*.png    the drawings that page and the README both show
+    site/*.pdf        every file the page links to that the website has to serve itself
     README.md         the same page as Markdown, for whoever lands on the repository
 
 The website's own `make build` runs `rsync -av --delete <this repository>/site/ src/quad/`, and
@@ -27,10 +28,10 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from corpus import read_example, shorn  # noqa: E402  (after the path is set)
+from corpus import read_example, shorn, size  # noqa: E402  (after the path is set)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from content import PAGE, LINKS, TITLE, TAGLINE, DESCRIPTION  # noqa: E402
+from content import PAGE, LINKS, TITLE, TAGLINE  # noqa: E402
 from content import Bullets, Code, Figure, Heading, Kin, Prose, Sub  # noqa: E402
 from content import KIN  # noqa: E402
 
@@ -45,15 +46,16 @@ README = os.path.join(ROOT, "README.md")
 # is 720 points wide and every drawing is set to fit that.
 SCALE = 2
 
-# What a half-column holds, for deciding whether a source can sit beside its picture. The site
+# A half-column's capacity, for deciding whether a source can sit beside its picture. The site
 # column is 720 points wide; a figure set in two takes half of it less the gap between them, and
 # the source is set at 0.78em of a 16px body in a monospaced face.
 HALF = 340
 CODE_LINE = 19
 CODE_CHAR = 7.5
 
+# The dates the site's footer prints. The page is written by this builder, so the day it last
+# changed is the day its source last changed, which git knows and nobody has to remember.
 CREATED = "2026/08/22"
-MODIFIED = "2026/08/22"
 
 # Where the website sends a reader for a file that stays in the repository. `make public` copies
 # `dst/` and nothing else, so a relative link from the page would be a 404.
@@ -78,7 +80,7 @@ def check_prerequisites():
 def draw(source, out):
     """Compiles the source to SVG and rasterises it to `out`.
 
-    What is compiled is the text the page prints, written out and handed to quadc, so a drawing
+    The text the page prints is what gets compiled, written out and handed to quadc, so a drawing
     cannot be of anything but the source beside it.
     """
     with tempfile.TemporaryDirectory() as scratch:
@@ -129,7 +131,7 @@ def png_size(path):
 def figures():
     """Every figure's drawing, written into `site/img`, keyed by the name it is asked for by.
 
-    The directory is emptied first. What is left there otherwise is the drawing of a figure that
+    The directory is emptied first. Anything left there is the drawing of a figure that
     has since been renamed or dropped, and rsync would go on publishing it.
     """
     shutil.rmtree(IMAGES, ignore_errors=True)
@@ -185,7 +187,7 @@ def as_html(text):
 def html_page(drawn):
     out = [
         f"[% INCLUDE header.html\n  title = '{TITLE} — a language for flow diagrams'\n"
-        f"  description = '{DESCRIPTION}'\n%]",
+        f"  description = '{TAGLINE}'\n%]",
         "",
         STYLE,
         "",
@@ -217,12 +219,15 @@ def html_page(drawn):
             out += html_figure(block, drawn[block.name])
     out.append("<h3>Read on</h3>")
     out.append("<ul>")
-    for name, href, blurb in LINKS:
-        out.append(f'  <li><a href="{DOCS}{href}">{name}</a> — {as_html(blurb)}</li>')
+    for link in LINKS:
+        href = link.file if link.travels else f"{DOCS}{link.file}"
+        said = blurb(link)
+        tail = f" — {as_html(said)}" if said else ""
+        out.append(f'  <li><a href="{href}">{link.name}</a>{tail}</li>')
     out.append("</ul>")
     out.append('<p><a href="#top">Back to top</a></p>')
     out.append("")
-    out.append(f"[% INCLUDE footer.html\n  created = '{CREATED}'\n  modified = '{MODIFIED}'\n%]")
+    out.append(f"[% INCLUDE footer.html\n  created = '{CREATED}'\n  modified = '{modified()}'\n%]")
     out.append("")
     out.append("[% INCLUDE close.html %]")
     return "\n".join(out) + "\n"
@@ -308,8 +313,9 @@ def markdown_page(drawn):
         elif isinstance(block, Figure):
             out += markdown_figure(block, drawn[block.name])
     out += ["## Read on", ""]
-    for name, href, blurb in LINKS:
-        out.append(f"- [{name}](docs/{href}) — {blurb}")
+    for link in LINKS:
+        said = blurb(link)
+        out.append(f"- [{link.name}](docs/{link.file})" + (f" — {said}" if said else ""))
     out.append("")
     return "\n".join(out)
 
@@ -332,9 +338,47 @@ def markdown_figure(block, drawn):
     return out
 
 
+def modified():
+    """The day the page's source last changed, from git.
+
+    Written by hand it is wrong the first time the page is rebuilt without anyone remembering,
+    and it was: the footer said the page had not changed since the day before this sentence.
+    """
+    sources = [os.path.join(ROOT, "tools", "site"), os.path.join(ROOT, "examples")]
+    day = subprocess.run(
+        ["git", "log", "-1", "--format=%cd", "--date=format:%Y/%m/%d", "--", *sources],
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+    )
+    return day.stdout.strip() or CREATED
+
+
+def blurb(link):
+    """A link's sentence, with the size of the book filled in from the corpus itself."""
+    examples, parts = size(os.path.join(ROOT, "examples"))
+    return link.blurb.format(examples=examples, parts=parts)
+
+
+def travelling_files():
+    """Copies into `site/` every file the page links to locally.
+
+    The website's own build takes `site/` and nothing else, so a file the page links to by name
+    has to be sitting there. ttree copies a `.pdf` through untouched.
+    """
+    for link in LINKS:
+        if not link.travels:
+            continue
+        source = os.path.join(ROOT, "docs", link.file)
+        if not os.path.isfile(source):
+            fail(f"docs/{link.file} is not there, and the page links to it.")
+        shutil.copyfile(source, os.path.join(SITE, link.file))
+
+
 def main():
     check_prerequisites()
     drawn = figures()
+    travelling_files()
     os.makedirs(SITE, exist_ok=True)
     with open(os.path.join(SITE, "index.html"), "w") as file:
         file.write(html_page(drawn))

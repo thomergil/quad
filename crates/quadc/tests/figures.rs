@@ -1,6 +1,6 @@
-//! The ten figures, pinned.
+//! The corpus figures, pinned.
 //!
-//! Ten sources from the corpus, between them covering lanes, roles, groups, `covers`, self-loops
+//! Sources from the corpus, between them covering lanes, roles, groups, `covers`, self-loops
 //! and parallel edges, each with the compiler's own SVG committed beside this test, so a change
 //! that moves anything in them fails the suite.
 //!
@@ -11,8 +11,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// The ten figures, and the source each one draws.
-const FIGURES: [(&str, &str); 10] = [
+/// Every pinned figure, and the source it draws.
+const FIGURES: &[(&str, &str)] = & [
     ("01-swimlanes", "examples/08-lanes/03-three-lanes.quad"),
     ("02-roles", "examples/09-roles/01-one-role.quad"),
     ("03-two-straight-paths", "examples/11-worked/04-two-straight-paths.quad"),

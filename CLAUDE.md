@@ -18,13 +18,19 @@ manual, built by `tools/book/build_book.py`
 from the corpus in `examples/`; it is rebuilt in the same commit as anything it draws.
 
 Every document in `docs/` is read on GitHub, so every one of them renders there. That is why the
-design document is Markdown and its three figures are SVG files in `docs/img/`: GitHub shows an
+design document is Markdown and its figures are SVG files in `docs/img/`: GitHub shows an
 HTML file as its source.
 
 `site/` is the page at thomer.com/quad and `README.md` is the same page as Markdown. Both are
 written by `tools/site/build_site.py` from the prose in `tools/site/content.py` and the figures
 it names, so neither is edited by hand — an edit to either is overwritten by the next build. The
-builder needs `rsvg-convert`, which is what turns quadc's SVG into the PNGs both pages show.
+builder needs `rsvg-convert`, which is what turns quadc's SVG into the PNGs both pages show. It
+also copies into `site/` every file the page links to by name rather than on GitHub, which is
+how the manual reaches the website: `LINKS` says which travel.
+
+A count in either page comes from the corpus rather than from anyone counting a directory. A
+blurb naming `{examples}` or `{parts}` is filled in by the builder, because `133 examples over
+13 parts` was written by hand and the corpus had twelve.
 
 The website is a separate repository, and its `make build` runs
 `rsync -av --delete <this repository>/site/ src/quad/`, so `site/` is the whole of what reaches
@@ -90,7 +96,8 @@ page words, so under `flow right` they drew the opposite of what they said. `acr
 named the axis each one constrains, which is exactly right and means nothing to a reader who does
 not already hold the axes in their head. A name is for the person reading it, so it is worth
 spending a longer word on. The same test rules out `rank` and `track`: they name the coordinate,
-and a coordinate is the machine's word, not the drawing's.
+and a coordinate is the machine's word, not the drawing's. `apart a b: 2 tracks` failed it too,
+and says `2 lines` now, which is the word the manual teaches.
 
 ## Errors
 
@@ -110,7 +117,7 @@ conflict naming two spans; that is I8 and the rest in a single property. It gene
 invariants are about — lanes, groups, all four flows — because an invariant nothing generates is
 an invariant nothing checks.
 
-Ten diagrams from the corpus are pinned as golden files of the compiler's own SVG, rewritten
+Diagrams from the corpus are pinned as golden files of the compiler's own SVG, rewritten
 deliberately when a change is meant. A snapshot that moves without anyone deciding it should is the failure this
 catches; re-blessing one without reading the diff wastes it.
 
@@ -165,7 +172,7 @@ vocabulary — the rule is about the manual.
 
 **Never name an axis by the page.** A **row** and a **column** swap places under `flow right`, so
 a sentence that uses either for something following the flow says the opposite of what it means
-half the time. `apart` counts **lines**, `spans` and `covers` are measured in them, and boxes on
+half the time. `apart` counts **lines** and says so in the statement, `spans` and `covers` are measured in them, and boxes on
 one line are what `sameline` puts there. The same goes for down, up, above, below and further on:
 where a sentence really is about one drawing's orientation — *with the diagram running across the
 page, the bands are rows instead of columns* — it names the flow that makes it true.
@@ -189,6 +196,6 @@ what the word means and when to reach for it. Neither repeats the other.
 from, and the second drawing of a `# without:` pair is that same printed source minus one printed
 line.
 
-Six headers exist — `# title:`, `# note:`, `# about:`, `# without:`, `# see:`, `# theme:` — and
-tests refuse a seventh spelling, a `# without:` naming a line the source lacks, and a `# see:`
+The headers are `# title:`, `# note:`, `# about:`, `# without:`, `# see:` and `# theme:`, and
+tests refuse any other spelling, a `# without:` naming a line the source lacks, and a `# see:`
 naming a file that does not exist.

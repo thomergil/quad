@@ -81,9 +81,9 @@ of them twice is what drifted: two `height / 3`s, one rounded to whole units and
 port a third of a unit off the parallelogram it belonged on.
 
 A curve is the one mark a backend draws with its own primitive rather than from points: SVG has
-an arc, TikZ has one, PDF needs three cubics, and a character grid has none. What is handed down
-is the circle — centre, radius and which way round — so the four are drawing one circle rather
-than four polylines that differ by where each rounded. `Painter::arc` defaults to the path that
+an arc, TikZ has one, PDF needs three cubics, and a character grid has none. The circle is handed down — centre, radius
+and which way round — so the four are drawing one circle rather than four polylines that differ
+by where each rounded. `Painter::arc` defaults to the path that
 holds the arc, which is what a backend with no curve draws.
 
 ## 3. The pipeline is a chain of types
@@ -141,6 +141,28 @@ pub struct RoleMap { … }             // role — deliberately not in Constrain
 `RoleMap` is not reachable from any layout stage. That is I10 made structural: layout cannot let
 a role move a box, because it is never given the roles. The differential test in section 7
 confirms what the types already guarantee.
+
+**Reading an endpoint.** An edge end is a node or a group, and the questions asked of it have
+different right answers: which nodes it reaches, which node the line is drawn to, and which node
+it names where it names one rather than a group. Each is a method on `Document` that matches
+`Endpoint` with no wildcard arm. The answers differ on purpose, so a site that matches the enum
+by hand chooses a reading without recording that it chose, and four sites did, each differently:
+`layer` expanded a group to its members, `place` threw the edge away, `route` narrowed it to the
+first member, and `suggest` skipped it. Every stage now calls a named reading. `place` converts
+an endpoint into its own packing unit, which is the one conversion left outside `quad-model`.
+
+`route` reads an endpoint a fourth way: a group named by an edge joins the nodes in the list of
+footprints the router weighs, as the rule drawn round it, so the edge ends on the region. Those
+entries are ends only and never obstacles — a rule is not ink a line can hide behind, and every
+arrow into a group crosses one to reach what it holds — so the router counts a route as cutting
+through a footprint only for the shapes actually drawn.
+
+That conversion is what let `place` treat a group as one thing. Track assignment is keyed on the
+unit the packer packs rather than on nodes, and it runs once per nesting level, the way
+`pack_within` packs: a group is one unit to what is outside it and a level of its own to what is
+inside. Outermost first, so a level starts from the block the level above gave the group it sits
+in and refines it; a level that ran the other way round would hand a member of a group a track
+the group had not been given yet.
 
 **The theme.** `Theme` holds the grid, the face, the leading, the ink of each role and the ink of
 the diagram's own furniture, and `Theme::from_toml` is the one place a written value becomes one
@@ -224,7 +246,7 @@ graph that still fails, which is what makes a report from it actionable.
 fresh one, comparing bytes. I10 compiles with roles and again with every `role` statement
 stripped, comparing coordinates.
 
-**The ten figures.** Ten sources from the corpus, chosen to cover lanes, roles, groups,
+**The pinned figures.** Sources from the corpus, chosen to cover lanes, roles, groups,
 `covers`, self-loops and parallel edges, each with the compiler's own SVG committed beside the
 test. This is the acceptance suite: it ties the compiler to the examples the design document
 argues from, so a change that moves figure 5 breaks a test. The same test runs `quadc` again in
@@ -232,8 +254,8 @@ a new process and compares the bytes, which is the half of I7 no in-process test
 
 **The conflict corpus.** One source per conflict shape named in section 4.5 — a node in two lanes, a group across two lanes, a group written inside itself, a `covers`
 its subject cannot reach, a `between` whose centre falls in a gutter, a node a `sameline` pulls out
-of its lane, a loop whose two named sides face the same way — each asserting the exact
-diagnostic.
+of its lane, a loop whose two named sides face the same way, an edge naming a group that holds
+no node, a group named where a statement takes nodes — each asserting the exact diagnostic.
 
 Tests are written against the stage signatures in section 3 before the stages are filled in,
 which is possible because those signatures are the contract and nothing in them depends on how a
@@ -277,15 +299,15 @@ another engine. That satisfies section 8.2's rule directly — what paints the t
 measured it — and it is why a shaping engine is not needed for correctness here. Adding one
 changes the numbers in the run, not the contract around it.
 
-## 9. What is built
+## 9. The state of it
 
 The pipeline runs end to end and nothing in this document is owed. `quadc build`, `quadc fmt`,
 `quadc lint`, `quadc suggest` and `quadc why` work; all four backends of section 8.1 step 8
 write; `quad-invariant` enforces I1 to I6 and I9 to I11 on the finished geometry, the same
-registry the property tests call; and the ten figures are golden files checked in a
+registry the property tests call; and the pinned figures are golden files checked in a
 process of their own. `cargo test --workspace` is the whole check scope.
 
-## 10. What this design leaves alone
+## 10. Left alone by this design
 
 The JSON backend is a fifth format `DESIGN.md` does not ask for: it
 writes the finished geometry rather than a drawing, for a tool that draws it itself, and it
@@ -294,7 +316,7 @@ draws quad's marks in the theme quadc was handed rather than working out either 
 `tools/book/build_book.py` is the tool it exists for, and it holds no colour of its own. It reads
 the corpus as it stands: one directory per part, named by that part's `PART.md`, in the order the
 language is learned in — shapes, then two boxes, then placing, arrows, branching and kinds, then
-the structure statements, then the grid and themes, and the worked examples last. Examples that
+the structure statements, then the grid and themes, and the whole diagrams last. Examples that
 follow one another share a page where they fit, so a pair a reader is comparing lands in one
 view; the pagination is decided before anything is drawn, which is how the contents can name the
 page a part opens on. There is no divider page between parts: the running head names the part on
@@ -315,12 +337,12 @@ Incremental and animated re-layout stay out, as section 9 of `DESIGN.md` says.
 The compiler is a chain of seven functions, each taking the last one's output. The types are
 built so that most of the contract cannot be broken: a coordinate is a whole number of grid
 units, a footprint is a whole number of tracks, and the layout code is never handed the colours,
-so it cannot let a colour move a box. What is left over is checked by one module that both the
+so it cannot let a colour move a box. The rest is checked by one module that both the
 compiler and the tests call, so there is one copy of every rule. Layout is written once for all
 four flow directions by working in "along the flow" and "across the flow" rather than in x and
 y, and a group that declares a direction of its own is laid out along that one while the diagram
 places the group. The backends share a walk for the same reason the checks share a registry:
 whatever two of them would otherwise decide separately is decided once above both. The main test
 generates random diagrams and asserts that each one either satisfies every invariant or fails
-with a named conflict, and the ten figures are snapshot tests, so a change that moves any of
+with a named conflict, and the pinned figures are snapshot tests, so a change that moves any of
 them goes red rather than passing unread.

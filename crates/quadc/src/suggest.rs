@@ -1,12 +1,12 @@
 //! `quadc suggest`: the source reordering that would cross fewer edges.
 //!
 //! Section 6.3 binds source order and keeps crossing reduction as an advisor, so this prints a
-//! diff and never writes one. What it searches is the one thing the language lets an author say
+//! diff and never writes one. It searches the one thing the language lets an author say
 //! about order: an `order` statement naming a parent's successors left to right. Every candidate
 //! is compiled and its crossings counted by the compiler itself, so a suggestion is measured
 //! rather than predicted.
 
-use quad_model::{Document, Endpoint, NodeId};
+use quad_model::{Document, NodeId};
 use quad_theme::{Metrics, Theme};
 
 /// How many successors a parent may have before its orderings stop being enumerated.
@@ -15,7 +15,7 @@ use quad_theme::{Metrics, Theme};
 /// parent past the limit is named in the report rather than passed over silently.
 const MOST_SUCCESSORS: usize = 5;
 
-/// What `suggest` found.
+/// A reordering `suggest` found, and what it costs.
 pub struct Suggestion {
     pub before: usize,
     pub after: usize,
@@ -124,7 +124,13 @@ fn successors_of(document: &Document) -> Vec<(NodeId, Vec<NodeId>)> {
     let mut taken = vec![false; document.nodes.len()];
     for id in document.edge_ids() {
         let edge = document.edge(id);
-        let (Endpoint::Node(from), Endpoint::Node(to)) = (edge.from, edge.to) else { continue };
+        // `order` names one node's successors, so it cannot reorder an edge naming a group.
+        // `place` reads that same edge as an edge to the whole group and reserves a block for it.
+        let (Some(from), Some(to)) =
+            (document.endpoint_node(edge.from), document.endpoint_node(edge.to))
+        else {
+            continue;
+        };
         if from == to || taken[to.index()] {
             continue;
         }

@@ -1,12 +1,12 @@
 # quad
 
-**quad is a small language for flow diagrams. You write the boxes and the arrows; quad works out where everything goes and lines it up.**
+**quad is a small language for flow diagrams. You write the boxes and the arrows; quad works out where everything goes and lines it up on a grid.**
 
 Diagrams rot. You add one box and spend ten minutes dragging the others around. You hand the file to a graph layout tool and everything jumps. Labels of different lengths give you boxes of different widths. Arrows come out almost straight. Gaps come out almost even.
 
 quad puts everything on a grid. One box size, one gap, integer coordinates from the first statement to the last line of SVG.
 
-![A release pipeline drawn as six boxes, the main path straight down the page and a red branch to one side](site/img/release.png)
+![A release pipeline, the main path straight down the page and a red branch to one side](site/img/release.png)
 
 *A release pipeline.*
 
@@ -33,9 +33,9 @@ order green: sign notify
 role error { notify, green -> notify }
 ```
 
-`box`, `choice` and `end` draw the shapes. `->` draws an arrow, and a word after a colon labels it. `sameline` is what keeps the main path straight. `role error` marks the branch that goes wrong; the colour for it lives in a theme file.
+`box`, `choice` and `end` draw the shapes. `->` draws an arrow, and a word after a colon labels it. `sameline` keeps the main path straight. `role error` marks the branch that goes wrong; the colour for it lives in a theme file.
 
-## What you write
+## No coordinates, anywhere
 
 There are no coordinates anywhere in the language. `samestep` puts boxes in the same step. `apart` says how far apart two of them sit. `between` puts a box in the middle of others. Turn the whole thing sideways with `flow right` and they all still hold.
 
@@ -58,7 +58,7 @@ ingest -> pa -> ea -> sa -> merge
 ingest -> pb -> eb -> sb -> merge
 sameline pa ea sa
 sameline pb eb sb
-apart pa pb: 2 tracks
+apart pa pb: 2 lines
 between pa pb: ingest
 between pa pb: merge
 ```
@@ -69,7 +69,7 @@ between pa pb: merge
 
 ![An incident review drawn across three swimlanes](site/img/incident.png)
 
-*Three lanes, six shapes, an arrow back onto the box it left, and one red branch.*
+*Lanes for who does what, every shape the language draws, an arrow back onto the box it left, and a branch marked as the one that goes wrong.*
 
 ```
 diagram "Incident review" { flow down }
@@ -143,7 +143,7 @@ lane bank     "Bank"     { authorize }
 role error { recovery, authorize -> recovery }
 ```
 
-## How does it work?
+## How it works
 
 ### One box size
 
@@ -157,7 +157,7 @@ Positions are whole grid units until the last step. Arrows meet boxes exactly, a
 
 Ask for two things that can't both be true and quad stops and points at both lines. It won't quietly pick one and drop the other.
 
-## What it doesn't do
+## quad doesn't do very much
 
 quad isn't a drawing program and it won't lay out an arbitrary graph. Hand it a hairball and you get a hairball. It draws flow diagrams: things that happen in an order, with branches, sometimes in lanes. If that's not what you have, use Graphviz.
 
@@ -196,5 +196,5 @@ cargo build --release
 
 ## Read on
 
-- [The manual](docs/quad-book.pdf) — A tutorial, front to back: 133 worked examples over 13 parts.
-- [The design](docs/quad-design.md) — What the language promises, invariant by invariant.
+- [quad manual](docs/quad-book.pdf) — a tutorial in 133 examples
+- [quad language design](docs/quad-design.md)

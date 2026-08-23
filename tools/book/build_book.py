@@ -55,7 +55,7 @@ BODY = "Helvetica"
 BOLD = "Helvetica-Bold"
 MONO = "Courier"
 
-# What a role is drawn as. The source says what a thing is; this decides how it looks, which is
+# The ink a role is drawn in. The source says what a thing is; this decides how it looks, which is
 # the theme's job rather than the diagram's.
 def rgb(hex_colour):
     """A colour quadc resolved, as reportlab wants it."""
@@ -155,7 +155,7 @@ def corpus():
 def geometry(name, body, theme=None):
     """The layout quadc produced from the source this page prints, as JSON.
 
-    What is compiled is the text the page shows, written out and handed to quadc, so the drawing
+    The text the page shows is what gets compiled, written out and handed to quadc, so the drawing
     on a page cannot be of anything but the source on it.
     """
     with tempfile.TemporaryDirectory() as scratch:

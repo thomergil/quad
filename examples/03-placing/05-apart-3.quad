@@ -7,4 +7,4 @@ box near "Near"
 box far "Far"
 parent -> near
 parent -> far
-apart near far: 3 tracks
+apart near far: 3 lines

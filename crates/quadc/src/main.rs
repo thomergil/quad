@@ -192,11 +192,29 @@ fn why(path: &str, wanted: &str, theme: &Theme) -> Result<Vec<u8>, String> {
     let ast = quad_syntax::parse(&source).map_err(|e| report(path, &source, &Error::Syntax(e)))?;
     let resolved =
         quad_model::resolve(&ast).map_err(|e| report(path, &source, &Error::Conflict(e)))?;
-    let index = resolved
-        .document
-        .node_ids()
-        .find(|id| resolved.document.node(*id).name == wanted)
-        .ok_or_else(|| format!("nothing in {path} is called `{wanted}`"))?;
+    let document = &resolved.document;
+    let index = match document.node_ids().find(|id| document.node(*id).name == wanted) {
+        Some(index) => index,
+        // A name the file declares is not a name the file does not have. `why` reports where a
+        // box sits, so anything else is answered by saying what it is.
+        None => {
+            let is = if document.groups.iter().any(|group| group.name == wanted) {
+                Some("a group")
+            } else if document.lanes.iter().any(|lane| lane.name == wanted) {
+                Some("a lane")
+            } else if document.edges.iter().any(|edge| edge.name.as_deref() == Some(wanted)) {
+                Some("an arrow")
+            } else if document.kinds.iter().any(|kind| kind.name == wanted) {
+                Some("a kind")
+            } else {
+                None
+            };
+            return Err(match is {
+                Some(is) => format!("`{wanted}` is {is}; `why` says where a box sits"),
+                None => format!("nothing in {path} is called `{wanted}`"),
+            });
+        }
+    };
 
     let (verified, ..) = compile(path, theme)?;
     let layout = verified.layout();

@@ -106,6 +106,27 @@ impl Flow {
     }
 
     /// The gap between consecutive tracks.
+    /// The clearance a group's rule stands off its members by, on each page axis.
+    ///
+    /// Half the gap the rule sits in, less the unit that keeps two of them apart: half of it
+    /// exactly puts two regions a gap apart on one line, and the two then read as one region with
+    /// a line across it rather than as two, with no room between them for an arrow to be drawn.
+    ///
+    /// The terminal backend takes its character cell from this, so a rule is one cell clear of
+    /// what it holds however the grid is set and the two never collapse into one row.
+    pub fn clearance(self, grid: &Grid) -> (Units, Units) {
+        // Two units: enough air to read the rule as the region's own, and little enough that the
+        // gap it sits in still holds an arrow between two regions — at half the gap the two rules
+        // ate it and the arrow between them was a head with no line.
+        let clear = |gap: Units| Units(gap.get().min(4) / 2).max(Units(1));
+        let (across, along) = (clear(self.across_gap(grid)), clear(self.along_gap(grid)));
+        if self.0.is_vertical() {
+            (across, along)
+        } else {
+            (along, across)
+        }
+    }
+
     pub fn across_gap(self, grid: &Grid) -> Units {
         if self.0.is_vertical() {
             grid.gutter

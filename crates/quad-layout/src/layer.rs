@@ -2,7 +2,7 @@
 
 use crate::measure::Sized;
 use quad_geom::Ranks;
-use quad_model::{Conflict, ConflictKind, Document, Endpoint, NodeId, Reason};
+use quad_model::{Conflict, ConflictKind, Document, NodeId, Reason};
 
 /// The document with a rank for every node.
 #[derive(Clone, Debug)]
@@ -48,7 +48,7 @@ pub fn layer(sized: Sized) -> Result<Ranked, Conflict> {
     let limit = count.saturating_mul(2) + 2;
     for pass in 0..=limit {
         let mut moved = false;
-        for &(from, to) in &edges {
+        for &Step { from, to } in &edges {
             let wanted = rank[from.index()] + Ranks(1);
             if rank[to.index()] < wanted {
                 rank[to.index()] = wanted;
@@ -86,17 +86,17 @@ pub fn layer(sized: Sized) -> Result<Ranked, Conflict> {
 ///
 /// A self-loop is lifted out here and restored in routing, because a self-loop is not a cycle.
 /// An edge naming a group applies to every member, since a group is placed as one unit.
-fn forward_edges(document: &Document, turned: &Turned) -> Vec<(NodeId, NodeId)> {
+fn forward_edges(document: &Document, turned: &Turned) -> Vec<Step> {
     let mut pairs = Vec::new();
     for id in document.edge_ids() {
         let edge = document.edge(id);
-        for from in members_of(document, edge.from) {
-            for to in members_of(document, edge.to) {
+        for from in document.endpoint_nodes(edge.from) {
+            for to in document.endpoint_nodes(edge.to) {
                 // An edge between two members of a group that declares its own flow is internal
                 // to that group, and the group lays its members out itself (section 5.4). The
                 // layering outside sees the group as one unit.
                 if from != to && !turned.holds_both(document, from, to) {
-                    pairs.push((from, to));
+                    pairs.push(Step { from, to });
                 }
             }
         }
@@ -104,17 +104,17 @@ fn forward_edges(document: &Document, turned: &Turned) -> Vec<(NodeId, NodeId)> 
     break_cycles(document.nodes.len(), pairs)
 }
 
-fn members_of(document: &Document, endpoint: Endpoint) -> Vec<NodeId> {
-    match endpoint {
-        Endpoint::Node(id) => vec![id],
-        Endpoint::Group(id) => document.group_nodes(id),
-    }
+/// One edge as the layering reads it: a pair, the second end a rank after the first.
+#[derive(Clone, Copy)]
+struct Step {
+    from: NodeId,
+    to: NodeId,
 }
 
 /// The groups that declare their own flow, and where each of their members sits inside them.
 ///
 /// Section 5.4 lets a group carry a direction of its own, and section 4.5 makes I4 hold inside
-/// it independently. What that comes to is one rule: the group lays its members out along its own
+/// it independently. That comes to one rule: the group lays its members out along its own
 /// flow, and the diagram's layering places the group rather than the members.
 struct Turned {
     /// One entry per group that declares a flow: its members, and each member's place along the
@@ -222,16 +222,16 @@ fn along_the_group(
     flow: quad_geom::Flow,
     diagram: quad_geom::Flow,
 ) -> Vec<i32> {
-    let inside: Vec<(NodeId, NodeId)> = document
+    let inside: Vec<Step> = document
         .edge_ids()
         .map(|id| document.edge(id))
-        .filter_map(|edge| match (edge.from, edge.to) {
-            (Endpoint::Node(from), Endpoint::Node(to))
-                if from != to && members.contains(&from) && members.contains(&to) =>
-            {
-                Some((from, to))
-            }
-            _ => None,
+        .filter_map(|edge| {
+            // A group's own flow lays out the nodes it holds, and an edge naming a group is an
+            // edge to that whole group rather than a step inside this one.
+            let (from, to) =
+                (document.endpoint_node(edge.from)?, document.endpoint_node(edge.to)?);
+            (from != to && members.contains(&from) && members.contains(&to))
+                .then_some(Step { from, to })
         })
         .collect();
     let inside = break_cycles(document.nodes.len(), inside);
@@ -239,7 +239,7 @@ fn along_the_group(
     let mut depth: Vec<i32> = vec![0; document.nodes.len()];
     for _ in 0..=members.len() {
         let mut moved = false;
-        for &(from, to) in &inside {
+        for &Step { from, to, .. } in &inside {
             if depth[to.index()] < depth[from.index()] + 1 {
                 depth[to.index()] = depth[from.index()] + 1;
                 moved = true;
@@ -278,7 +278,7 @@ fn increasing_track(diagram: quad_geom::Flow) -> quad_geom::Direction {
 ///
 /// Source order is the tie-break section 6.3 makes binding, so the same source always loses the
 /// same edges and I7 holds.
-fn break_cycles(count: usize, pairs: Vec<(NodeId, NodeId)>) -> Vec<(NodeId, NodeId)> {
+fn break_cycles(count: usize, pairs: Vec<Step>) -> Vec<Step> {
     #[derive(Clone, Copy, PartialEq)]
     enum Mark {
         Unseen,
@@ -287,8 +287,8 @@ fn break_cycles(count: usize, pairs: Vec<(NodeId, NodeId)>) -> Vec<(NodeId, Node
     }
 
     let mut out_edges: Vec<Vec<usize>> = vec![Vec::new(); count];
-    for (index, (from, _)) in pairs.iter().enumerate() {
-        out_edges[from.index()].push(index);
+    for (index, step) in pairs.iter().enumerate() {
+        out_edges[step.from.index()].push(index);
     }
 
     let mut mark = vec![Mark::Unseen; count];
@@ -309,7 +309,7 @@ fn break_cycles(count: usize, pairs: Vec<(NodeId, NodeId)>) -> Vec<(NodeId, Node
             }
             stack.push((node, next + 1));
             let edge = out_edges[node][next];
-            let target = pairs[edge].1.index();
+            let target = pairs[edge].to.index();
             match mark[target] {
                 Mark::OnStack => dropped[edge] = true,
                 Mark::Unseen => {
@@ -321,7 +321,7 @@ fn break_cycles(count: usize, pairs: Vec<(NodeId, NodeId)>) -> Vec<(NodeId, Node
         }
     }
 
-    pairs.into_iter().zip(dropped).filter(|(_, cut)| !cut).map(|(pair, _)| pair).collect()
+    pairs.into_iter().zip(dropped).filter(|(_, cut)| !cut).map(|(step, _)| step).collect()
 }
 
 /// Names two `samestep` statements that cannot both hold.
@@ -360,6 +360,18 @@ mod tests {
             .find(|id| ranked.document().node(*id).name == name)
             .expect("the node exists");
         ranked.rank[id.index()].get()
+    }
+
+    /// An arrow naming a group is a step like any other: the room it needs comes from the rule
+    /// standing close to what it holds, not from a rank nothing sits on.
+    #[test]
+    fn two_regions_an_arrow_joins_sit_one_step_apart() {
+        let ranked = ranked(
+            "box a\nbox b\na -> b\nbox c\nbox d\nc -> d\nfirst -> second\n\
+             group first \"First\" { a b }\ngroup second \"Second\" { c d }",
+        );
+        assert_eq!(rank_of(&ranked, "b"), 1, "the first region ends on rank 1");
+        assert_eq!(rank_of(&ranked, "c"), 2, "the second starts on the next");
     }
 
     #[test]

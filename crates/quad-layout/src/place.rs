@@ -8,9 +8,9 @@
 use crate::layer::Ranked;
 use quad_geom::{AxisExtent, Ranks, Tracks};
 use quad_model::{
-    Conflict, ConflictKind, Document, GroupId, Member, NodeId, Reason, SideChoice,
+    Conflict, ConflictKind, Document, Endpoint, GroupId, Member, NodeId, Reason, SideChoice,
 };
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 
 /// The document with a track and a track span for every node.
 #[derive(Clone, Debug)]
@@ -37,7 +37,7 @@ impl Placed {
     }
 }
 
-/// What a constraint asks for, before anything decides whether it can have it.
+/// A constraint's request, before anything decides whether it can have it.
 #[derive(Clone)]
 struct Want {
     track: i32,
@@ -49,7 +49,7 @@ struct Want {
 /// Section 5.4 places a group as one unit with its members contiguous, so a group is packed as
 /// one item and its members are packed inside the tracks it took. Nothing outside a group can
 /// then land in the middle of it, because those tracks are taken before anything else is placed.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 enum Item {
     Node(NodeId),
     Group(GroupId),
@@ -157,7 +157,7 @@ impl Placer {
         self.want_from_subtrees();
         self.tie_and_pack();
 
-        let reading_tracks: [ReadsTracks; 2] =
+        let reading_tracks: &[ReadsTracks] = &
             [Placer::want_from_apart, Placer::want_from_between];
         for rule in reading_tracks {
             rule(self)?;
@@ -186,8 +186,9 @@ impl Placer {
 
     /// Centres what each band holds in the room the band was given.
     ///
-    /// Every lane is as wide as the widest one needed (I9), so a lane with less in it has room to
-    /// spare, and its contents against one edge read as a mistake rather than as space. The whole
+    /// A lane is as wide as its own members need, so one whose widest rank is narrower than the
+    /// band it was given has room to spare, and its contents against one edge read as a mistake
+    /// rather than as space. The whole
     /// band moves together — everything whose tracks fall in it, whether a lane named it or not —
     /// so every gap and every along inside the band comes through unchanged. That is the global
     /// freedom section 4.5 allows rather than a nudge on any one node.
@@ -244,15 +245,13 @@ impl Placer {
         Ok(())
     }
 
-    /// Refuses an `sameline` whose members did not all end on one track.
+    /// Refuses a `sameline` whose members did not all end on one track.
     ///
-    /// Both statements promise a track shared by everything they name, so two members that could
-    /// not take it is two statements that cannot both hold rather than a picture where the
-    /// promise quietly did not apply.
+    /// The statement promises a track shared by everything it names, so a member that could not
+    /// take it is two statements that cannot both hold rather than a picture where the promise
+    /// quietly did not apply.
     fn check_same_line_holds(&self) -> Result<(), Conflict> {
-        let tracks = &self.document().constraints.tracks;
-        let rules = tracks.same_line.iter().map(|rule| ("sameline", rule));
-        for (statement, rule) in rules {
+        for rule in &self.document().constraints.tracks.same_line {
             let Some(first) = rule.value.first() else { continue };
             let track = self.track[first.index()];
             let Some(stray) = rule.value.iter().find(|n| self.track[n.index()] != track) else {
@@ -260,7 +259,6 @@ impl Placer {
             };
             return Err(Conflict::new(
                 ConflictKind::ColumnCannotHold {
-                    statement,
                     first: self.document().node(*first).name.clone(),
                     second: self.document().node(*stray).name.clone(),
                 },
@@ -337,6 +335,21 @@ impl Placer {
         if slot.is_none() || reason.is_some() {
             *slot = Some(Want { track: track.max(0), reason });
         }
+    }
+
+    /// A level's request, which the level inside it may say better.
+    ///
+    /// Only over a want this rule left itself: an outer level asks for a group's block start as
+    /// a placeholder for every member, and the level inside the group knows where each of them
+    /// goes. A lane's want is somebody else's and stands, which is why this is not `ask`.
+    fn refine(&mut self, node: NodeId, track: i32, mine: &mut [bool]) {
+        if mine[node.index()] {
+            self.want[node.index()] = Some(Want { track: track.max(0), reason: None });
+            return;
+        }
+        let asked = self.want[node.index()].is_none();
+        self.ask(node, track, None);
+        mine[node.index()] = asked;
     }
 
     /// Gives every lane the tracks its own members need (section 4.4).
@@ -504,128 +517,210 @@ impl Placer {
     /// diagram — a node lands beside its neighbour's subtree with no room for an edge to leave
     /// between them, however much space the page has.
     ///
-    /// A parent sits at the centre of its own block, which is the centring rule: where the block
-    /// is an even number of tracks the centre falls in a gutter, and the node takes the track
-    /// toward its first successor in source order.
+    /// A parent sits at the centre of its own block, by the rule `hand_out_block` applies.
     fn want_from_subtrees(&mut self) {
-        let successors = self.successors();
-        let mut width = vec![0i32; self.document().nodes.len()];
-        let mut claimed = vec![false; self.document().nodes.len()];
-
-        // A node belongs to the first parent that reaches it in source order, so a node two
-        // branches share is counted once and the second branch does not reserve it twice.
-        let roots: Vec<NodeId> = self.roots(&successors, &mut claimed);
-        for root in &roots {
-            self.measure_subtree(*root, &successors, &mut width, &mut claimed);
-        }
-
-        let mut claimed_again = vec![false; self.document().nodes.len()];
-        let mut next_block = 0;
-        for root in roots {
-            if claimed_again[root.index()] {
-                continue;
-            }
-            self.hand_out_block(root, next_block, &successors, &width, &mut claimed_again);
-            next_block += width[root.index()];
+        // One level at a time, the way `pack_within` packs: a group is one unit to what is
+        // outside it and a whole level of its own to what is inside. Outermost first, so a
+        // level starts from the block the level above gave the group it sits in, and refines it.
+        let mut mine = vec![false; self.document().nodes.len()];
+        self.subtrees_within(None, &mut mine);
+        let mut levels: Vec<GroupId> = self.group_ids();
+        levels.sort_by_key(|id| self.document().groups_of_group(*id).len());
+        for group in levels {
+            self.subtrees_within(Some(group), &mut mine);
         }
     }
 
-    /// Each node's successors, in source order, each counted under one parent only.
-    fn successors(&self) -> IndexMap<NodeId, Vec<NodeId>> {
-        let mut out: IndexMap<NodeId, Vec<NodeId>> = IndexMap::new();
+    /// Blocks for the units sitting directly inside `inside`, or at the top level for `None`.
+    fn subtrees_within(&mut self, inside: Option<GroupId>, mine: &mut [bool]) {
+        // Where the level above put the group this one is inside. Blocks here are handed out
+        // from there, so refining a member never moves it out of the room the group was given.
+        let base = match inside {
+            None => 0,
+            Some(group) => self
+                .document()
+                .group_nodes(group)
+                .iter()
+                .filter_map(|node| self.want[node.index()].as_ref().map(|want| want.track))
+                .min()
+                .unwrap_or(0),
+        };
+        let successors = self.successors_within(inside);
+        let mut width: IndexMap<Item, i32> = IndexMap::new();
+        let mut seen: IndexSet<Item> = IndexSet::new();
+
+        // A unit belongs to the first parent that reaches it in source order, so a unit two
+        // branches share is counted once and the second branch does not reserve it again.
+        let roots = self.roots_within(inside, &successors);
+        for root in &roots {
+            self.measure_subtree(*root, &successors, &mut width, &mut seen);
+        }
+
+        let mut handed: IndexSet<Item> = IndexSet::new();
+        let mut next_block = base;
+        for root in roots {
+            if handed.contains(&root) {
+                continue;
+            }
+            self.hand_out_block(root, next_block, &successors, &width, &mut handed, mine);
+            next_block += width[&root];
+        }
+    }
+
+    /// The unit an endpoint belongs to at one nesting level, or `None` where it is outside it.
+    ///
+    /// A group endpoint reads through any member: at the level the group itself sits on, the
+    /// unit is that group, and deeper out it is whatever encloses it there.
+    fn unit_at(&self, endpoint: Endpoint, inside: Option<GroupId>) -> Option<Item> {
+        let node = self.document().endpoint_anchor(endpoint)?;
+        self.item_under(node, inside)
+    }
+
+    /// Each unit's successors at one nesting level, in source order, each counted under one
+    /// parent only.
+    ///
+    /// An edge whose two ends land on one unit is internal to it — two boxes of one group, seen
+    /// from outside — and the level inside that group is where it says anything.
+    fn successors_within(&self, inside: Option<GroupId>) -> IndexMap<Item, Vec<Item>> {
+        let mut out: IndexMap<Item, Vec<Item>> = IndexMap::new();
         let mut taken = vec![false; self.document().nodes.len()];
         for id in self.document().edge_ids() {
             let edge = self.document().edge(id);
-            let (quad_model::Endpoint::Node(from), quad_model::Endpoint::Node(to)) =
-                (edge.from, edge.to)
+            let (Some(from), Some(to)) =
+                (self.unit_at(edge.from, inside), self.unit_at(edge.to, inside))
             else {
                 continue;
             };
-            let later = self.ranked.rank[to.index()] > self.ranked.rank[from.index()];
-            if from == to || !later || taken[to.index()] {
+            if from == to || !self.runs_forward(edge.to, edge.from) || self.claimed(to, &taken) {
                 continue;
             }
-            taken[to.index()] = true;
+            for node in self.nodes_in(to) {
+                taken[node.index()] = true;
+            }
             out.entry(from).or_default().push(to);
         }
         // `order` names the left-to-right order of one parent's successors, and the blocks are
         // handed out in that order, so this is where it applies.
         for rule in &self.document().constraints.order.orders {
             let (parent, wanted) = &rule.value;
-            if let Some(children) = out.get_mut(parent) {
+            if let Some(children) = out.get_mut(&Item::Node(*parent)) {
                 children.sort_by_key(|child| {
-                    wanted.iter().position(|id| id == child).unwrap_or(usize::MAX)
+                    wanted.iter().position(|id| *child == Item::Node(*id)).unwrap_or(usize::MAX)
                 });
             }
         }
         out
     }
 
-    /// The nodes nothing claims as a successor, in source order.
-    fn roots(&self, successors: &IndexMap<NodeId, Vec<NodeId>>, claimed: &mut [bool]) -> Vec<NodeId> {
-        let mut is_successor = vec![false; self.document().nodes.len()];
-        for children in successors.values() {
-            for child in children {
-                is_successor[child.index()] = true;
-            }
+    /// Every node a unit holds: itself, or the whole group.
+    fn nodes_in(&self, item: Item) -> Vec<NodeId> {
+        match item {
+            Item::Node(id) => vec![id],
+            Item::Group(id) => self.document().group_nodes(id),
         }
-        claimed.iter_mut().for_each(|seen| *seen = false);
-        self.document().node_ids().filter(|id| !is_successor[id.index()]).collect()
     }
 
-    /// How many tracks a subtree needs: its own width, or its children's put together.
+    /// Whether every node of `item` already belongs to a parent.
+    fn claimed(&self, item: Item, taken: &[bool]) -> bool {
+        self.nodes_in(item).iter().all(|node| taken[node.index()])
+    }
+
+    /// Whether the edge runs forward, judged on the ends the author wrote.
+    ///
+    /// The ends rather than the units around them: a group two levels out may hold something on
+    /// an earlier rank than the end itself, and that says nothing about this edge.
+    fn runs_forward(&self, later: Endpoint, earlier: Endpoint) -> bool {
+        let first_rank = |endpoint: Endpoint| {
+            self.document()
+                .endpoint_nodes(endpoint)
+                .into_iter()
+                .map(|n| self.ranked.rank[n.index()].get())
+                .min()
+        };
+        match (first_rank(later), first_rank(earlier)) {
+            (Some(a), Some(b)) => a > b,
+            _ => false,
+        }
+    }
+
+    /// The units at one nesting level that nothing claims as a successor, in source order.
+    fn roots_within(
+        &self,
+        inside: Option<GroupId>,
+        successors: &IndexMap<Item, Vec<Item>>,
+    ) -> Vec<Item> {
+        let is_successor: IndexSet<Item> = successors.values().flatten().copied().collect();
+        let mut out: IndexSet<Item> = IndexSet::new();
+        for node in self.document().node_ids() {
+            let Some(item) = self.item_under(node, inside) else { continue };
+            if !is_successor.contains(&item) {
+                out.insert(item);
+            }
+        }
+        out.into_iter().collect()
+    }
+
+    /// How many tracks a subtree needs: the larger of its own width and its children's together.
     fn measure_subtree(
         &self,
-        node: NodeId,
-        successors: &IndexMap<NodeId, Vec<NodeId>>,
-        width: &mut [i32],
-        seen: &mut [bool],
+        item: Item,
+        successors: &IndexMap<Item, Vec<Item>>,
+        width: &mut IndexMap<Item, i32>,
+        seen: &mut IndexSet<Item>,
     ) -> i32 {
-        if seen[node.index()] {
+        if !seen.insert(item) {
             return 0;
         }
-        seen[node.index()] = true;
-        let mine = self.span[node.index()].max(1);
         let children: i32 = successors
-            .get(&node)
-            .map(|children| {
-                children
-                    .iter()
-                    .map(|child| self.measure_subtree(*child, successors, width, seen))
-                    .sum()
-            })
-            .unwrap_or(0);
-        width[node.index()] = mine.max(children);
-        width[node.index()]
+            .get(&item)
+            .cloned()
+            .unwrap_or_default()
+            .iter()
+            .map(|child| self.measure_subtree(*child, successors, width, seen))
+            .sum();
+        let needed = self.own_width(item).max(children);
+        width.insert(item, needed);
+        needed
     }
 
-    /// Places a subtree in the block starting at `first`, and its children in blocks of theirs.
+    /// The tracks a unit takes on its own: a node's span, or the room a region needs.
+    fn own_width(&self, item: Item) -> i32 {
+        match item {
+            Item::Node(node) => self.span[node.index()].max(1),
+            Item::Group(group) => self.group_width[group.index()].max(1),
+        }
+    }
+
+    /// Places a subtree in the block starting at `first`, and each child in a block of its own.
     fn hand_out_block(
         &mut self,
-        node: NodeId,
+        item: Item,
         first: i32,
-        successors: &IndexMap<NodeId, Vec<NodeId>>,
-        width: &[i32],
-        seen: &mut [bool],
+        successors: &IndexMap<Item, Vec<Item>>,
+        width: &IndexMap<Item, i32>,
+        seen: &mut IndexSet<Item>,
+        mine: &mut [bool],
     ) {
-        if seen[node.index()] {
+        if !seen.insert(item) {
             return;
         }
-        seen[node.index()] = true;
 
-        // The node sits at the centre of its own block. Where the room either side of it is an
-        // odd number of tracks the centre falls in a gutter, and it takes the track toward its
-        // first successor, which is the side the block was filled from.
-        let block = width[node.index()].max(1);
-        let mine = self.span[node.index()].max(1);
-        self.ask(node, first + (block - mine) / 2, None);
+        // The unit sits at the centre of its own block. Where the room left over is an odd
+        // number of tracks the centre falls in a gutter, and it takes the track toward its first
+        // successor, which is the side the block was filled from.
+        let block = width[&item];
+        let at = first + (block - self.own_width(item)) / 2;
+        // A group is placed through its members: `wanted` takes the lowest track any of them
+        // asked for, so asking every member for the block start asks the region for it. The
+        // level inside the group refines those asks, which is why this one does not hold them.
+        for node in self.nodes_in(item) {
+            self.refine(node, at, mine);
+        }
 
         let mut next = first;
-        if let Some(children) = successors.get(&node) {
-            for child in children {
-                self.hand_out_block(*child, next, successors, width, seen);
-                next += width[child.index()].max(1);
-            }
+        for child in successors.get(&item).cloned().unwrap_or_default() {
+            self.hand_out_block(child, next, successors, width, seen, mine);
+            next += width[&child];
         }
     }
 
@@ -727,7 +822,7 @@ impl Placer {
         match item {
             Item::Node(node) => {
                 let want = self.wanted(item);
-                let width = self.span[node.index()].max(1);
+                let width = self.own_width(item);
                 let at = Self::free_at(taken, want.track, width, bounds);
                 self.why[node.index()] = want.reason;
                 self.track[node.index()] = at;
@@ -753,7 +848,7 @@ impl Placer {
         }
     }
 
-    /// What an item asks for: a node's own want, or the leftmost its members asked for.
+    /// An item's request: a node's own want, or the leftmost its members asked for.
     fn wanted(&self, item: Item) -> Want {
         match item {
             Item::Node(node) => {
@@ -778,9 +873,12 @@ impl Placer {
     fn first_node_in(&self, item: Item) -> NodeId {
         match item {
             Item::Node(node) => node,
-            Item::Group(group) => {
-                self.document().group_nodes(group).first().copied().unwrap_or(NodeId(0))
-            }
+            Item::Group(group) => self
+                .document()
+                .group_nodes(group)
+                .first()
+                .copied()
+                .expect("an item is built from a node on the rank, so its group holds one"),
         }
     }
 
@@ -801,7 +899,7 @@ impl Placer {
         out
     }
 
-    /// What a node counts as when packing the tracks directly inside `inside`: itself, or the
+    /// The unit a node counts as when packing the tracks directly inside `inside`: itself, or the
     /// outermost group between the two. `None` where the node is not inside `inside` at all.
     fn item_under(&self, node: NodeId, inside: Option<GroupId>) -> Option<Item> {
         let nesting = self.document().groups_of(node);
@@ -825,7 +923,7 @@ impl Placer {
             let mut needed = 0;
             for item in self.items_on(Ranks(rank), Some(group)) {
                 needed += match item {
-                    Item::Node(node) => self.span[node.index()].max(1),
+                    Item::Node(_) => self.own_width(item),
                     Item::Group(inner) => self.measure_group(inner),
                 };
             }
@@ -956,6 +1054,54 @@ mod tests {
         placed.track_span[id.index()]
     }
 
+    /// A node pointing at a group stands over the region rather than over the box the line
+    /// reaches, which is the box declared first (section 5.4).
+    ///
+    /// Three members, because over two the centre and the first member are the same track and a
+    /// test over two passes with the centring deleted.
+    #[test]
+    fn a_node_pointing_at_a_group_centres_over_it() {
+        let placed = placed(
+            "box source\nbox a\nbox b\nbox c\nsource -> trio\ngroup trio \"Trio\" { a b c }",
+        );
+        assert_eq!(track_of(&placed, "source"), track_of(&placed, "b"), "not over the region");
+    }
+
+    /// Two groups joined by an arrow line up, because each is one unit and the unit that points
+    /// reserves the room the other needs.
+    #[test]
+    fn an_arrow_between_two_groups_lines_the_regions_up() {
+        let placed = placed(
+            "box a\nbox b\nbox x\nbox y\na -> b\nx -> y\none -> two\n\
+             group one \"One\" { a b }\ngroup two \"Two\" { x y }",
+        );
+        assert_eq!(track_of(&placed, "a"), track_of(&placed, "x"), "the regions start apart");
+    }
+
+    /// However deep the group is written, what points at it stands over it.
+    ///
+    /// Where the region reaches the pointing box's own rank there is no centred track to stand
+    /// on — I11 keeps a non-member out of the region — and the box stands beside it instead.
+    #[test]
+    fn a_node_pointing_at_a_nested_group_centres_over_it() {
+        let placed = placed(
+            "box source\nbox a\nbox b\nbox c\nsource -> inner\n\
+             group inner \"In\" { a b c }\ngroup outer \"Out\" { inner }",
+        );
+        assert_eq!(track_of(&placed, "source"), track_of(&placed, "b"), "not over the region");
+    }
+
+    /// A box inside a group still centres over its own successors: naming a group somewhere in
+    /// the file must not stop the default rule applying to the boxes inside it.
+    #[test]
+    fn a_node_inside_a_group_still_centres_over_its_successors() {
+        let placed = placed(
+            "box top\nbox a\nbox b\nbox c\ntop -> a\ntop -> b\ntop -> c\n\
+             group held \"Held\" { top a b c }",
+        );
+        assert_eq!(track_of(&placed, "top"), track_of(&placed, "b"), "not over its successors");
+    }
+
     #[test]
     fn a_chain_stacks_on_one_track() {
         let placed = placed("a -> b -> c");
@@ -1021,7 +1167,7 @@ box near
 box far
 ingest -> near
 ingest -> far
-apart near far: 2 tracks
+apart near far: 2 lines
 between near far: ingest
 "#,
         );
@@ -1041,7 +1187,7 @@ pa -> ea
 pb -> eb
 sameline pa ea
 sameline pb eb
-apart pa pb: 2 tracks
+apart pa pb: 2 lines
 "#,
         );
         assert_eq!(track_of(&placed, "pb"), track_of(&placed, "eb"), "the alignment still holds");
@@ -1050,7 +1196,7 @@ apart pa pb: 2 tracks
 
     #[test]
     fn apart_holds_the_distance_it_was_given() {
-        let placed = placed("box a\nbox b\nbox p\np -> a\np -> b\napart a b: 2 tracks");
+        let placed = placed("box a\nbox b\nbox p\np -> a\np -> b\napart a b: 2 lines");
         assert_eq!(track_of(&placed, "b") - track_of(&placed, "a"), 2);
     }
 

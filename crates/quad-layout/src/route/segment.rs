@@ -1,4 +1,4 @@
-//! What one axis-parallel segment does to another, and to a footprint.
+//! How one axis-parallel segment meets another, and a footprint.
 //!
 //! Every route is a run of these, so the questions the router asks about a candidate — does it
 //! cut through a node, does it cross something already routed, does it share a channel — are all

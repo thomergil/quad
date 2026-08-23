@@ -7,3 +7,6 @@
 cc 65dfc0f9a88cea5700bd92c2ce0cb9b2177bb7c97fb1d48a61afe909d514a5fe # shrinks to diagram = Diagram { flow: "down", nodes: [("box", "n0"), ("box", "n1")], edges: [(1, 0, "->"), (0, 0, "->"), (1, 0, "->")], intent: [] }
 cc cb2a1164eabe139b73964b9ca41b34e644d11683ba842e926348c68a74a93efe # shrinks to diagram = Diagram { flow: "down", nodes: [("box", "n0"), ("box", "n1")], edges: [], intent: ["lane l0 \"L\" { n0 }"] }
 cc ecc08c09534ac5b5d52065ee38cc2e3b984893cdbce1bf617f468373293c9d24 # shrinks to diagram = Diagram { flow: "up", nodes: [("box", "n0"), ("mark", "n1"), ("box", "n2")], edges: [(0, 2, "->"), (1, 2, "->"), (1, 0, "->")], intent: [] }
+cc 234afd8787332cb205f89108fdbb577d9ef65cca2a4119b1c71e005ac6319c8d # shrinks to diagram = Diagram { flow: "down", nodes: [("box", "n0"), ("box", "n1")], edges: [(1, 0, "->")], intent: ["group h0 \"H\" { n0 }\nn1 -> h0"] }
+cc ce42eeac1cecbee42f0f761345417bb7155e42ea4c0289eb861ef51d41710e3c # shrinks to diagram = Diagram { flow: "down", nodes: [("box", "n0"), ("box", "n1"), ("box", "n2")], edges: [(2, 0, "->")], intent: ["group h0 \"H\" { n0 }\nn2 -> h0"] }
+cc 6bf37f22e96c7a4a61a64d3291045edf4a07c3c387418fce31276253aa168918 # shrinks to diagram = Diagram { flow: "down", nodes: [("box", "n0"), ("box", "n1"), ("box", "n2")], edges: [(0, 2, "->"), (2, 1, "->")], intent: ["group h1 \"H\" { n1 }\nn0 -> h1"] }

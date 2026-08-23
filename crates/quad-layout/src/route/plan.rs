@@ -25,7 +25,7 @@ pub struct End {
 /// A route chosen for one edge.
 ///
 /// The corners are not stored, because the ports move once `ports` puts them on their lattice
-/// and every corner follows them. What is stored is the one thing the router chose that the
+/// and every corner follows them. This stores the one thing the router chose that the
 /// ports cannot imply: where a route that turns twice runs between its turns.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Plan {
@@ -113,7 +113,7 @@ pub fn outward_from(
     (moved, Units((turned - start_away).get().abs()))
 }
 
-/// What the router must know about a footprint to route to and from it.
+/// Everything the router must know about a footprint to route to and from it.
 #[derive(Clone, Copy)]
 pub struct Box2 {
     pub page: PageRect,
@@ -160,6 +160,8 @@ struct Cost {
 /// Source order decides who chooses first, which is the tie-break section 6.3 makes binding, so
 /// the same diagram always routes the same way.
 pub struct Router<'a> {
+    /// How many of `boxes` are shapes rather than regions.
+    solid: usize,
     flow: Flow,
     grid_gutter: Units,
     boxes: &'a [Box2],
@@ -193,8 +195,11 @@ struct Laid {
 }
 
 impl<'a> Router<'a> {
-    pub fn new(flow: Flow, grid_gutter: Units, boxes: &'a [Box2]) -> Self {
-        Self { flow, grid_gutter, boxes, routed: Vec::new() }
+    /// `solid` is how many of `boxes` are shapes drawn on the page. The rest are the regions
+    /// drawn round groups, which an edge may end on but never has to go round: a rule is not ink
+    /// a line can hide behind, and every arrow into a group crosses one to reach what it holds.
+    pub fn new(flow: Flow, grid_gutter: Units, boxes: &'a [Box2], solid: usize) -> Self {
+        Self { flow, grid_gutter, boxes, solid, routed: Vec::new() }
     }
 
     /// The best route between two footprints, or `None` where the two are the same one.
@@ -364,7 +369,7 @@ impl<'a> Router<'a> {
         for (index, run) in runs.iter().enumerate() {
             let stub = index == 0 || index == last;
             length += run.length();
-            for (at, box2) in self.boxes.iter().enumerate() {
+            for (at, box2) in self.boxes.iter().take(self.solid).enumerate() {
                 if at != from && at != to && run.cuts_through(&box2.page) {
                     cuts += 1;
                 }
@@ -421,7 +426,7 @@ impl<'a> Router<'a> {
 }
 
 /// The sides of a footprint a port can sit on, which is all four of them.
-const SIDES: [Side; 4] =
+const SIDES: &[Side] = &
     [Side::Leading, Side::Trailing, Side::CrossStart, Side::CrossEnd];
 
 /// The sides an edge's two ends were told to use, where the author named them (section 5.3).
@@ -468,7 +473,7 @@ mod tests {
     }
 
     fn down(boxes: &[Box2]) -> Router<'_> {
-        Router::new(Flow(Direction::Down), Units(3), boxes)
+        Router::new(Flow(Direction::Down), Units(3), boxes, boxes.len())
     }
 
     /// The corners the plan gives, read at the side centres it was scored at.
@@ -634,7 +639,7 @@ mod tests {
     fn every_flow_direction_routes_the_same_shape() {
         for direction in [Direction::Down, Direction::Right, Direction::Up, Direction::Left] {
             let boxes = [boxed(0, 0), boxed(27, 12)];
-            let plan = Router::new(Flow(direction), Units(3), &boxes)
+            let plan = Router::new(Flow(direction), Units(3), &boxes, boxes.len())
                 .route(0, 1, Sides::default(), false)
                 .unwrap_or_else(|| panic!("{direction:?} found no route"));
             let corners = plan.corners(Flow(direction), plan.from.at, plan.to.at);

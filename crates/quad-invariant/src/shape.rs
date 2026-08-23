@@ -8,7 +8,7 @@ use quad_model::{Layout, Violation};
 /// I1. Every coordinate in the output is a whole multiple of `u`.
 ///
 /// Layout carries [`Units`], which has no fractional constructor, so this holds by construction
-/// upstream. What is checked here is the one place it could still be lost: the conversion into
+/// upstream. This checks the one place it could still be lost: the conversion into
 /// output lengths must be an exact multiple of the unit rather than a rounded one.
 pub struct Grid;
 

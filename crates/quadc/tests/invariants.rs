@@ -39,15 +39,15 @@ impl Diagram {
     }
 }
 
-const KINDS: [&str; 6] = ["box", "choice", "end", "io", "mark", "note"];
-const ARROWS: [&str; 4] = ["->", "<->", "-->", "~>"];
-const FLOWS: [&str; 4] = ["down", "right", "up", "left"];
+const KINDS: &[&str] = & ["box", "choice", "end", "io", "mark", "note"];
+const ARROWS: &[&str] = & ["->", "<->", "-->", "~>"];
+const FLOWS: &[&str] = & ["down", "right", "up", "left"];
 
 fn diagram() -> impl Strategy<Value = Diagram> {
     (1usize..7).prop_flat_map(|count| {
         let names: Vec<String> = (0..count).map(|i| format!("n{i}")).collect();
         let nodes = proptest::collection::vec(
-            proptest::sample::select(KINDS.as_slice()),
+            proptest::sample::select(KINDS),
             count..=count,
         )
         .prop_map(move |kinds| {
@@ -55,13 +55,13 @@ fn diagram() -> impl Strategy<Value = Diagram> {
         });
 
         let edges = proptest::collection::vec(
-            (0..count, 0..count, proptest::sample::select(ARROWS.as_slice())),
+            (0..count, 0..count, proptest::sample::select(ARROWS)),
             0..8,
         );
 
         let intent = proptest::collection::vec(intent_statement(count), 0..4);
 
-        (proptest::sample::select(FLOWS.as_slice()), nodes, edges, intent)
+        (proptest::sample::select(FLOWS), nodes, edges, intent)
             .prop_map(|(flow, nodes, edges, intent)| Diagram { flow, nodes, edges, intent })
     })
 }
@@ -73,11 +73,11 @@ fn intent_statement(count: usize) -> impl Strategy<Value = String> {
     prop_oneof![
         (0..count, 0..count).prop_map({
             let names = names.clone();
-            move |(a, b)| format!("row {} {}", names[a], names[b])
+            move |(a, b)| format!("samestep {} {}", names[a], names[b])
         }),
         (0..count, 0..count).prop_map({
             let names = names.clone();
-            move |(a, b)| format!("column {} {}", names[a], names[b])
+            move |(a, b)| format!("order {}: {}", names[a], names[b])
         }),
         (0..count, 0..count).prop_map({
             let names = names.clone();
@@ -85,7 +85,7 @@ fn intent_statement(count: usize) -> impl Strategy<Value = String> {
         }),
         (0..count, 1i32..4).prop_map({
             let names = names.clone();
-            move |(a, n)| format!("apart {} {}: {n} tracks", names[a], names[(a + 1) % count])
+            move |(a, n)| format!("apart {} {}: {n} lines", names[a], names[(a + 1) % count])
         }),
         (0..count).prop_map({
             let names = names.clone();
@@ -100,6 +100,14 @@ fn intent_statement(count: usize) -> impl Strategy<Value = String> {
         (0..count, 0..count).prop_map({
             let names = names.clone();
             move |(a, b)| format!("group g{a} \"G\" {{ {} {} }}", names[a], names[b])
+        }),
+        // A group at the end of an arrow. Every stage reads such an endpoint its own way, and
+        // nothing generated one, so the readings were checked by no property at all.
+        (0..count, 0..count).prop_map({
+            let names = names.clone();
+            move |(a, b)| {
+                format!("group h{a} \"H\" {{ {} }}\n{} -> h{a}", names[a], names[b])
+            }
         }),
     ]
 }
@@ -193,7 +201,7 @@ proptest! {
     }
 }
 
-// ------------------------------------------------------------------ the worked examples
+// ------------------------------------------------------------------ the whole diagrams
 
 const ORDER_PIPELINE: &str = r#"
 diagram "Order pipeline" { flow down }

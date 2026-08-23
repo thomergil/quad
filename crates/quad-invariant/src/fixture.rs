@@ -7,6 +7,7 @@
 
 use quad_geom::{AxisExtent, AxisRect, Direction, Flow, Grid, PagePoint, Ranks, Side, Tracks};
 use quad_model::{
+    Attached,
     GroupId, KindId, Layout, Metrics, NodeId, Placement, PlacedGroup, PlacedNode, Port,
     Provenance, RoutedEdge, TextLine,
 };
@@ -72,12 +73,17 @@ impl Builder {
             points: vec![start, end],
             turn: None,
             from: Port {
-                node: NodeId(from as u32),
+                on: Attached::Node(NodeId(from as u32)),
                 side: Side::Trailing,
                 placed: Placement::Slot { at: 0, of: 1 },
                 at: start,
             },
-            to: Port { node: NodeId(to as u32), side: Side::Leading, placed: Placement::Slot { at: 0, of: 1 }, at: end },
+            to: Port {
+                on: Attached::Node(NodeId(to as u32)),
+                side: Side::Leading,
+                placed: Placement::Slot { at: 0, of: 1 },
+                at: end,
+            },
             label: None,
             label_at: None,
             free: false,

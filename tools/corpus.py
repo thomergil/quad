@@ -48,6 +48,21 @@ def read_example(path):
     return title, note, " ".join(about), without, see, theme, "\n".join(body)
 
 
+def size(examples):
+    """How many examples the corpus holds, and how many parts they are written in.
+
+    Both builders say the size of the book in their own prose, and a number written by hand is
+    wrong the day an example is added. This is where the corpus answers for itself.
+    """
+    parts = [
+        os.path.join(examples, entry)
+        for entry in sorted(os.listdir(examples))
+        if os.path.isfile(os.path.join(examples, entry, "PART.md"))
+    ]
+    count = sum(len([f for f in os.listdir(part) if f.endswith(".quad")]) for part in parts)
+    return count, len(parts)
+
+
 def shorn(body, without):
     """The body with the one line `# without:` names taken out, or `None` if it names no line.
 

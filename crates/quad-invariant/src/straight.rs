@@ -1,7 +1,7 @@
 //! I5: straightness.
 
 use crate::Invariant;
-use quad_model::{Layout, Violation};
+use quad_model::{Attached, Layout, Violation};
 
 /// I5. An edge between two nodes on one track is a single straight segment; every other edge is
 /// orthogonal, bending only at channel intersections. Only `~>` and a round self-loop are
@@ -52,18 +52,28 @@ impl Invariant for Straightness {
                 }
             }
 
-            let source = layout.node(edge.from.node);
-            let target = layout.node(edge.to.node);
+            // The one-segment rule is about two nodes on one track. An edge naming a group ends
+            // on the region, which stands on no track of its own, so the rule does not reach it.
+            let (Attached::Node(from), Attached::Node(to)) = (edge.from.on, edge.to.on) else {
+                continue;
+            };
+            let (source, target) = (layout.node(from), layout.node(to));
             // Two edges between one pair cannot both be a single segment, so I5 holds neither of
             // them to it: they take a slot each about the side's centre (section 4.3) and turn in
             // a channel like any other edge.
+            // Read through a group: an edge to a region and an edge to the box inside it are
+            // two lines between the same two boxes, however differently they were written.
+            let reaches = |port: &quad_model::Port| match port.on {
+                Attached::Node(id) => vec![id],
+                Attached::Group(id) => layout.region(id).members.clone(),
+            };
+            let mine = (reaches(&edge.from), reaches(&edge.to));
             let alone = layout
                 .edges
                 .iter()
                 .filter(|other| {
-                    let ends = (other.from.node, other.to.node);
-                    ends == (edge.from.node, edge.to.node)
-                        || ends == (edge.to.node, edge.from.node)
+                    let ends = (reaches(&other.from), reaches(&other.to));
+                    ends == mine || (ends.0 == mine.1 && ends.1 == mine.0)
                 })
                 .count()
                 == 1;
@@ -74,8 +84,7 @@ impl Invariant for Straightness {
             // of tracks makes an edge leaving sideways a single segment.
             let facing = edge.from.side.opposite() == edge.to.side
                 && edge.from.side.runs_across_flow();
-            if same_track && facing && alone && edge.from.node != edge.to.node
-                && edge.points.len() != 2
+            if same_track && facing && alone && from != to && edge.points.len() != 2
             {
                 return Err(Violation::new(
                     self.id(),

@@ -14,6 +14,6 @@ ingest -> pa -> ea -> sa -> merge
 ingest -> pb -> eb -> sb -> merge
 sameline pa ea sa
 sameline pb eb sb
-apart pa pb: 2 tracks
+apart pa pb: 2 lines
 between pa pb: ingest
 between pa pb: merge

@@ -1,4 +1,4 @@
-//! What the compiler refuses, and how it says so.
+//! The refusals the compiler makes, and how it says them.
 
 use quad_syntax::Span;
 use std::fmt;
@@ -32,20 +32,22 @@ pub enum ConflictKind {
     NodeInTwoLanes { node: String },
     GroupAcrossLanes { group: String },
     SpansNotAscending { kind: String },
-    ApartNeedsAtLeastOneTrack { first: String, second: String },
+    ApartNeedsAtLeastOneLine { first: String, second: String },
     BetweenNamesItsSubject { subject: String },
     CoversNamesItsSubject { subject: String },
     LabelTooLongForKind { kind: String, node: String },
     CoveredNodesNotReachable { subject: String },
     BetweenCentreFallsInAGutter { subject: String },
     SameStepCannotAllHold { node: String },
-    AlignmentsCannotBothHold { first: String, second: String },
     ApartCannotHold { first: String, second: String, tracks: i32 },
     SelfLoopNeedsTwoSides { node: String },
     ClaimedByTwoGroups { member: String },
     GroupHoldsItself { group: String },
     LaneCannotHold { node: String, lane: String },
-    ColumnCannotHold { statement: &'static str, first: String, second: String },
+    ColumnCannotHold { first: String, second: String },
+    EdgeNamesAnEmptyGroup { group: String },
+    NotANode { name: String, is: &'static str },
+    LoopOnAGroup { group: String },
 }
 
 impl fmt::Display for ConflictKind {
@@ -69,9 +71,9 @@ impl fmt::Display for ConflictKind {
                 f,
                 "the spans of kind `{kind}` are read in ascending order, smallest that fits first"
             ),
-            ConflictKind::ApartNeedsAtLeastOneTrack { first, second } => write!(
+            ConflictKind::ApartNeedsAtLeastOneLine { first, second } => write!(
                 f,
-                "`{first}` and `{second}` cannot be fewer than one track apart"
+                "`{first}` and `{second}` cannot be fewer than one line apart"
             ),
             ConflictKind::BetweenNamesItsSubject { subject } => {
                 write!(f, "`{subject}` cannot be placed between itself and anything else")
@@ -79,10 +81,10 @@ impl fmt::Display for ConflictKind {
             ConflictKind::ClaimedByTwoGroups { member } => {
                 write!(f, "`{member}` is claimed by two groups, and belongs to one")
             }
-            ConflictKind::ColumnCannotHold { statement, first, second } => write!(
+            ConflictKind::ColumnCannotHold { first, second } => write!(
                 f,
-                "`{first}` and `{second}` cannot both take one track, so this `{statement}` \
-                 cannot hold"
+                "`{first}` and `{second}` cannot both take one track, so this `sameline` cannot \
+                 hold"
             ),
             ConflictKind::LaneCannotHold { node, lane } => write!(
                 f,
@@ -90,6 +92,17 @@ impl fmt::Display for ConflictKind {
             ),
             ConflictKind::GroupHoldsItself { group } => {
                 write!(f, "`{group}` is written inside itself")
+            }
+            ConflictKind::EdgeNamesAnEmptyGroup { group } => {
+                write!(f, "`{group}` holds no nodes, so an edge naming it has nothing to reach")
+            }
+            ConflictKind::LoopOnAGroup { group } => write!(
+                f,
+                "a loop leaves one side of a node and comes back by another, and `{group}` is a \
+                 group rather than a node"
+            ),
+            ConflictKind::NotANode { name, is } => {
+                write!(f, "`{name}` is {is}, and this statement names nodes")
             }
             ConflictKind::SelfLoopNeedsTwoSides { node } => write!(
                 f,
@@ -116,13 +129,9 @@ impl fmt::Display for ConflictKind {
                 f,
                 "the `samestep` statements naming `{node}` cannot all hold: each pushes the other later"
             ),
-            ConflictKind::AlignmentsCannotBothHold { first, second } => write!(
-                f,
-                "the paths through `{first}` and `{second}` cannot both stay on one track here"
-            ),
             ConflictKind::ApartCannotHold { first, second, tracks } => write!(
                 f,
-                "`{first}` and `{second}` cannot be exactly {tracks} tracks apart and satisfy \
+                "`{first}` and `{second}` cannot be exactly {tracks} lines apart and satisfy \
                  everything else asked of them"
             ),
         }
@@ -162,13 +171,13 @@ mod tests {
 
     #[test]
     fn a_conflict_reads_as_a_sentence_naming_the_thing() {
-        let kind = ConflictKind::AlignmentsCannotBothHold {
+        let kind = ConflictKind::ColumnCannotHold {
             first: "ingest".into(),
             second: "publish".into(),
         };
         assert_eq!(
             kind.to_string(),
-            "the paths through `ingest` and `publish` cannot both stay on one track here"
+            "`ingest` and `publish` cannot both take one track, so this `sameline` cannot hold"
         );
     }
 

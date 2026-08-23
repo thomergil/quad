@@ -29,7 +29,7 @@ h4 + p { margin-top: 0; }
 </style>
 
 <h2 id="top" class="title">quad</h2>
-<p class="lede">quad is a small language for flow diagrams. You write the boxes and the arrows; quad works out where everything goes and lines it up.</p>
+<p class="lede">quad is a small language for flow diagrams. You write the boxes and the arrows; quad works out where everything goes and lines it up on a grid.</p>
 <p>Diagrams rot. You add one box and spend ten minutes dragging the others around. You hand the file to a graph layout tool and everything jumps. Labels of different lengths give you boxes of different widths. Arrows come out almost straight. Gaps come out almost even.</p>
 <p>quad puts everything on a grid. One box size, one gap, integer coordinates from the first statement to the last line of SVG.</p>
 <figure class="quad-figure quad-beside">
@@ -54,12 +54,12 @@ sameline build test green sign ship
 order green: sign notify
 role error { notify, green -&gt; notify }</code></pre>
   <div class="quad-shot">
-    <img src="img/release.png" alt="A release pipeline drawn as six boxes, the main path straight down the page and a red branch to one side">
+    <img src="img/release.png" alt="A release pipeline, the main path straight down the page and a red branch to one side">
   </div>
   <figcaption>A release pipeline.</figcaption>
 </figure>
-<p><code>box</code>, <code>choice</code> and <code>end</code> draw the shapes. <code>-&gt;</code> draws an arrow, and a word after a colon labels it. <code>sameline</code> is what keeps the main path straight. <code>role error</code> marks the branch that goes wrong; the colour for it lives in a theme file.</p>
-<h3>What you write</h3>
+<p><code>box</code>, <code>choice</code> and <code>end</code> draw the shapes. <code>-&gt;</code> draws an arrow, and a word after a colon labels it. <code>sameline</code> keeps the main path straight. <code>role error</code> marks the branch that goes wrong; the colour for it lives in a theme file.</p>
+<h3>No coordinates, anywhere</h3>
 <p>There are no coordinates anywhere in the language. <code>samestep</code> puts boxes in the same step. <code>apart</code> says how far apart two of them sit. <code>between</code> puts a box in the middle of others. Turn the whole thing sideways with <code>flow right</code> and they all still hold.</p>
 <figure class="quad-figure">
   <div class="quad-pair">
@@ -80,14 +80,14 @@ ingest -&gt; pa -&gt; ea -&gt; sa -&gt; merge
 ingest -&gt; pb -&gt; eb -&gt; sb -&gt; merge
 sameline pa ea sa
 sameline pb eb sb
-apart pa pb: 2 tracks
+apart pa pb: 2 lines
 between pa pb: ingest
 between pa pb: merge</code></pre>
 <h3>Lanes and groups</h3>
 <p><code>lane</code> puts a band behind the boxes belonging to one person, team or service. <code>group</code> draws a region around a set of boxes and moves them as one. A group can run in its own direction, so a diagram going down the page can hold a row going across it.</p>
 <figure class="quad-figure">
   <img src="img/incident.png" alt="An incident review drawn across three swimlanes">
-  <figcaption>Three lanes, six shapes, an arrow back onto the box it left, and one red branch.</figcaption>
+  <figcaption>Lanes for who does what, every shape the language draws, an arrow back onto the box it left, and a branch marked as the one that goes wrong.</figcaption>
 </figure>
 <pre><code>diagram &quot;Incident review&quot; { flow down }
 
@@ -155,14 +155,14 @@ lane system   &quot;System&quot;   { validate ship recovery }
 lane bank     &quot;Bank&quot;     { authorize }
 
 role error { recovery, authorize -&gt; recovery }</code></pre>
-<h3>How does it work?</h3>
+<h3>How it works</h3>
 <h4>One box size</h4>
 <p>quad measures every label with the real font and gives every box of a kind the same size. The boxes line up because they are the same box.</p>
 <h4>No floating point</h4>
 <p>Positions are whole grid units until the last step. Arrows meet boxes exactly, and two parallel runs stay parallel.</p>
 <h4>It refuses when it can&#x27;t do both</h4>
 <p>Ask for two things that can&#x27;t both be true and quad stops and points at both lines. It won&#x27;t quietly pick one and drop the other.</p>
-<h3>What it doesn&#x27;t do</h3>
+<h3>quad doesn&#x27;t do very much</h3>
 <p>quad isn&#x27;t a drawing program and it won&#x27;t lay out an arbitrary graph. Hand it a hairball and you get a hairball. It draws flow diagrams: things that happen in an order, with branches, sometimes in lanes. If that&#x27;s not what you have, use Graphviz.</p>
 <p>There&#x27;s no editor, no live preview and no web playground. You write a file and run a compiler.</p>
 <h3>Related work</h3>
@@ -194,8 +194,8 @@ cargo build --release
 </ul>
 <h3>Read on</h3>
 <ul>
-  <li><a href="https://github.com/thomergil/quad/blob/main/docs/quad-book.pdf">The manual</a> — A tutorial, front to back: 133 worked examples over 13 parts.</li>
-  <li><a href="https://github.com/thomergil/quad/blob/main/docs/quad-design.md">The design</a> — What the language promises, invariant by invariant.</li>
+  <li><a href="quad-book.pdf">quad manual</a> — a tutorial in 133 examples</li>
+  <li><a href="https://github.com/thomergil/quad/blob/main/docs/quad-design.md">quad language design</a></li>
 </ul>
 <p><a href="#top">Back to top</a></p>
 

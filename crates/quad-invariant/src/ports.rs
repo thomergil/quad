@@ -3,7 +3,7 @@
 use crate::Invariant;
 use indexmap::IndexMap;
 use quad_geom::{Side, Units};
-use quad_model::{Layout, NodeId, Placement, Port, Violation};
+use quad_model::{Attached, Layout, NodeId, Placement, Port, Violation};
 
 /// I6. Ports on one side sit on one evenly spaced, centred lattice at whole-unit offsets.
 ///
@@ -17,7 +17,7 @@ impl Invariant for Ports {
     }
 
     fn check(&self, layout: &Layout) -> Result<(), Violation> {
-        let mut by_side: IndexMap<(NodeId, Side), Vec<Port>> = IndexMap::new();
+        let mut by_side: IndexMap<(Attached, Side), Vec<Port>> = IndexMap::new();
         for edge in &layout.edges {
             for port in [edge.from, edge.to] {
                 // A port the curve placed stands where the circle meets the side, which I5 holds
@@ -27,43 +27,52 @@ impl Invariant for Ports {
                     if !on_the_side(layout, &port) {
                         return Err(Violation::new(
                             self.id(),
-                            format!("a port on node {:?} sits off the side it names", port.node),
+                            format!("a port on {:?} sits off the side it names", port.on),
                         ));
                     }
                     continue;
                 }
-                by_side.entry((port.node, port.side)).or_default().push(port);
+                by_side.entry((port.on, port.side)).or_default().push(port);
             }
         }
 
-        for ((node_id, side), ports) in by_side {
-            let node = layout.node(node_id);
-            if node.covers.is_some() && side.runs_across_flow() {
+        for ((attached, side), ports) in by_side {
+            // A region's rule carries a lattice of its own: an edge naming a group ends on the
+            // region rather than on a member, and the slots on that side are spaced like any
+            // other side's. `covers` widens a node, so the exception below is a node's alone.
+            let page: quad_geom::PageRect = match attached {
+                Attached::Node(id) => layout.node(id).page,
+                Attached::Group(id) => layout.region(id).page,
+            };
+            if let Attached::Node(node_id) = attached {
+                let node = layout.node(node_id);
+                if node.covers.is_some() && side.runs_across_flow() {
                 // Section 4.3: a covering node's long sides carry slots on the centres of the
                 // tracks it covers, which are equidistant because tracks are evenly pitched.
                 // `covers` widens a node across the flow, so those long sides are exactly the
                 // ones running across it.
-                check_equidistant(self.id(), &ports, layout, side, node_id)?;
-                continue;
+                    check_equidistant(self.id(), &ports, layout, side, node_id)?;
+                    continue;
+                }
             }
 
             let count = ports.first().map_or(0, |p| p.shares());
             if ports.iter().any(|p| p.shares() != count) {
                 return Err(Violation::new(
                     self.id(),
-                    format!("ports on one side of node {node_id:?} disagree about how many share it"),
+                    format!("ports on one side of {attached:?} disagree about how many share it"),
                 ));
             }
 
-            let span = layout.flow.side_length(node.page, side);
+            let span = layout.flow.side_length(page, side);
             let expected = quad_geom::slot_offsets(span, count);
-            let centre = layout.flow.side_centre(node.page, side);
+            let centre = layout.flow.side_centre(page, side);
             for port in &ports {
                 let Some(&offset) = expected.get(port.index()) else {
                     return Err(Violation::new(
                         self.id(),
                         format!(
-                            "a port claims slot {} of {count} on node {node_id:?}",
+                            "a port claims slot {} of {count} on {attached:?}",
                             port.index()
                         ),
                     ));
@@ -73,7 +82,7 @@ impl Invariant for Ports {
                     return Err(Violation::new(
                         self.id(),
                         format!(
-                            "a port on node {node_id:?} sits at {along:?}, where its slot puts it \
+                            "a port on {attached:?} sits at {along:?}, where its slot puts it \
                              at {:?}",
                             centre + offset
                         ),
@@ -87,7 +96,7 @@ impl Invariant for Ports {
 
 /// True where a port stands on the side of its own node that it names.
 fn on_the_side(layout: &Layout, port: &Port) -> bool {
-    let page = layout.node(port.node).page;
+    let page = layout.under(port);
     match layout.flow.side_normal(port.side) {
         (0, -1) => port.at.y == page.y && port.at.x >= page.x && port.at.x <= page.right(),
         (0, _) => port.at.y == page.bottom() && port.at.x >= page.x && port.at.x <= page.right(),
@@ -154,13 +163,13 @@ mod tests {
                 points: vec![at, PagePoint { x: at.x, y: end.y }, end],
                 turn: None,
                 from: Port {
-                    node: NodeId(0),
+                    on: Attached::Node(NodeId(0)),
                     side: Side::Trailing,
                     placed: Placement::Slot { at: slot, of: 2 },
                     at,
                 },
                 to: Port {
-                    node: NodeId(target as u32),
+                    on: Attached::Node(NodeId(target as u32)),
                     side: Side::Leading,
                     placed: Placement::Slot { at: 0, of: 1 },
                     at: end,

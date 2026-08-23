@@ -114,7 +114,7 @@ pub struct Group {
     pub label: Vec<String>,
     /// The group's own flow, where it declared one (section 5.4).
     pub flow: Option<Flow>,
-    /// What it holds, in source order: nodes, and groups, because groups nest.
+    /// The members it holds, in source order: nodes, and groups, because groups nest.
     pub members: Vec<Member>,
     /// The group this one is written inside, where one names it.
     pub parent: Option<GroupId>,
@@ -184,7 +184,7 @@ pub struct Constraints {
     pub order: OrderConstraints,
 }
 
-/// What plays which role.
+/// The nodes and edges each role names.
 ///
 /// This is not part of [`Constraints`] and never reaches a layout stage. I10 says a role changes
 /// ink and nothing else, and the surest way to keep that promise is to make the geometry unable
@@ -228,7 +228,7 @@ pub struct Document {
     pub constraints: Constraints,
 }
 
-/// What `resolve` produces: the diagram, and the roles kept beside it rather than inside it.
+/// `resolve`'s answer: the diagram, and the roles kept beside it rather than inside it.
 ///
 /// The split is I10 made structural. A layout stage is handed the [`Document`] alone, so it has
 /// no path to a role and cannot let one move a box. Emission is handed both.
@@ -259,6 +259,42 @@ impl Document {
         &self.kinds[id.index()]
     }
 
+    /// Every node an edge endpoint reaches.
+    ///
+    /// A group is placed as one unit (section 5.4), so an edge naming one is an edge to every
+    /// member: each of them ranks after what points at the group, and none of them is unreached.
+    /// This is the reading for any question about the graph rather than about the drawing.
+    pub fn endpoint_nodes(&self, endpoint: Endpoint) -> Vec<NodeId> {
+        match endpoint {
+            Endpoint::Node(id) => vec![id],
+            Endpoint::Group(id) => self.group_nodes(id),
+        }
+    }
+
+    /// The node an endpoint's geometry attaches to.
+    ///
+    /// A port stands on a node's side (section 4.3), so an arrow naming a group has to end on
+    /// one of its members, and it ends on the one declared first. This is the reading for a
+    /// question about where a line is drawn. A group holding no node has no anchor, which
+    /// `resolve` refuses rather than letting a line reach for a node nobody named.
+    pub fn endpoint_anchor(&self, endpoint: Endpoint) -> Option<NodeId> {
+        match endpoint {
+            Endpoint::Node(id) => Some(id),
+            Endpoint::Group(id) => self.group_nodes(id).first().copied(),
+        }
+    }
+
+    /// The node an endpoint names, where it names one rather than a group.
+    ///
+    /// This is the reading for a rule that speaks only of nodes. `order` names one node's
+    /// successors, so an edge naming a group gives it no successor to put in order.
+    pub fn endpoint_node(&self, endpoint: Endpoint) -> Option<NodeId> {
+        match endpoint {
+            Endpoint::Node(id) => Some(id),
+            Endpoint::Group(_) => None,
+        }
+    }
+
     /// Every node a group holds, its nested groups' members included, in source order.
     ///
     /// A group is placed as one unit (section 5.4), and this is that unit: everything a rule
@@ -270,15 +306,38 @@ impl Document {
     }
 
     fn collect_group_nodes(&self, id: GroupId, out: &mut Vec<NodeId>) {
+        self.walk_group(id, &mut vec![false; self.groups.len()], out);
+    }
+
+    /// Members in source order, each group entered once.
+    ///
+    /// `resolve` refuses a group written inside itself, so the nesting is a tree — but this walk
+    /// runs on every edge in three stages now, which is too many callers to leave resting on a
+    /// check in another crate.
+    fn walk_group(&self, id: GroupId, seen: &mut [bool], out: &mut Vec<NodeId>) {
+        if std::mem::replace(&mut seen[id.index()], true) {
+            return;
+        }
         for member in &self.group(id).members {
             match member {
                 Member::Node(node) => out.push(*node),
-                Member::Group(inner) => self.collect_group_nodes(*inner, out),
+                Member::Group(inner) => self.walk_group(*inner, seen, out),
             }
         }
     }
 
     /// The groups a node sits in, innermost first.
+    /// The groups a group is written inside, innermost first.
+    pub fn groups_of_group(&self, id: GroupId) -> Vec<GroupId> {
+        let mut out = Vec::new();
+        let mut next = self.group(id).parent;
+        while let Some(parent) = next {
+            out.push(parent);
+            next = self.group(parent).parent;
+        }
+        out
+    }
+
     pub fn groups_of(&self, node: NodeId) -> Vec<GroupId> {
         let mut out = Vec::new();
         let mut next = self.node(node).group;

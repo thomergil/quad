@@ -1,5 +1,5 @@
 # title: An incident review
-# note: Six shapes, three lanes, a straight path, a loop and a role.
+# note: Every shape, lanes for who does what, a straight path, a loop and a role.
 
 diagram "Incident review" { flow down }
 

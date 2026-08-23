@@ -3,7 +3,7 @@
 use quad_geom::Direction;
 use quad_syntax::*;
 
-/// Section 5.1, the worked example.
+/// Section 5.1's example.
 const ORDER_PIPELINE: &str = r#"
 diagram "Order pipeline" {
   flow down
@@ -133,7 +133,7 @@ order p: a b
 side x left
 covers broker: w1 w2 w3
 between a b: ingest
-apart a b: 2 tracks
+apart a b: 2 lines
 group recovery "Recovery" { flow right; log notify }
 lane bank "Bank" { authorize }
 role error { reject, valid -> reject }
@@ -149,15 +149,15 @@ role error { reject, valid -> reject }
 }
 
 #[test]
-fn apart_carries_a_track_count_and_insists_on_the_unit() {
-    match &intents("apart a b: 3 tracks")[0] {
+fn apart_carries_a_line_count_and_insists_on_the_unit() {
+    match &intents("apart a b: 3 lines")[0] {
         Intent::Apart { first, second, tracks, .. } => {
             assert_eq!((first.text.as_str(), second.text.as_str(), *tracks), ("a", "b", 3));
         }
         other => panic!("expected apart, got {other:?}"),
     }
     let error = parse("apart a b: 3").expect_err("is refused");
-    assert!(error.message.contains("`tracks`"), "{}", error.message);
+    assert!(error.message.contains("`lines`"), "{}", error.message);
 }
 
 #[test]

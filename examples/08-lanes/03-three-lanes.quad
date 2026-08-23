@@ -1,5 +1,5 @@
 # title: Three lanes
-# note: Work hands over from one lane to the next, which is what lanes are for.
+# note: Work hands over from one lane to the next, which is the job lanes do.
 
 box place "Place order"
 box validate "Validate order"

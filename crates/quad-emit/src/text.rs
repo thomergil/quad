@@ -30,8 +30,10 @@ impl Backend for Text {
     fn emit(&self, target: &Target<'_>) -> Vec<u8> {
         let layout = target.verified.layout();
         let (width, height) = layout.size();
-        let across = (layout.grid.gutter.get() / 2).max(1);
-        let down = (layout.grid.rhythm.get() / 2).max(1);
+        // The cell is a group's clearance, so a region's rule always lands a cell clear of what
+        // it holds rather than on the same row as a member's own border.
+        let (clear_x, clear_y) = layout.flow.clearance(&layout.grid);
+        let (across, down) = (clear_x.get().max(1), clear_y.get().max(1));
         let mut canvas = Canvas {
             columns: width.get().div_euclid(across) + 1,
             rows: height.get().div_euclid(down) + 1,
@@ -57,13 +59,13 @@ struct Canvas {
     /// The grid unit, in thousandths of a point, which reads a text position back into units.
     unit: i32,
     cells: Vec<Cell>,
-    /// What is stamped last. A head shares its cell with the rule round the node it points at,
+    /// The marks stamped last. A head shares its cell with the rule round the node it points at,
     /// and a label shares its row with a box on a grid this coarse, so both would be erased by
     /// the rules drawn after them.
     marks: Vec<(i32, i32, String)>,
 }
 
-/// What one cell of the grid holds.
+/// The contents of one cell of the grid.
 ///
 /// A line is kept as the directions it reaches rather than as the character it will become, so
 /// a second run through the cell joins what is already there. Reading the directions back off a

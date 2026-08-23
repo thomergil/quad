@@ -300,7 +300,7 @@ mod tests {
     }
 
     const NORMALS: [(i32, i32); 4] = [(0, 1), (0, -1), (1, 0), (-1, 0)];
-    const SHAPES: [Shape; 6] =
+    const SHAPES: &[Shape] = &
         [Shape::Box, Shape::Note, Shape::End, Shape::Choice, Shape::Io, Shape::Mark];
 
     /// True where the point sits on one of the outline's own lines.
@@ -345,7 +345,7 @@ mod tests {
     fn every_port_lands_on_the_line_the_shape_is_drawn_along() {
         // The check the compiler was missing: a port worked out one way and an outline drawn
         // another agreed for a box and drifted for everything else.
-        for shape in SHAPES {
+        for &shape in SHAPES {
             let outline = Outline::of(shape, cell());
             for normal in NORMALS {
                 let side = if normal.0 == 0 { cell().width } else { cell().height };
@@ -455,7 +455,7 @@ mod tests {
 
     #[test]
     fn an_outline_remembers_the_cell_it_was_drawn_in() {
-        for shape in SHAPES {
+        for &shape in SHAPES {
             assert_eq!(Outline::of(shape, cell()).rect(), cell(), "{shape:?}");
         }
     }

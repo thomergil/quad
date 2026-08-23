@@ -9,7 +9,7 @@ use indexmap::IndexMap;
 use quad_geom::{Direction, Flow};
 use quad_syntax::{Ast, Intent, Item, Name, RoleMember, Shape, Span};
 
-/// What a name refers to.
+/// The thing a name refers to.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Symbol {
     Kind(KindId),
@@ -72,6 +72,7 @@ impl Resolver {
         self.spread_lanes_into_groups();
         let roles = self.bind_roles(ast)?;
         self.check_exclusive_membership()?;
+        self.check_edges_reach_a_box()?;
 
         Ok(Resolved { roles, document: Document {
             title: ast.diagram.as_ref().and_then(|d| d.title.clone()),
@@ -105,31 +106,64 @@ impl Resolver {
 
     fn look_up(&self, name: &Name) -> Result<Symbol, Conflict> {
         self.names.get(&name.text).map(|(s, _)| *s).ok_or_else(|| {
-            Conflict::new(ConflictKind::UnknownName { name: name.text.clone() }, name.span, name.span)
+            Conflict::new(
+                ConflictKind::UnknownName { name: name.text.clone() },
+                name.span,
+                name.span,
+            )
         })
     }
 
+    /// The kind of thing a name was declared as, for a message that says why it cannot be used here.
+    fn what(symbol: Symbol) -> &'static str {
+        match symbol {
+            Symbol::Node(_) => "a node",
+            Symbol::Group(_) => "a group",
+            Symbol::Lane(_) => "a lane",
+            Symbol::Edge(_) => "an edge",
+            Symbol::Kind(_) => "a kind",
+            Symbol::Role => "a role",
+        }
+    }
+
+    /// The node a statement names, refusing a name that is something else.
+    ///
+    /// A group, an edge or a kind is a name the file declares, so reporting it as unknown told
+    /// the author to look for a typo in a name they had spelled right.
     fn node_id(&self, name: &Name) -> Result<NodeId, Conflict> {
-        match self.look_up(name)? {
+        let (symbol, declared) = self.declaration(name)?;
+        match symbol {
             Symbol::Node(id) => Ok(id),
-            _ => Err(Conflict::new(
-                ConflictKind::UnknownName { name: name.text.clone() },
-                name.span,
+            other => Err(Conflict::new(
+                ConflictKind::NotANode { name: name.text.clone(), is: Self::what(other) },
+                declared,
                 name.span,
             )),
         }
     }
 
     fn member(&self, name: &Name) -> Result<Member, Conflict> {
-        match self.look_up(name)? {
+        let (symbol, declared) = self.declaration(name)?;
+        match symbol {
             Symbol::Node(id) => Ok(Member::Node(id)),
             Symbol::Group(id) => Ok(Member::Group(id)),
-            _ => Err(Conflict::new(
-                ConflictKind::UnknownName { name: name.text.clone() },
-                name.span,
+            other => Err(Conflict::new(
+                ConflictKind::NotANode { name: name.text.clone(), is: Self::what(other) },
+                declared,
                 name.span,
             )),
         }
+    }
+
+    /// The symbol a name was declared as, and where.
+    fn declaration(&self, name: &Name) -> Result<(Symbol, Span), Conflict> {
+        self.names.get(&name.text).copied().ok_or_else(|| {
+            Conflict::new(
+                ConflictKind::UnknownName { name: name.text.clone() },
+                name.span,
+                name.span,
+            )
+        })
     }
 
     fn declare(&mut self, ast: &Ast) -> Result<(), Conflict> {
@@ -280,6 +314,40 @@ impl Resolver {
         Ok(())
     }
 
+    /// Refuses an edge naming a group that holds no node.
+    ///
+    /// An edge ends on a node, so an edge naming a group that holds none has nothing to end on.
+    /// It runs after `bind_intent`, because that is where a group's members are bound.
+    fn check_edges_reach_a_box(&self) -> Result<(), Conflict> {
+        for edge in &self.edges {
+            if let (Endpoint::Group(from), Endpoint::Group(to)) = (edge.from, edge.to) {
+                if from == to {
+                    let group = &self.groups[from.index()];
+                    return Err(Conflict::new(
+                        ConflictKind::LoopOnAGroup { group: group.name.clone() },
+                        group.span,
+                        edge.span,
+                    ));
+                }
+            }
+            for endpoint in [edge.from, edge.to] {
+                let empty = match endpoint {
+                    Endpoint::Node(_) => continue,
+                    Endpoint::Group(id) => (id, self.nodes_in(id).is_empty()),
+                };
+                if empty.1 {
+                    let group = &self.groups[empty.0.index()];
+                    return Err(Conflict::new(
+                        ConflictKind::EdgeNamesAnEmptyGroup { group: group.name.clone() },
+                        group.span,
+                        edge.span,
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn endpoint(&self, name: &Name) -> Result<Endpoint, Conflict> {
         Ok(match self.member(name)? {
             Member::Node(id) => Endpoint::Node(id),
@@ -311,7 +379,7 @@ impl Resolver {
                 Intent::Apart { first, second, tracks, span } => {
                     if *tracks < 1 {
                         return Err(Conflict::new(
-                            ConflictKind::ApartNeedsAtLeastOneTrack {
+                            ConflictKind::ApartNeedsAtLeastOneLine {
                                 first: first.text.clone(),
                                 second: second.text.clone(),
                             },

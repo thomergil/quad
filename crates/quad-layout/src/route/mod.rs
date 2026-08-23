@@ -13,7 +13,7 @@ use plan::{outward_from, Box2, Plan, Router, Sides};
 use ports::{Endpoint as PortEnd, Lattice, WhichEnd};
 use quad_geom::{AxisRect, Flow, Grid, PagePoint, PageRect, Points, Ranks, Side, Tracks, Units};
 use quad_model::{
-    Conflict, Document, EdgeId, Endpoint, Layout, Metrics, NodeId, PlacedGroup, PlacedLane,
+    Attached, Conflict, Document, EdgeId, Layout, Metrics, NodeId, PlacedGroup, PlacedLane,
     Placement, PlacedNode, Port, Provenance, RoutedEdge, Turn,
 };
 use quad_theme::{to_units, LoopStyle};
@@ -24,7 +24,8 @@ pub fn route(placed: Placed) -> Result<Layout, Conflict> {
     let assembly = Assembly::new(&placed);
     let nodes = assembly.nodes();
     let mut edges = assembly.edges(&nodes);
-    assembly.place_labels(&mut edges, &nodes);
+    let rules: Vec<PageRect> = assembly.regions(&nodes);
+    assembly.place_labels(&mut edges, &nodes, &rules);
     let bends = edges.iter().map(RoutedEdge::bends).sum();
 
     // The bands are laid in last, because each one runs the length of the diagram and the
@@ -186,13 +187,16 @@ struct SelfLoop<'a> {
     beside: &'a [PageRect],
 }
 
-/// What finishing one edge reads: the routes already chosen and the ports already assigned.
+/// Everything finishing one edge reads: the routes already chosen and the ports already assigned.
 struct Routed<'a> {
     plans: &'a [Option<Plan>],
     loops: &'a [Option<Vec<PagePoint>>],
     lattice: &'a Lattice,
     ends: &'a [(usize, usize)],
     pages: &'a [PageRect],
+    /// The thing each router index stands for: the nodes first, then one entry per group whose
+    /// region an edge names, so a group's rule is a footprint the router can end on.
+    attached: &'a [Attached],
     /// Which self-loops the theme's round style applies to, indexed by edge.
     round: &'a [bool],
 }
@@ -357,7 +361,7 @@ impl<'a> Assembly<'a> {
     /// Rounded down and used on both sides, so the inset is the same either side of what it
     /// surrounds. The alternative — splitting an odd gap unevenly so two bands meet on one line —
     /// buys a shared edge and pays for it with a rule that stands closer to its boxes on one side
-    /// than the other, which is visible at a glance. What is left between two bands is bare page,
+    /// than the other, which is visible at a glance. Between two bands is bare page,
     /// a unit wide under the default grid; the tracks still partition the cross axis, and it is
     /// only the ink that leaves a gap.
     fn half_gap(&self) -> PagePoint {
@@ -405,31 +409,87 @@ impl<'a> Assembly<'a> {
             quad_model::Member::Node(node) => Some(nodes[node.index()].page),
             quad_model::Member::Group(inner) => self.group_rect(*inner, nodes),
         });
-        Some(enclosing(held)?.grown_by(self.half_gap()))
-    }
-
-    /// The node an edge endpoint attaches to. A group is placed as one unit, so an edge naming
-    /// one attaches to the member that was declared first.
-    fn first_node(&self, endpoint: Endpoint) -> NodeId {
-        match endpoint {
-            Endpoint::Node(id) => id,
-            Endpoint::Group(id) => {
-                self.document().group_nodes(id).first().copied().unwrap_or(NodeId(0))
-            }
+        {
+            let (x, y) = self.flow.clearance(&self.grid);
+            Some(enclosing(held)?.grown_by(PagePoint { x, y }))
         }
     }
 
+
+    /// Where each region's own label sits, for an edge label to keep off.
+    fn region_labels(&self, nodes: &[PlacedNode]) -> Vec<PageRect> {
+        let height = to_units(&self.grid, self.theme().label_size).max(Units(1));
+        (0..self.document().groups.len())
+            .filter_map(|index| {
+                let run = self.placed.ranked.sized.group_labels[index].as_ref()?;
+                let page = self.group_rect(quad_model::GroupId(index as u32), nodes)?;
+                Some(PageRect {
+                    x: page.x + self.grid.gutter,
+                    y: Units(page.y.get() - height.get() / 2),
+                    width: to_units(&self.grid, run.width).max(Units(1)),
+                    height,
+                })
+            })
+            .collect()
+    }
+
+    /// Every group's region, for the rules a label has to keep off.
+    fn regions(&self, nodes: &[PlacedNode]) -> Vec<PageRect> {
+        (0..self.document().groups.len() as u32)
+            .filter_map(|id| self.group_rect(quad_model::GroupId(id), nodes))
+            .collect()
+    }
+
     fn edges(&self, nodes: &[PlacedNode]) -> Vec<RoutedEdge> {
-        let boxes: Vec<Box2> = nodes
+        // A group named by an edge is a footprint of its own: the rule drawn round it. It joins
+        // the nodes in one list, after them, so the router weighs a region the way it weighs a
+        // box and the edge ends on the rule rather than reaching past it for a member.
+        let regions: Vec<quad_model::GroupId> = self
+            .document()
+            .edge_ids()
+            .flat_map(|id| {
+                let edge = self.document().edge(id);
+                [edge.from, edge.to].into_iter().filter_map(|end| match end {
+                    quad_model::Endpoint::Group(group) => Some(group),
+                    quad_model::Endpoint::Node(_) => None,
+                })
+            })
+            .fold(Vec::new(), |mut out, group| {
+                if !out.contains(&group) {
+                    out.push(group);
+                }
+                out
+            });
+        let mut boxes: Vec<Box2> = nodes
             .iter()
             .map(|node| Box2 { page: node.page, shape: node.shape, rank: node.rect.rank.get() })
             .collect();
+        let mut attached: Vec<Attached> =
+            self.document().node_ids().map(Attached::Node).collect();
+        for &group in &regions {
+            let page = self.group_rect(group, nodes).expect("a named group holds a node");
+            let rank = self
+                .document()
+                .group_nodes(group)
+                .iter()
+                .map(|node| nodes[node.index()].rect.rank.get())
+                .min()
+                .expect("a named group holds a node");
+            boxes.push(Box2 { page, shape: quad_model::Shape::Box, rank });
+            attached.push(Attached::Group(group));
+        }
+        let index_of = |end: quad_model::Endpoint| match end {
+            quad_model::Endpoint::Node(id) => id.index(),
+            quad_model::Endpoint::Group(id) => {
+                nodes.len() + regions.iter().position(|&g| g == id).expect("every region is here")
+            }
+        };
         let ends: Vec<(usize, usize)> = self
             .document()
             .edge_ids()
             .map(|id| {
                 let edge = self.document().edge(id);
-                (self.first_node(edge.from).index(), self.first_node(edge.to).index())
+                (index_of(edge.from), index_of(edge.to))
             })
             .collect();
         // The sides the author named, where they named any (section 5.3).
@@ -444,10 +504,10 @@ impl<'a> Assembly<'a> {
 
         // Edges are routed in source order, each one avoiding what the ones before it laid down,
         // because section 6.3 makes source order the tie-break that keeps I7.
-        let mut router = Router::new(self.flow, self.grid.gutter, &boxes);
+        let mut router = Router::new(self.flow, self.grid.gutter, &boxes, nodes.len());
         let mut plans: Vec<Option<Plan>> = Vec::with_capacity(ends.len());
         let mut loops: Vec<Option<Vec<PagePoint>>> = Vec::with_capacity(ends.len());
-        let pages: Vec<PageRect> = nodes.iter().map(|node| node.page).collect();
+        let pages: Vec<PageRect> = boxes.iter().map(|it| it.page).collect();
         let round = self.round_loops(&ends, &wanted, &pages);
 
         for (index, &(from, to)) in ends.iter().enumerate() {
@@ -469,18 +529,22 @@ impl<'a> Assembly<'a> {
                     from,
                     to,
                     wanted[index],
-                    self.reads_back(NodeId(from as u32), NodeId(to as u32)),
+                    self.reads_back(attached[from], attached[to]),
                 ));
                 loops.push(None);
             }
         }
 
-        let covers_span: Vec<Option<i32>> = self
-            .document()
-            .node_ids()
-            .map(|id| nodes[id.index()].covers.map(|_| self.placed.track_span[id.index()]))
+        let covers_span: Vec<Option<i32>> = attached
+            .iter()
+            .map(|it| match it {
+                Attached::Node(id) => {
+                    nodes[id.index()].covers.map(|_| self.placed.track_span[id.index()])
+                }
+                Attached::Group(_) => None,
+            })
             .collect();
-        let endpoints = self.endpoints(&plans, &loops, &ends, &pages);
+        let endpoints = self.endpoints(&plans, &loops, &ends, &pages, &attached);
         let lattice = ports::assign(
             self.flow,
             &boxes,
@@ -500,6 +564,7 @@ impl<'a> Assembly<'a> {
                         lattice: &lattice,
                         ends: &ends,
                         pages: &pages,
+                        attached: &attached,
                         round: &round,
                     },
                 )
@@ -518,12 +583,19 @@ impl<'a> Assembly<'a> {
         loops: &[Option<Vec<PagePoint>>],
         ends: &[(usize, usize)],
         pages: &[PageRect],
+        attached: &[Attached],
     ) -> Vec<PortEnd> {
         // Two edges between one pair cannot both be a single segment, so neither claims to be:
         // I5's straightness is for an edge that is alone between its two nodes, and a bundle of
         // parallel ones is laid out evenly about the side's centre instead (section 4.3).
         let alone = |from: usize, to: usize| {
             ends.iter().filter(|pair| **pair == (from, to) || **pair == (to, from)).count() == 1
+        };
+        // I5 promises a single segment between two nodes on one track. A region stands on no
+        // track, so an edge ending on one is outside that promise and does not claim the centre
+        // slot for it: claiming it took the slot away from an edge that had to be straight.
+        let between_nodes = |from: usize, to: usize| {
+            matches!((attached[from], attached[to]), (Attached::Node(_), Attached::Node(_)))
         };
         let mut out = Vec::new();
         for (edge, &(from, to)) in ends.iter().enumerate() {
@@ -543,7 +615,9 @@ impl<'a> Assembly<'a> {
                             side,
                             along,
                             reach,
-                            straight: plan.is_straight() && alone(from, to),
+                            straight: plan.is_straight()
+                                && alone(from, to)
+                                && between_nodes(from, to),
                         });
                     }
                 }
@@ -599,8 +673,8 @@ impl<'a> Assembly<'a> {
                 let corners = plan.corners(self.flow, leaving.at, arriving.at);
                 (
                     corners.into_iter().map(|(x, y)| PagePoint { x, y }).collect(),
-                    port(NodeId(from_index as u32), leaving),
-                    port(NodeId(to_index as u32), arriving),
+                    port(routed.attached[from_index], leaving),
+                    port(routed.attached[to_index], arriving),
                 )
             }
             (None, Some(_)) => {
@@ -633,8 +707,10 @@ impl<'a> Assembly<'a> {
                 // lattice put a corner. It still takes its slot on each side, so turning the
                 // style on moves the loop and nothing else.
                 let ends = |at: PagePoint, slot: ports::Slot| match turn {
-                    Some(_) => Port { at, placed: Placement::OnACurve, ..port(node, slot) },
-                    None => port(node, slot),
+                    Some(_) => {
+                        Port { at, placed: Placement::OnACurve, ..port(Attached::Node(node), slot) }
+                    }
+                    None => port(Attached::Node(node), slot),
                 };
                 let first = *points.first().expect("a loop has corners");
                 let last = *points.last().expect("a loop has corners");
@@ -644,8 +720,8 @@ impl<'a> Assembly<'a> {
                 // No route was found, which needs a footprint with no usable side at all.
                 let page = routed.pages[from_index];
                 let at = PagePoint { x: page.centre_x(), y: page.bottom() };
-                let stub = |node: usize, at: PagePoint| Port {
-                    node: NodeId(node as u32),
+                let stub = |index: usize, at: PagePoint| Port {
+                    on: routed.attached[index],
                     side: Side::Trailing,
                     placed: Placement::Slot { at: 0, of: 1 },
                     at,
@@ -690,10 +766,16 @@ impl<'a> Assembly<'a> {
     /// line's. The longest run of the edge is tried first, then its other runs, and on each one
     /// both sides and a few steps along it. Labels are placed in source order, so one file always
     /// gives one answer.
-    fn place_labels(&self, edges: &mut [RoutedEdge], nodes: &[PlacedNode]) {
+    fn place_labels(&self, edges: &mut [RoutedEdge], nodes: &[PlacedNode], rules: &[PageRect]) {
         let height = to_units(&self.grid, self.theme().label_size).max(Units(1));
         let gap = Units(1);
         let mut taken: Vec<PageRect> = nodes.iter().map(|node| node.page).collect();
+        // A group's rule is drawn ink like a box's outline, and its own label sits on it, so a
+        // word laid across either reads as that region's rather than as the arrow's. Only the
+        // rule and the label are out of bounds: the page inside a region is where its members'
+        // labels go.
+        taken.extend(rules.iter().flat_map(|page| edges_of(*page, gap)));
+        taken.extend(self.region_labels(nodes));
         // The inside of a loop is as much drawn-on as a box is. A path names the arc's outline
         // only, and a label a unit clear of that outline can still land on the curve, so what a
         // label keeps out of is the circle's square.
@@ -997,9 +1079,15 @@ impl<'a> Assembly<'a> {
     /// Such a group's members are laid on the diagram's ranks in reverse, so an edge that reads
     /// forward inside the group counts down rather than up, and the router has to be told which
     /// way forward is or it gives the group's own path the outer channel a back edge gets.
-    fn reads_back(&self, from: NodeId, to: NodeId) -> bool {
+    fn reads_back(&self, from: Attached, to: Attached) -> bool {
         let document = self.document();
-        let (here, there) = (document.flow_at(from), document.flow_at(to));
+        // A region is laid out by the diagram's flow, not by one of its own, so an end on a
+        // region reads with the diagram like any node outside a turned group.
+        let flow_at = |end: Attached| match end {
+            Attached::Node(id) => document.flow_at(id),
+            Attached::Group(_) => self.flow,
+        };
+        let (here, there) = (flow_at(from), flow_at(to));
         here == there
             && here.0.is_vertical() == self.flow.0.is_vertical()
             && here.0 != self.flow.0
@@ -1039,7 +1127,7 @@ impl<'a> Assembly<'a> {
         // A corner with a box beside it is skipped. A loop turns a gutter clear of the side it
         // leaves, and a gutter is exactly the room between two tracks, so a loop on that side
         // lands on the neighbour rather than beside it.
-        const CORNERS: [(Side, Side); 4] = [
+        const CORNERS: &[(Side, Side)] = &[
             (Side::CrossEnd, Side::Leading),
             (Side::CrossEnd, Side::Trailing),
             (Side::CrossStart, Side::Leading),
@@ -1075,8 +1163,13 @@ impl<'a> Assembly<'a> {
             .take_while(|id| *id != edge)
             .filter(|id| {
                 let other = self.document().edge(*id);
-                matches!((other.from, other.to), (Endpoint::Node(a), Endpoint::Node(b))
-                    if a == b && a == node)
+                let document = self.document();
+                let (Some(a), Some(b)) =
+                    (document.endpoint_node(other.from), document.endpoint_node(other.to))
+                else {
+                    return false;
+                };
+                a == b && a == node
             })
             .count();
         (earlier / 4, earlier)
@@ -1115,7 +1208,10 @@ impl<'a> Assembly<'a> {
             .edge_ids()
             .filter(|id| {
                 let edge = self.document().edge(*id);
-                let (Endpoint::Node(from), Endpoint::Node(to)) = (edge.from, edge.to) else {
+                let document = self.document();
+                let (Some(from), Some(to)) =
+                    (document.endpoint_node(edge.from), document.endpoint_node(edge.to))
+                else {
                     return false;
                 };
                 aligned(from, to) && edges[id.index()].points.len() > 2
@@ -1137,7 +1233,12 @@ impl<'a> Assembly<'a> {
             .edge_ids()
             .filter(|id| {
                 let edge = self.document().edge(*id);
-                let (from, to) = (self.first_node(edge.from), self.first_node(edge.to));
+                let document = self.document();
+                let (Some(from), Some(to)) =
+                    (document.endpoint_anchor(edge.from), document.endpoint_anchor(edge.to))
+                else {
+                    return false;
+                };
                 let span = self.placed.ranked.rank[to.index()].get()
                     - self.placed.ranked.rank[from.index()].get();
                 span.abs() > 1
@@ -1150,7 +1251,7 @@ impl<'a> Assembly<'a> {
         for id in self.document().edge_ids() {
             let edge = self.document().edge(id);
             for endpoint in [edge.from, edge.to] {
-                if let Endpoint::Node(node) = endpoint {
+                for node in self.document().endpoint_nodes(endpoint) {
                     touched[node.index()] = true;
                 }
             }
@@ -1159,13 +1260,24 @@ impl<'a> Assembly<'a> {
     }
 }
 
-fn port(node: NodeId, slot: ports::Slot) -> Port {
+fn port(on: Attached, slot: ports::Slot) -> Port {
     Port {
-        node,
+        on,
         side: slot.side,
         placed: Placement::Slot { at: slot.index, of: slot.of },
         at: PagePoint { x: slot.at.0, y: slot.at.1 },
     }
+}
+
+/// The four bands of ink a rectangle's rule is drawn in, each a gap thick.
+fn edges_of(page: PageRect, gap: Units) -> Vec<PageRect> {
+    let (w, h) = (page.width, page.height);
+    vec![
+        PageRect { x: page.x, y: page.y, width: w, height: gap },
+        PageRect { x: page.x, y: page.bottom() - gap, width: w, height: gap },
+        PageRect { x: page.x, y: page.y, width: gap, height: h },
+        PageRect { x: page.right() - gap, y: page.y, width: gap, height: h },
+    ]
 }
 
 /// The smallest rectangle holding all of them.
@@ -1492,7 +1604,7 @@ mod tests {
                 "box west\nbox mid\nbox east\nwest -> mid\nmid -> mid\nsamestep mid east",
                 &theme,
             );
-            let loops = layout.edges.iter().find(|edge| edge.from.node == edge.to.node);
+            let loops = layout.edges.iter().find(|edge| edge.from.on == edge.to.on);
             let held = &layout.nodes[2].page;
             for point in &loops.expect("a loop").points {
                 assert!(
@@ -1504,11 +1616,35 @@ mod tests {
         }
     }
 
+    /// An arrow naming a group is about the region, so it ends on the rule drawn round it
+    /// rather than reaching past it for a member the author did not name (section 5.3).
+    #[test]
+    fn an_arrow_naming_a_group_ends_on_the_region() {
+        let layout = drawn(
+            "box source\nbox a\nbox b\na -> b\nsource -> pair\ngroup pair \"Pair\" { a b }",
+            &Theme::default(),
+        );
+        let edge = layout
+            .edges
+            .iter()
+            .find(|edge| matches!(edge.to.on, quad_model::Attached::Group(_)))
+            .expect("the arrow ends on the region");
+        let region = layout.groups.first().expect("a region").page;
+        let end = *edge.points.last().expect("an arrow has an end");
+        assert_eq!(end.y, region.y, "the arrow stops on the region's leading rule");
+        assert!(end.x >= region.x && end.x <= region.right(), "and along that rule");
+        assert!(
+            layout.nodes.iter().all(|node| end.y != node.page.y),
+            "the arrow reaches no box's own side"
+        );
+    }
+
     #[test]
     fn a_round_loop_stands_clear_of_every_other_box() {
         let layout = drawn("box a\nbox b\nb -> a\na -> a", &round());
         let turn = layout.edges.iter().find_map(|edge| edge.turn).expect("a circle");
-        let looped = layout.edges.iter().find(|edge| edge.turn.is_some()).expect("a loop").from.node;
+        let looped = layout.edges.iter().find(|edge| edge.turn.is_some()).expect("a loop").from.on;
+        let quad_model::Attached::Node(looped) = looped else { panic!("a loop is on a node") };
         // Its own node is the one box the circle does straddle: it sits on that box's corner.
         for (_, node) in layout.nodes.iter().enumerate().filter(|(at, _)| *at != looped.index()) {
             let held = turn.bounds();
@@ -1633,7 +1769,7 @@ mod tests {
     fn a_self_loop_takes_a_slot_on_each_of_two_sides() {
         let layout = routed("box a\nbox b\na -> a : retry\na -> b");
         let loop_edge = &layout.edges[0];
-        assert_eq!(loop_edge.from.node, loop_edge.to.node);
+        assert_eq!(loop_edge.from.on, loop_edge.to.on);
         assert_ne!(loop_edge.from.side, loop_edge.to.side);
         assert!(loop_edge.points.len() >= 4);
     }
