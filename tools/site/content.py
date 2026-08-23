@@ -33,13 +33,6 @@ class Heading(NamedTuple):
     text: str
 
 
-class Sub(NamedTuple):
-    """A named thing quad does: a short heading and the sentences under it."""
-
-    text: str
-    body: str
-
-
 class Prose(NamedTuple):
     text: str
 

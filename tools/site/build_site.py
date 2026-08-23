@@ -32,7 +32,7 @@ from corpus import read_example, shorn, size  # noqa: E402  (after the path is s
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from content import PAGE, LINKS, TITLE, TAGLINE  # noqa: E402
-from content import Bullets, Code, Figure, Heading, Kin, Prose, Sub  # noqa: E402
+from content import Bullets, Code, Figure, Heading, Kin, Prose  # noqa: E402
 from content import KIN  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -197,9 +197,6 @@ def html_page(drawn):
     for block in PAGE:
         if isinstance(block, Heading):
             out.append(f"<h3>{as_html(block.text)}</h3>")
-        elif isinstance(block, Sub):
-            out.append(f"<h4>{as_html(block.text)}</h4>")
-            out.append(f"<p>{as_html(block.body)}</p>")
         elif isinstance(block, Prose):
             out.append(f"<p>{as_html(block.text)}</p>")
         elif isinstance(block, Bullets):
@@ -300,8 +297,6 @@ def markdown_page(drawn):
     for block in PAGE:
         if isinstance(block, Heading):
             out += [f"## {block.text}", ""]
-        elif isinstance(block, Sub):
-            out += [f"### {block.text}", "", block.body, ""]
         elif isinstance(block, Prose):
             out += [block.text, ""]
         elif isinstance(block, Bullets):
