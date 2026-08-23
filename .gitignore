@@ -2,6 +2,7 @@ target/
 .venv/
 __pycache__/
 .claude/settings.local.json
+.safe_code.json
 
 # Scratch diagrams built at the repository root, and what quadc draws from them. The corpus
 # lives in examples/; a file here is someone trying something out.
