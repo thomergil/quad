@@ -142,6 +142,12 @@ clause is doing another job and stays: *When a lane holds a group, the band is a
 group needs*. The test is the sentence or heading itself — if it is not a question, it does not
 start with what, how, why, where, when, which or who.
 
+**Writing that goes out under Thomer's name is drafted through `thomer-voice`.** A merge request
+description, a release announcement, an issue or review comment, a Slack message or an email about
+this work is his own words rather than the project's, so it is drafted through the `thomer-voice`
+skill and finished with a `plain` pass. Code, comments and commit messages are not: they keep the
+plain technical English above.
+
 ## The book
 
 `docs/quad-book.pdf` is a manual. Someone who has never seen quad reads it front to back and can
