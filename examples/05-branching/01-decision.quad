@@ -1,10 +1,10 @@
 # title: A question with two answers
 # note: A diamond with an arrow out for each answer.
 
-box   start "Start"
-choice ok   "OK?"
-box   yes   "Carry on"
-box   no    "Stop"
+box    start    "Start"
+choice ok       "OK?"
+box    carry_on "Carry on"
+box    stop     "Stop"
 start -> ok
-ok -> yes : yes
-ok -> no : no
+ok -> carry_on : yes
+ok -> stop : no

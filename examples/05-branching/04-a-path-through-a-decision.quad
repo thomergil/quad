@@ -1,14 +1,14 @@
 # title: Keeping the main answer straight
 # note: Naming the main way through with `sameline` keeps it on one line, and the other answer is moved out of its way.
 
-box   start "Start"
-choice ok "OK?"
-box   yes "Carry on"
-box   no "Stop"
-end   done "Done"
+box    start    "Start"
+choice ok       "OK?"
+box    carry_on "Carry on"
+box    stop     "Stop"
+end    done     "Done"
 start -> ok
-ok -> yes : yes
-ok -> no : no
-yes -> done
-no -> done
-sameline start ok yes done
+ok -> carry_on : yes
+ok -> stop : no
+carry_on -> done
+stop -> done
+sameline start ok carry_on done

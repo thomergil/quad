@@ -162,16 +162,16 @@ A theme also says how sharply an arrow turns. `corners` is how much of each corn
 *The same diagram under two themes. The diagram file says nothing about corners.*
 
 ```
-box    start "Start"
-choice ok    "OK?"
-box    yes   "Carry on"
-box    no    "Recover"
-end    done  "Done"
+box    start    "Start"
+choice ok       "OK?"
+box    carry_on "Carry on"
+box    recover  "Recover"
+end    done     "Done"
 start -> ok
-ok -> yes : yes
-ok -> no : no
-yes -> done
-no -> done
+ok -> carry_on : yes
+ok -> recover : no
+carry_on -> done
+recover -> done
 ```
 
 `square.toml`

@@ -192,16 +192,16 @@ corners = 50</code></pre>
   </div>
   <figcaption>The same diagram under two themes. The diagram file says nothing about corners.</figcaption>
 </figure>
-<pre><code>box    start &quot;Start&quot;
-choice ok    &quot;OK?&quot;
-box    yes   &quot;Carry on&quot;
-box    no    &quot;Recover&quot;
-end    done  &quot;Done&quot;
+<pre><code>box    start    &quot;Start&quot;
+choice ok       &quot;OK?&quot;
+box    carry_on &quot;Carry on&quot;
+box    recover  &quot;Recover&quot;
+end    done     &quot;Done&quot;
 start -&gt; ok
-ok -&gt; yes : yes
-ok -&gt; no : no
-yes -&gt; done
-no -&gt; done</code></pre>
+ok -&gt; carry_on : yes
+ok -&gt; recover : no
+carry_on -&gt; done
+recover -&gt; done</code></pre>
 <h3>Related work</h3>
 <p>All of these are older, better documented and more capable than quad, and quad took something from every one of them.</p>
 <ul class="quad-kin">

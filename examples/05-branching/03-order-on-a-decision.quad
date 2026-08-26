@@ -1,9 +1,9 @@
 # title: The answer on the left
 # note: `order` puts the answer you want read first on the left.
 
-choice ok "OK?"
-box yes "Carry on"
-box no "Stop"
-ok -> yes : yes
-ok -> no : no
-order ok: yes no
+choice ok       "OK?"
+box    carry_on "Carry on"
+box    stop     "Stop"
+ok -> carry_on : yes
+ok -> stop : no
+order ok: carry_on stop
