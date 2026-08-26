@@ -1,0 +1,5 @@
+# A theme keeping the whole of every corner, so an arrow turns at a
+# right angle.
+
+[style]
+corners = 100

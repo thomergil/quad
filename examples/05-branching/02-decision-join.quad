@@ -1,11 +1,11 @@
 # title: Both answers carry on
 # note: The two branches meet again at a later step.
 
-box   start "Start"
-choice ok "OK?"
-box   yes "Carry on"
-box   no "Recover"
-end   done "Done"
+box    start "Start"
+choice ok    "OK?"
+box    yes   "Carry on"
+box    no    "Recover"
+end    done  "Done"
 start -> ok
 ok -> yes : yes
 ok -> no : no

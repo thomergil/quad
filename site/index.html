@@ -18,6 +18,8 @@
 .quad-pair { display: flex; gap: 1.25rem; align-items: flex-start; }
 .quad-pair > div { flex: 1; min-width: 0; text-align: center; }
 .quad-label { display: block; font-size: 0.85rem; color: #666; margin-top: 0.5rem; }
+/* A theme, printed under the drawing it made. */
+.quad-pair pre { font-size: 0.78em; margin: 0.5rem 0 0; text-align: left; overflow-x: auto; }
 .quad-kin li { margin-bottom: 0.5rem; }
 h4 { margin-bottom: 0.25rem; }
 h4 + p { margin-top: 0; }
@@ -63,8 +65,14 @@ role error { notify, green -&gt; notify }</code></pre>
 <p>There are no coordinates anywhere in the language. <code>samestep</code> puts boxes in the same step. <code>apart</code> says how far apart two of them sit. <code>between</code> puts a box in the middle of others. Turn the whole thing sideways with <code>flow right</code> and they all still hold.</p>
 <figure class="quad-figure">
   <div class="quad-pair">
-    <div><img src="img/paths.png" alt="Two parallel chains of three boxes between a start and an end box"><span class="quad-label">with <code>sameline pb eb sb</code></span></div>
-    <div><img src="img/paths-without.png" alt="Two parallel chains of three boxes between a start and an end box, drawn without that line"><span class="quad-label">without it</span></div>
+    <div>
+      <img src="img/paths.png" alt="Two parallel chains of three boxes between a start and an end box">
+      <span class="quad-label">with <code>sameline pb eb sb</code></span>
+    </div>
+    <div>
+      <img src="img/paths-without.png" alt="Two parallel chains of three boxes between a start and an end box, drawn without that line">
+      <span class="quad-label">without it</span>
+    </div>
   </div>
   <figcaption>Two chains that never touch. Delete the line naming the second one and it bends around the first.</figcaption>
 </figure>
@@ -155,6 +163,42 @@ lane system   &quot;System&quot;   { validate ship recovery }
 lane bank     &quot;Bank&quot;     { authorize }
 
 role error { recovery, authorize -&gt; recovery }</code></pre>
+<h3>Themes</h3>
+<p>A theme is a file of colors, fonts and line widths. You pass it with <code>--theme</code>. Anything it leaves out keeps the built-in value, so a theme can be three lines.</p>
+<p>A theme also says how sharply an arrow turns. <code>corners</code> is how much of each corner an arrow keeps, from 100 down to 0. 100 keeps the whole corner, so the arrow turns at a right angle. 50 keeps half of it, so the arrow curves with a straight run either side. 0 leaves no straight run.</p>
+<figure class="quad-figure">
+  <div class="quad-pair">
+    <div>
+      <img src="img/corners-square.png" alt="A start box, a decision, a branch that recovers, and both paths meeting at an end box, drawn against square.toml">
+      <span class="quad-label"><code>square.toml</code></span>
+      <pre><code># A theme keeping the whole of every corner, so an arrow turns at a
+# right angle.
+
+[style]
+corners = 100</code></pre>
+    </div>
+    <div>
+      <img src="img/corners-halfway.png" alt="A start box, a decision, a branch that recovers, and both paths meeting at an end box, drawn against halfway.toml">
+      <span class="quad-label"><code>halfway.toml</code></span>
+      <pre><code># A theme keeping half of each corner, so a curve has a straight run
+# either side of it.
+
+[style]
+corners = 50</code></pre>
+    </div>
+  </div>
+  <figcaption>The same diagram under two themes. The diagram file says nothing about corners.</figcaption>
+</figure>
+<pre><code>box    start &quot;Start&quot;
+choice ok    &quot;OK?&quot;
+box    yes   &quot;Carry on&quot;
+box    no    &quot;Recover&quot;
+end    done  &quot;Done&quot;
+start -&gt; ok
+ok -&gt; yes : yes
+ok -&gt; no : no
+yes -&gt; done
+no -&gt; done</code></pre>
 <h3>quad doesn&#x27;t do very much</h3>
 <p>quad isn&#x27;t a drawing program and it won&#x27;t lay out an arbitrary graph. Hand it an ugly mess and you get an ugly mess. It draws flow diagrams: things that happen in an order, with branches, sometimes in lanes. If that&#x27;s not what you have, use Graphviz.</p>
 <p>There&#x27;s no editor, no live preview and no web playground. You write a file and run a compiler.</p>

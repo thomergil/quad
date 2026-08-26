@@ -77,11 +77,16 @@ def check_prerequisites():
 # ------------------------------------------------------------------ drawing
 
 
-def draw(source, out):
+def draw(source, out, theme=None):
     """Compiles the source to SVG and rasterises it to `out`.
 
     The text the page prints is what gets compiled, written out and handed to quadc, so a drawing
     cannot be of anything but the source beside it.
+
+    A figure may name its own theme, and quadc takes one theme rather than a stack of them, so
+    that file is the whole of it. It can still be two lines: the house theme says what the
+    built-in one says, which a test holds, so a theme naming one key differs from the rest of the
+    page in that key alone.
     """
     with tempfile.TemporaryDirectory() as scratch:
         quad = os.path.join(scratch, "figure.quad")
@@ -89,7 +94,7 @@ def draw(source, out):
         with open(quad, "w") as file:
             file.write(source + "\n")
         built = subprocess.run(
-            [QUADC, "build", quad, "--theme", THEME, "-o", svg],
+            [QUADC, "build", quad, "--theme", theme or THEME, "-o", svg],
             capture_output=True,
             text=True,
         )
@@ -133,6 +138,14 @@ def figures():
 
     The directory is emptied first. Anything left there is the drawing of a figure that
     has since been renamed or dropped, and rsync would go on publishing it.
+
+    A figure drawn twice keeps its two drawings in `sides`, one entry each: the image, the label
+    under it, its alt text, and the theme printed with it where the two drawings differ by theme.
+    Both kinds render through that one list rather than through a layout of their own.
+
+    A pair is two drawings side by side already, so it never sits beside its source: halving the
+    column again would leave each one too small to compare, which is the whole point of drawing it
+    twice.
     """
     shutil.rmtree(IMAGES, ignore_errors=True)
     os.makedirs(IMAGES)
@@ -146,22 +159,65 @@ def figures():
         _, _, _, without, _, theme, body = read_example(path)
         if theme:
             fail(f"{block.path} names its own theme, which this page does not carry.")
-        shot = os.path.join(IMAGES, f"{block.name}.png")
-        draw(body, shot)
-        entry = {"source": body, "without": None, "beside": beside(body, shot)}
+        if block.pair and block.themes:
+            fail(f"the {block.name} figure both pairs and themes its example, and it can do one.")
+        entry = {"source": body, "sides": None, "beside": False}
         if block.pair:
-            if not without:
-                fail(f"{block.path} has no `# without:` line, and the {block.name} figure pairs it.")
-            kept = shorn(body, without)
-            if kept is None:
-                fail(f"{block.path}: `# without: {without}` names no line of the source")
-            draw(kept, os.path.join(IMAGES, f"{block.name}-without.png"))
-            entry["without"] = (without, kept)
-            # A pair is two drawings side by side already; halving the column again would leave
-            # each one too small to compare, which is the whole point of drawing it twice.
-            entry["beside"] = False
+            entry["sides"] = shorn_pair(block, body, without)
+        elif block.themes:
+            entry["sides"] = themed_pair(block, body)
+        else:
+            shot = os.path.join(IMAGES, f"{block.name}.png")
+            draw(body, shot)
+            entry["beside"] = beside(body, shot)
         drawn[block.name] = entry
     return drawn
+
+
+def shorn_pair(block, body, without):
+    """The example, and the example without the one line its `# without:` header names."""
+    if not without:
+        fail(f"{block.path} has no `# without:` line, and the {block.name} figure pairs it.")
+    kept = shorn(body, without)
+    if kept is None:
+        fail(f"{block.path}: `# without: {without}` names no line of the source")
+    draw(body, os.path.join(IMAGES, f"{block.name}.png"))
+    draw(kept, os.path.join(IMAGES, f"{block.name}-without.png"))
+    return [
+        {
+            "image": f"{block.name}.png",
+            "label": f"with `{without}`",
+            "alt": block.alt,
+            "theme": None,
+        },
+        {
+            "image": f"{block.name}-without.png",
+            "label": "without it",
+            "alt": f"{block.alt}, drawn without that line",
+            "theme": None,
+        },
+    ]
+
+
+def themed_pair(block, body):
+    """One source under each of the two themes the figure names, each printed with its drawing."""
+    if len(block.themes) != 2:
+        fail(f"the {block.name} figure names {len(block.themes)} themes, and a pair is two.")
+    sides = []
+    for relative in block.themes:
+        theme = os.path.join(ROOT, relative)
+        if not os.path.isfile(theme):
+            fail(f"{relative} is not there, and the {block.name} figure draws against it.")
+        name = os.path.basename(relative)
+        image = f"{block.name}-{os.path.splitext(name)[0]}.png"
+        draw(body, os.path.join(IMAGES, image), theme)
+        sides.append({
+            "image": image,
+            "label": f"`{name}`",
+            "alt": f"{block.alt}, drawn against {name}",
+            "theme": open(theme).read().strip("\n"),
+        })
+    return sides
 
 
 # ------------------------------------------------------------------ marking up prose
@@ -231,19 +287,19 @@ def html_page(drawn):
 
 
 def picture(block, drawn):
-    """The drawing, and where a pair the second drawing beside it."""
-    alt = html.escape(block.alt)
-    if not drawn["without"]:
-        return [f'<img src="img/{block.name}.png" alt="{alt}">']
-    line = html.escape(drawn["without"][0])
-    return [
-        '<div class="quad-pair">',
-        f'  <div><img src="img/{block.name}.png" alt="{alt}">'
-        f'<span class="quad-label">with <code>{line}</code></span></div>',
-        f'  <div><img src="img/{block.name}-without.png" alt="{alt}, drawn without that line">'
-        f'<span class="quad-label">without it</span></div>',
-        "</div>",
-    ]
+    """The drawing, and where a figure was drawn twice the second drawing beside it."""
+    if not drawn["sides"]:
+        return [f'<img src="img/{block.name}.png" alt="{html.escape(block.alt)}">']
+    out = ['<div class="quad-pair">']
+    for side in drawn["sides"]:
+        out.append("  <div>")
+        out.append(f'    <img src="img/{side["image"]}" alt="{html.escape(side["alt"])}">')
+        out.append(f'    <span class="quad-label">{as_html(side["label"])}</span>')
+        if side["theme"]:
+            out.append(f'    <pre><code>{html.escape(side["theme"])}</code></pre>')
+        out.append("  </div>")
+    out.append("</div>")
+    return out
 
 
 def html_figure(block, drawn):
@@ -278,6 +334,8 @@ STYLE = """<style>
 .quad-pair { display: flex; gap: 1.25rem; align-items: flex-start; }
 .quad-pair > div { flex: 1; min-width: 0; text-align: center; }
 .quad-label { display: block; font-size: 0.85rem; color: #666; margin-top: 0.5rem; }
+/* A theme, printed under the drawing it made. */
+.quad-pair pre { font-size: 0.78em; margin: 0.5rem 0 0; text-align: left; overflow-x: auto; }
 .quad-kin li { margin-bottom: 0.5rem; }
 h4 { margin-bottom: 0.25rem; }
 h4 + p { margin-top: 0; }
@@ -316,20 +374,24 @@ def markdown_page(drawn):
 
 
 def markdown_figure(block, drawn):
-    alt = block.alt
+    sides = drawn["sides"]
     out = []
-    if drawn["without"]:
-        line, _ = drawn["without"]
+    if sides:
+        row = " | ".join(f"![{side['alt']}](site/img/{side['image']})" for side in sides)
         out += [
-            "| with `%s` | without it |" % line,
-            "| --- | --- |",
-            f"| ![{alt}](site/img/{block.name}.png) "
-            f"| ![{alt}, drawn without that line](site/img/{block.name}-without.png) |",
+            "| " + " | ".join(side["label"] for side in sides) + " |",
+            "| " + " | ".join("---" for _ in sides) + " |",
+            f"| {row} |",
             "",
         ]
     else:
-        out += [f"![{alt}](site/img/{block.name}.png)", ""]
+        out += [f"![{block.alt}](site/img/{block.name}.png)", ""]
     out += [f"*{block.caption}*", "", "```", drawn["source"], "```", ""]
+    # A table cell holds no code block, so a theme printed beside its drawing on the website is
+    # printed under the source here.
+    for side in sides or []:
+        if side["theme"]:
+            out += [side["label"], "", "```toml", side["theme"], "```", ""]
     return out
 
 

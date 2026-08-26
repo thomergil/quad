@@ -1,5 +1,5 @@
-# The same theme keeping half of each corner, so a curve has a straight
-# run either side of it.
+# A theme keeping half of each corner, so a curve has a straight run
+# either side of it.
 
 [style]
 corners = 50

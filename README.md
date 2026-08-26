@@ -143,6 +143,51 @@ lane bank     "Bank"     { authorize }
 role error { recovery, authorize -> recovery }
 ```
 
+## Themes
+
+A theme is a file of colors, fonts and line widths. You pass it with `--theme`. Anything it leaves out keeps the built-in value, so a theme can be three lines.
+
+A theme also says how sharply an arrow turns. `corners` is how much of each corner an arrow keeps, from 100 down to 0. 100 keeps the whole corner, so the arrow turns at a right angle. 50 keeps half of it, so the arrow curves with a straight run either side. 0 leaves no straight run.
+
+| `square.toml` | `halfway.toml` |
+| --- | --- |
+| ![A start box, a decision, a branch that recovers, and both paths meeting at an end box, drawn against square.toml](site/img/corners-square.png) | ![A start box, a decision, a branch that recovers, and both paths meeting at an end box, drawn against halfway.toml](site/img/corners-halfway.png) |
+
+*The same diagram under two themes. The diagram file says nothing about corners.*
+
+```
+box    start "Start"
+choice ok    "OK?"
+box    yes   "Carry on"
+box    no    "Recover"
+end    done  "Done"
+start -> ok
+ok -> yes : yes
+ok -> no : no
+yes -> done
+no -> done
+```
+
+`square.toml`
+
+```toml
+# A theme keeping the whole of every corner, so an arrow turns at a
+# right angle.
+
+[style]
+corners = 100
+```
+
+`halfway.toml`
+
+```toml
+# A theme keeping half of each corner, so a curve has a straight run
+# either side of it.
+
+[style]
+corners = 50
+```
+
 ## quad doesn't do very much
 
 quad isn't a drawing program and it won't lay out an arbitrary graph. Hand it an ugly mess and you get an ugly mess. It draws flow diagrams: things that happen in an order, with branches, sometimes in lanes. If that's not what you have, use Graphviz.

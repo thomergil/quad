@@ -15,7 +15,9 @@ Mermaid, Graphviz, nomnoml, kroki — and what the general-purpose ones do — Z
 A `Figure` names a file in `examples/`. The picture is compiled from that file and the source
 printed with it is that same file, so a figure cannot illustrate something the corpus no longer
 does. `pair=True` draws it twice, with and without the one line its `# without:` header names,
-so a statement a reader cannot see the absence of becomes visible.
+so a statement a reader cannot see the absence of becomes visible. `themes` names two theme files
+instead: the source is drawn once under each, and each theme is printed under the drawing it made,
+so a figure about a theme shows both of the inputs its pictures were made from.
 """
 
 from typing import NamedTuple
@@ -42,6 +44,10 @@ class Figure(NamedTuple):
 
     Every figure prints its source, and prints the text the picture was compiled from,
     never an edited version of it, so a reader can copy any drawing on the page and get it back.
+
+    `themes` names two theme files, relative to the repository root. The figure is drawn once
+    under each and prints both, which is the same rule: a theme is an input, so a reader who has
+    both of them can get either drawing back.
     """
 
     name: str
@@ -49,6 +55,7 @@ class Figure(NamedTuple):
     caption: str
     alt: str
     pair: bool = False
+    themes: tuple = ()
 
 
 class Code(NamedTuple):
@@ -135,6 +142,26 @@ PAGE = [
         "The recovery steps are a group running left to right inside a diagram running down.",
         alt="A checkout flow across three swimlanes, with a dashed recovery group running left "
             "to right",
+    ),
+
+    Heading("Themes"),
+    Prose(
+        "A theme is a file of colors, fonts and line widths. You pass it with `--theme`. "
+        "Anything it leaves out keeps the built-in value, so a theme can be three lines."
+    ),
+    Prose(
+        "A theme also says how sharply an arrow turns. `corners` is how much of each corner an "
+        "arrow keeps, from 100 down to 0. 100 keeps the whole corner, so the arrow turns at a "
+        "right angle. 50 keeps half of it, so the arrow curves with a straight run either side. "
+        "0 leaves no straight run."
+    ),
+    Figure(
+        "corners",
+        "examples/05-branching/02-decision-join.quad",
+        "The same diagram under two themes. The diagram file says nothing about corners.",
+        alt="A start box, a decision, a branch that recovers, and both paths meeting at an end "
+            "box",
+        themes=("examples/09-roles/square.toml", "examples/09-roles/halfway.toml"),
     ),
 
     Heading("quad doesn't do very much"),
