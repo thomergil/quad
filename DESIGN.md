@@ -865,9 +865,10 @@ picture wanted is always "as tall as the things it serves", so that is what the 
    one that does not however many bends it saves; then the one that keeps out of the corridor the
    flow itself runs through; then the one crossing fewer already-routed edges; then the one
    sharing less of a channel; then the one with fewer bends; then the one closer to the shape its
-   direction is read in; then the shorter; and last, where the two cross sides would do equally
-   well, the outward one. Ordering the terms rather than weighting them keeps every rule in one
-   place and leaves no coefficient to retune when a diagram looks wrong.
+   direction is read in; then the shorter; then, where the two cross sides would do equally well,
+   the outward one; and last, the channel nearest the middle of the gutter it turns in. Ordering
+   the terms rather than weighting them keeps every rule in one place and leaves no coefficient
+   to retune when a diagram looks wrong.
 
    The second term is what step 3 reserves the outer channel for. An edge that does not advance
    the flow — a back edge, or one between two nodes on a rank — has no business in the gutter
@@ -883,6 +884,12 @@ picture wanted is always "as tall as the things it serves", so that is what the 
    back edge and be sent round the outside, which is what once put a loop round a lane that reads
    upward; judged against the flow that governs both its ends, it is the path it looks like and
    is drawn straight.
+
+   Every channel in one gutter gives a route of the same length with the same bends, so every
+   term above the last one ties across all of them and the choice fell to whichever channel was
+   enumerated first: the run between two turns was drawn hard against the footprint it left
+   rather than midway between the two. A gutter of even width has one middle channel; an odd one
+   has two equally near its middle, and the tie goes to the channel on the low side.
 
    A pair of sides with no room to turn between them is not a pair with no route: it turns clear
    of both instead, in the outer channel step 3 reserves. Dropping the pair leaves the router
@@ -932,6 +939,13 @@ picture wanted is always "as tall as the things it serves", so that is what the 
   PDF backend takes the same footing from the other side: it carries the face that measured
   inside the file and shows the glyphs the measurement chose, each at the offset it was measured
   at, so nothing in it asks a font for a width.
+- **A backend that names a face rather than carrying it hands the text engine an anchor rather
+  than a left edge.** SVG and TikZ give the string and the family to whatever draws them, so a
+  text engine without that face sets the run in another and it comes out a width the measurement
+  never produced. The width changes with the face and the anchor point does not: a label the
+  compiler centered is handed the point it is centered on and stays centered in its box in any
+  face, while one handed its left edge keeps that edge and slides by half the difference in
+  width.
 - **Do not measure text with a drawing library.** ReportLab's `stringWidth` sums per-glyph
   advances: no kerning, no ligature substitution, no shaping, and no complaint when handed a
   script the face cannot draw, since Helvetica returns a width for Thai text it has no glyphs

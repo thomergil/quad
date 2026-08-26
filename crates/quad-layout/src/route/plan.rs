@@ -153,6 +153,9 @@ struct Cost {
     /// outward side — east under `flow down` — which is the side section 4.3 sends a self-loop
     /// out of, so a loop and a back edge on one node read as one gesture.
     inward: i32,
+    /// Twice the distance from the channel a route turns in to the middle of its gutter. Without
+    /// it the run between two turns was drawn hard against the footprint it left.
+    off_center: i32,
 }
 
 /// Routes every edge in turn, each one avoiding what the ones before it laid down.
@@ -279,14 +282,24 @@ impl<'a> Router<'a> {
             // The two ports already line up along the axis the route runs, so it is straight.
             return vec![None];
         }
-        // Measured between the two footprints rather than between the two ports. A port on a
-        // slanted outline stands inside its own cell — a triangle's is a quarter of the cell in —
-        // and turning between two of those would turn inside a box rather than in the gutter.
-        let span = (
+        let span = self.gutter_span(from, to, leaving, arriving, out_horizontal);
+        self.channels(leaving, span, out_horizontal).into_iter().map(Some).collect()
+    }
+
+    /// The two ends of the gutter a route turning twice between these sides may turn in, measured
+    /// at the footprints rather than the ports: a slanted outline holds its port inside the cell.
+    fn gutter_span(
+        &self,
+        from: usize,
+        to: usize,
+        leaving: Side,
+        arriving: Side,
+        out_horizontal: bool,
+    ) -> (Units, Units) {
+        (
             self.cell_edge(from, leaving, out_horizontal),
             self.cell_edge(to, arriving, out_horizontal),
-        );
-        self.channels(leaving, span, out_horizontal).into_iter().map(Some).collect()
+        )
     }
 
     /// The place a footprint's own cell ends on the side it is leaving or arriving by.
@@ -421,7 +434,20 @@ impl<'a> Router<'a> {
             unconventional: 2 * off_the_shape(plan.to.side) + off_the_shape(plan.from.side),
             length,
             inward: inward(plan.from.side) + inward(plan.to.side),
+            off_center: self.off_center(plan, from, to),
         }
+    }
+
+    /// Zero for a route that chose no channel: one that runs straight, or one whose corner the
+    /// two sides already forced.
+    fn off_center(&self, plan: &Plan, from: usize, to: usize) -> i32 {
+        let Some(channel) = plan.channel else {
+            return 0;
+        };
+        let out_horizontal = self.flow.side_normal(plan.from.side).0 != 0;
+        let (first, last) =
+            self.gutter_span(from, to, plan.from.side, plan.to.side, out_horizontal);
+        (2 * channel.get() - first.get() - last.get()).abs()
     }
 }
 
@@ -551,6 +577,20 @@ mod tests {
         let plan = down(&boxes).route(0, 1, Sides::default(), false).expect("a route");
         assert_eq!(plan.from.side, Side::CrossEnd);
         assert_eq!(plan.to.side, Side::CrossEnd);
+    }
+
+    #[test]
+    fn a_route_that_turns_twice_turns_midway_between_the_two() {
+        // Every channel in the gutter gives the same length and the same bends, so the last term
+        // is the only one that separates them.
+        let boxes = [boxed(0, 0), boxed(30, 12)];
+        let wanted = Sides { leaving: Some(Side::CrossEnd), arriving: Some(Side::CrossStart) };
+        let plan = down(&boxes).route(0, 1, wanted, false).expect("a route");
+        let corners = corners_of(&plan, DOWN);
+        assert_eq!(corners.len(), 4, "two turns");
+        let middle = Units((boxes[0].page.right().get() + boxes[1].page.x.get()) / 2);
+        assert_eq!(corners[1].0, middle);
+        assert_eq!(corners[2].0, middle);
     }
 
     #[test]

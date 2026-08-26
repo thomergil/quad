@@ -48,6 +48,16 @@ pub trait Painter {
     fn text_on_panel(&mut self, line: &Painted<'_>, ink: &Ink, behind: Color);
 }
 
+/// The point on a run a backend keeps fixed. A backend that hands the string to a text engine
+/// gets that engine's width, so a centered run must be handed its middle rather than its left.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Anchor {
+    /// The run starts here.
+    Start,
+    /// The run is centered here.
+    Middle,
+}
+
 /// A run of text, and where it goes.
 pub struct Painted<'a> {
     pub run: &'a ShapedRun,
@@ -56,11 +66,21 @@ pub struct Painted<'a> {
     /// The baseline it sits on, in page points.
     pub baseline: Points,
     pub size: Points,
+    /// The point on the run that [`Painted::anchor_at`] reports.
+    pub anchor: Anchor,
 }
 
 impl Painted<'_> {
     pub fn text(&self) -> &str {
         &self.run.text
+    }
+
+    /// The point the run is anchored to, in page points: its left edge, or its middle.
+    pub fn anchor_at(&self) -> Points {
+        match self.anchor {
+            Anchor::Start => self.left,
+            Anchor::Middle => Points(self.left.get() + self.run.width.get() / 2),
+        }
     }
 
     /// Each character, the glyph the face draws it with, and where its own left edge sits.
@@ -118,6 +138,7 @@ pub fn walk(target: &Target<'_>, painter: &mut impl Painter) {
                     layout.grid.to_points(at.y).get() + theme.face_size.get(),
                 ),
                 size: theme.face_size,
+                anchor: Anchor::Middle,
             },
             &theme.default_ink,
         );
@@ -167,6 +188,7 @@ pub fn walk(target: &Target<'_>, painter: &mut impl Painter) {
                     left: Points(center.get() - line.run.width.get() / 2),
                     baseline,
                     size: theme.face_size,
+                    anchor: Anchor::Middle,
                 },
                 &ink,
             );
@@ -247,7 +269,8 @@ pub fn caption<'a>(
     // dropped by the same fraction of its size an edge label is.
     let baseline = layout.grid.to_points(at.y);
     let baseline = if centered { baseline } else { Points(baseline.get() + size.get() * 7 / 20) };
-    Some(Painted { run, left, baseline, size })
+    let anchor = if centered { Anchor::Middle } else { Anchor::Start };
+    Some(Painted { run, left, baseline, size, anchor })
 }
 
 /// An edge's label, and where it goes: in the band the route reserved for it, set four fifths of
@@ -266,5 +289,6 @@ pub fn edge_label<'a>(
         left: layout.grid.to_points(at.x),
         baseline: Points(layout.grid.to_points(at.y).get() + size.get() / 3),
         size,
+        anchor: Anchor::Start,
     })
 }

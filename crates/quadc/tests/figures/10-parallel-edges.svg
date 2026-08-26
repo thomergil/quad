@@ -7,7 +7,7 @@
   <polygon points="96,96 93.3,90 98.7,90" fill="#1c1e22"/>
   <text x="100" y="82.4" font-family="DejaVu Sans" font-size="7.2" fill="#1c1e22">canceled</text>
   <rect x="32" y="32" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="62.879" y="51" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Run job</text>
+  <text x="80" y="51" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Run job</text>
   <rect x="32" y="96" width="96" height="32" rx="16" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="66.529" y="115" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Failed</text>
+  <text x="80" y="115" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Failed</text>
 </svg>

@@ -1,7 +1,7 @@
 //! The SVG backend.
 
 use crate::backend::{Backend, Target};
-use crate::scene::{walk, Painted, Painter};
+use crate::scene::{walk, Anchor, Painted, Painter};
 use quad_geom::{Grid, PagePoint, PageRect, Points, Units};
 use quad_model::{Outline, Turn};
 use quad_theme::{Color, Ink};
@@ -87,12 +87,18 @@ impl Writer {
         )
     }
 
+    /// A run of text, placed by the point it is anchored to. A text engine without the face sets
+    /// the run in another one, and only the anchor keeps a centered label centered in its box.
     fn run(&mut self, line: &Painted<'_>, color: Color) {
+        let anchored = match line.anchor {
+            Anchor::Start => "",
+            Anchor::Middle => " text-anchor=\"middle\"",
+        };
         let _ = writeln!(
             self.out,
-            "  <text x=\"{}\" y=\"{}\" font-family=\"{}\" font-size=\"{}\" fill=\"{color}\">{}\
-             </text>",
-            line.left.to_pt_string(),
+            "  <text x=\"{}\" y=\"{}\"{anchored} font-family=\"{}\" font-size=\"{}\" \
+             fill=\"{color}\">{}</text>",
+            line.anchor_at().to_pt_string(),
             line.baseline.to_pt_string(),
             escape(&self.family),
             line.size.to_pt_string(),
@@ -243,6 +249,34 @@ mod tests {
     fn an_edge_label_is_drawn_where_the_route_reserved_it() {
         let out = svg("box a\nbox b\nbox c\na -> b : yes\na -> c");
         assert!(out.contains(">yes</text>"), "{out}");
+    }
+
+    #[test]
+    fn a_box_label_is_centered_by_the_viewer_rather_than_by_a_left_edge() {
+        // The check is on the anchor rather than on a left edge computed from the width, because
+        // a substituted face changes that width.
+        let out = svg("box a \"wide label here\"");
+        let box2 = out.lines().find(|l| l.contains("<rect")).expect("a box");
+        let read = |key: &str| {
+            box2.split(&format!("{key}=\""))
+                .nth(1)
+                .and_then(|rest| rest.split('"').next())
+                .and_then(|value| value.parse::<f64>().ok())
+                .expect("a number")
+        };
+        let center = read("x") + read("width") / 2.0;
+        let label = out.lines().find(|l| l.contains("</text>")).expect("a label");
+        assert!(label.contains("text-anchor=\"middle\""), "{label}");
+        assert!(label.contains(&format!("x=\"{center}\"")), "{label} is not centered on {center}");
+    }
+
+    #[test]
+    fn an_edge_label_starts_where_the_route_reserved_it_rather_than_centering() {
+        // The route left room beside the line for a run of exactly this width, so the run starts
+        // at that room's edge.
+        let out = svg("box a\nbox b\nbox c\na -> b : yes\na -> c");
+        let label = out.lines().find(|l| l.contains(">yes</text>")).expect("a label");
+        assert!(!label.contains("text-anchor"), "{label}");
     }
 
     #[test]

@@ -6,7 +6,7 @@
 //! drops into a document without a preamble to go with it.
 
 use crate::backend::{Backend, Target};
-use crate::scene::{walk, Painted, Painter};
+use crate::scene::{walk, Anchor, Painted, Painter};
 use quad_geom::{Grid, PagePoint, PageRect, Points};
 use quad_model::{Outline, Turn};
 use quad_theme::{Color, Ink};
@@ -92,12 +92,16 @@ impl Writer {
     }
 
     fn run(&mut self, line: &Painted<'_>, ink: &Ink) {
-        // Anchored at the left end of the baseline, at the offset the run was measured at, so
-        // LaTeX sets the text where quad measured it rather than where its own metrics would.
-        let at = self.point(line.left, line.baseline);
+        // Anchored on the baseline at the point the run was placed on, so a run that quad
+        // centered stays centered even where the document's face is not the one `measure` read.
+        let at = self.point(line.anchor_at(), line.baseline);
+        let anchor = match line.anchor {
+            Anchor::Start => "base west",
+            Anchor::Middle => "base",
+        };
         let _ = writeln!(
             self.out,
-            "  \\node[anchor=base west,inner sep=0pt,text={},\
+            "  \\node[anchor={anchor},inner sep=0pt,text={},\
              font=\\fontsize{{{}}}{{{}}}\\selectfont] at {at} {{{}}};",
             pgf(ink.text),
             line.size.to_pt_string(),

@@ -6,7 +6,7 @@
   <polyline points="96,96 96,128" fill="none" stroke="#1c1e22" stroke-width="1"/>
   <polygon points="96,128 93.3,122 98.7,122" fill="#1c1e22"/>
   <rect x="48" y="64" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="70.884" y="83" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Fetch page</text>
+  <text x="96" y="83" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Fetch page</text>
   <rect x="48" y="128" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="83.566" y="147" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Parse</text>
+  <text x="96" y="147" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Parse</text>
 </svg>

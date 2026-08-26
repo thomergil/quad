@@ -14,11 +14,11 @@
   <polygon points="80,160 77.3,154 82.7,154" fill="#1c1e22"/>
   <text x="84" y="154.4" font-family="DejaVu Sans" font-size="7.2" fill="#1c1e22">batches</text>
   <rect x="32" y="40" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="59.994" y="59" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Collector</text>
+  <text x="80" y="59" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Collector</text>
   <rect x="32" y="104" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="55.409" y="123" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Normalizer</text>
+  <text x="80" y="123" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Normalizer</text>
   <rect x="32" y="168" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="52.939" y="187" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Index writer</text>
+  <text x="80" y="187" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Index writer</text>
   <polygon points="40,232 128,232 120,264 32,264" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="52.434" y="251" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Object store</text>
+  <text x="80" y="251" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Object store</text>
 </svg>

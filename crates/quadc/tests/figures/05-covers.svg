@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="264pt" height="224pt" viewBox="0 0 264 224">
   <!-- quad: face DejaVu Sans#64ed84f763426946 -->
-  <text x="116" y="13" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Fan out</text>
+  <text x="132.998" y="13" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Fan out</text>
   <polyline points="120,48 144,48" fill="none" stroke="#1c1e22" stroke-width="1"/>
   <polygon points="144,48 138,45.3 138,50.7" fill="#1c1e22"/>
   <polyline points="120,112 144,112" fill="none" stroke="#1c1e22" stroke-width="1"/>
@@ -8,11 +8,11 @@
   <polyline points="120,176 144,176" fill="none" stroke="#1c1e22" stroke-width="1"/>
   <polygon points="144,176 138,173.3 138,178.7" fill="#1c1e22"/>
   <rect x="24" y="32" width="96" height="160" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="36.163" y="115" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Message broker</text>
+  <text x="72" y="115" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Message broker</text>
   <rect x="144" y="32" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="171.214" y="51" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Worker A</text>
+  <text x="192" y="51" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Worker A</text>
   <rect x="144" y="96" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="171.206" y="115" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Worker B</text>
+  <text x="192" y="115" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Worker B</text>
   <rect x="144" y="160" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="171.151" y="179" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Worker C</text>
+  <text x="192" y="179" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Worker C</text>
 </svg>

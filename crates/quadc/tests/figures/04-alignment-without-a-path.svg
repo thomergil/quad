@@ -9,15 +9,15 @@
   <polyline points="120,176 192,176 192,224" fill="none" stroke="#1c1e22" stroke-width="1"/>
   <polygon points="192,224 189.3,218 194.7,218" fill="#1c1e22"/>
   <rect x="24" y="32" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="54.181" y="51" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Receive</text>
+  <text x="72" y="51" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Receive</text>
   <rect x="24" y="96" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="48.876" y="115" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Transform</text>
+  <text x="72" y="115" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Transform</text>
   <rect x="24" y="160" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="55.881" y="179" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Publish</text>
+  <text x="72" y="179" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Publish</text>
   <polygon points="144,96 232,96 240,104 240,128 144,128" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
   <polyline points="232,96 232,104 240,104" fill="none" stroke="#1c1e22" stroke-width="1"/>
-  <text x="171.909" y="115" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Audit log</text>
+  <text x="192" y="115" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Audit log</text>
   <polygon points="144,224 232,224 240,232 240,256 144,256" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
   <polyline points="232,224 232,232 240,232" fill="none" stroke="#1c1e22" stroke-width="1"/>
-  <text x="165.183" y="243" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Metrics sink</text>
+  <text x="192" y="243" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Metrics sink</text>
 </svg>

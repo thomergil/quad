@@ -3,7 +3,7 @@
   <rect x="24" y="96" width="352" height="48" fill="none" stroke="#71757c" stroke-width="0.7" stroke-dasharray="3 3"/>
   <rect x="45.6" y="91.32" width="38.507" height="8.64" fill="#ffffff"/>
   <text x="48" y="98.52" font-family="DejaVu Sans" font-size="7.2" fill="#71757c">Recovery</text>
-  <text x="180" y="13" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Checkout</text>
+  <text x="201.212" y="13" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Checkout</text>
   <polyline points="128,120 152,120" fill="none" stroke="#1c1e22" stroke-width="1"/>
   <polygon points="152,120 146,117.3 146,122.7" fill="#1c1e22"/>
   <polyline points="248,120 272,120" fill="none" stroke="#1c1e22" stroke-width="1"/>
@@ -12,11 +12,11 @@
   <polygon points="200,96 197.3,90 202.7,90" fill="#1c1e22"/>
   <text x="204" y="86.4" font-family="DejaVu Sans" font-size="7.2" fill="#1c1e22">declined</text>
   <rect x="152" y="40" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="172.405" y="59" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Charge card</text>
+  <text x="200" y="59" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Charge card</text>
   <rect x="32" y="104" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="56.14" y="123" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Log failure</text>
+  <text x="80" y="123" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Log failure</text>
   <rect x="152" y="104" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="172.198" y="123" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Notify buyer</text>
+  <text x="200" y="123" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Notify buyer</text>
   <rect x="272" y="104" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
-  <text x="296.248" y="123" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Hold order</text>
+  <text x="320" y="123" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Hold order</text>
 </svg>

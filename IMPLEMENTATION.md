@@ -294,10 +294,17 @@ worth. `miette` was dropped with it: `Conflict` already carries the two spans, a
 them against the source is a dozen lines.
 
 **Measurement carries its own positions.** `TrueTypeFace` returns a `ShapedRun` holding where
-every character sits, and a backend paints from those offsets rather than handing the string to
-another engine. That satisfies section 8.2's rule directly — what paints the text is what
-measured it — and it is why a shaping engine is not needed for correctness here. Adding one
+every character sits, and the PDF backend paints from those offsets rather than handing the
+string to another engine. That satisfies section 8.2's rule directly — what paints the text is
+what measured it — and it is why a shaping engine is not needed for correctness here. Adding one
 changes the numbers in the run, not the contract around it.
+
+SVG and TikZ cannot paint from those offsets: both name a face and leave the drawing to whatever
+text engine reads them. So `Painted` carries an `Anchor` beside its left edge, and those two
+backends place a run by the point the anchor names — `text-anchor="middle"` at a box's center
+line, `anchor=base` at the same point — rather than by an edge computed from a width the text
+engine's face may not share. A run set in a substituted face still comes out at the wrong width,
+but it stays centered.
 
 ## 9. The state of it
 

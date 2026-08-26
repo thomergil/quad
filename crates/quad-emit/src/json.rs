@@ -5,7 +5,7 @@
 //! which is the same promise the other backends keep.
 
 use crate::backend::{Backend, Target};
-use crate::scene::{arrow_heads, caption, edge_label, Painted};
+use crate::scene::{arrow_heads, caption, edge_label, Anchor, Painted};
 use quad_geom::{PagePoint, PageRect, Points};
 use quad_model::{Layout, Outline, RoleMap, Shape};
 use std::fmt::Write;
@@ -34,6 +34,7 @@ impl Backend for Json {
             left: layout.grid.to_points(at.x),
             baseline: Points(layout.grid.to_points(at.y).get() + target.theme.face_size.get()),
             size: target.theme.face_size,
+            anchor: Anchor::Middle,
         });
         let _ = writeln!(
             out,
@@ -126,6 +127,7 @@ fn nodes(layout: &Layout, roles: &RoleMap, theme: &quad_theme::Theme) -> String 
                         ),
                         baseline,
                         size,
+                        anchor: Anchor::Middle,
                     })
                 }
             ))
