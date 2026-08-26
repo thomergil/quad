@@ -113,28 +113,61 @@ pub fn assign(
 
 /// Puts the endpoints on one side in the order their routes run.
 ///
-/// That order depends on the side. A side running across the flow spreads its slots on
-/// the same axis the routes fan out along, so the fan reads in the order its far ends sit. A
-/// cross side spreads its slots on one axis while its routes run on the other, so position says
-/// nothing: what keeps two of them from crossing is reach, and the one running furthest before
-/// it turns belongs nearest the front.
+/// That order depends on the side. A side running across the flow spreads its slots on the same
+/// axis the routes fan out along, so the fan reads in the order its far ends sit, which is what
+/// `along` carries. A cross side spreads its slots on one axis while its routes run on the
+/// other, so position says nothing: what keeps two of them from crossing is reach, and the one
+/// running furthest before it turns belongs nearest the front. A route that turns further out
+/// has to cross every route that turns short of it to reach any slot but the outermost.
 ///
 /// Reach reverses between the two ends of an edge: one leaving runs away from its port *after*
 /// it, so the longest run wants the front; one arriving has already run *before* it, so the
 /// longest run wants the back.
+///
+/// Two routes that turn the same distance out take one channel, and the reversal puts them on
+/// either side of the whole fan rather than beside each other, which is the one place it is
+/// wrong: what orders two routes sharing a channel is where each runs along it. So a second pass
+/// puts such a pair in the order their far ends sit. Reading the whole side by `along` instead
+/// put a route that turns further out on an inner slot, where its run home crossed the route it
+/// should have nested outside.
 fn order(here: &mut [Endpoint], flow: Flow, side: Side, page: PageRect) {
     let center = flow.side_center(page, side);
     here.sort_by_key(|endpoint| {
-        let key = if side.runs_across_flow() {
-            (endpoint.along - center).get()
-        } else {
-            match endpoint.end {
+        let along = (endpoint.along - center).get();
+        if side.runs_across_flow() {
+            return (0, along, 0, endpoint.edge);
+        }
+        // Which side of the node the route comes from, along the side's own axis. Routes that
+        // approach from one side occupy the strip between their port and their far end, so the
+        // one turning furthest out has to take the port furthest from where they all came: any
+        // nearer port would put its run home across every rail it turned outside of.
+        let approach = along.signum();
+        if approach == 0 {
+            // Level with the side, so there is no direction to read. Which end of the edge this
+            // is says which way its run goes instead: one leaving runs away after its port, so
+            // the longest wants the front; one arriving has already run, so the longest wants
+            // the back.
+            let reach = match endpoint.end {
                 WhichEnd::Leaving => -endpoint.reach.get(),
                 WhichEnd::Arriving => endpoint.reach.get(),
-            }
-        };
-        (key, endpoint.edge)
+            };
+            return (0, reach, along, endpoint.edge);
+        }
+        (approach, -approach * endpoint.reach.get(), along, endpoint.edge)
     });
+    if side.runs_across_flow() {
+        return;
+    }
+    // The reversal separated the two ends of the side, so a pair sharing a channel lands
+    // adjacent only after the sort: one swap each is the whole correction, and it cannot disturb
+    // any pair the reversal ordered rightly, which all differ in reach.
+    for at in 1..here.len() {
+        let (earlier, later) = (here[at - 1], here[at]);
+        let shares_a_channel = earlier.reach == later.reach && earlier.end != later.end;
+        if shares_a_channel && later.along < earlier.along {
+            here.swap(at - 1, at);
+        }
+    }
 }
 
 /// The number of slots the side is laid out for, and which one the first endpoint takes.
@@ -203,6 +236,20 @@ mod tests {
         let boxes: Vec<Box2> = pages.iter().copied().map(boxed).collect();
         let covers: Vec<Option<i32>> = pages.iter().map(|_| None).collect();
         assign(Flow(Direction::Down), &boxes, &covers, Units(27), endpoints)
+    }
+
+    #[test]
+    fn two_routes_turning_the_same_distance_out_read_by_their_far_ends() {
+        // Equal reach, so the two share a channel; only the order of their far ends keeps one
+        // from running back over the other along it. Ordering by reach alone left that to which
+        // end of an edge each port was.
+        let lattice = placed(
+            &[page(0, 0)],
+            &[endpoint(0, Side::CrossEnd, 40, 16), endpoint(1, Side::CrossEnd, 4, 16)],
+        );
+        let further = lattice.of(0, WhichEnd::Leaving).expect("a slot");
+        let nearer = lattice.of(1, WhichEnd::Leaving).expect("a slot");
+        assert!(nearer.index < further.index, "the nearer far end takes the nearer slot");
     }
 
     #[test]

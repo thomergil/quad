@@ -135,7 +135,9 @@ than centered for all six.
 
 Each cell side carries a lattice of port slots at integer-unit offsets from its center. For `n`
 edges on a side of width `w`, the slot spacing is `⌊w/(n+1)⌋` units and the slots are centered, which
-keeps every port on the grid and every gap between ports identical. A straight-through edge takes
+keeps every port on the grid and every gap between ports identical. The spacing never falls to
+nothing: it floors at one unit, or two where an even `n` needs its slots to straddle the center,
+so a short side never hands two ports one point. A straight-through edge takes
 the center slot; the rest fill outward, each on the side it arrives from.
 
 **An edge leaves by the side facing where it is going.** A successor standing under the node keeps
@@ -178,9 +180,11 @@ the route turns and has room on both sides to turn in, so an edge I5 draws strai
 under every share. An edge label is set beside a run of its own edge rather than across it, in the
 gutter that run passes through, so it keeps clear of every box, every other label, every other
 route, and the room each curve takes. Where nothing is clear it goes beside its own run anyway:
-a label a reader cannot tie to a line is worse than one that overlaps. Boxes are drawn over routes, so a run is first clipped to
-the part of it a shape does not hide: a label beside the hidden part would read as an annotation on
-the shape.
+a label a reader cannot tie to a line is worse than one that overlaps. Which run of its own edge
+it takes matters as much: the emptiest is tried first and the longest only among equals, because a
+run with another route alongside gives the reader two lines to hang the word on. Boxes are drawn
+over routes, so a run is first clipped to the part of it a shape does not hide: a label beside the
+hidden part would read as an annotation on the shape.
 
 ### Lanes and the title band
 
@@ -528,7 +532,9 @@ reduction survives as `quadc suggest`.
    as the tie-break, then run longest-path layering over the resulting DAG, subject to `samestep`.
    `covers` is not a constraint here and cannot be: it is defined in terms of the tracks its named
    nodes occupy, and tracks are not assigned until step 5. Self-loops are not cycles: lift them out
-   here and restore them in routing. Back edges get a reserved outer channel, never a diagonal.
+   here and restore them in routing. Back edges are sent round the outside, never drawn as a
+   diagonal, into a corridor that holds channels the way any other gutter does, so several of them
+   nest instead of stacking on one line.
 4. **Ordering.** Source order is binding. `order` overrides it; `side` partitions a branch about the
    first `sameline`. Crossings are counted for `lint` and `suggest`, never acted on silently.
 5. **Lanes and track assignment.** Size every lane to the track count its own members need and lay
@@ -549,9 +555,10 @@ reduction survives as `quadc suggest`.
    gutter between them — and take the best. The weighing is lexicographic rather than a weighted
    sum: a route cutting through a node loses to one that does not however many bends it saves; then
    the one that keeps out of the corridor the flow itself runs through, which is where a back edge
-   drawn between the ranks would be mistaken for the path forward; then the one crossing fewer
-   already-routed edges; then the one sharing less of a channel; then fewer bends; then the shape
-   its direction is read in; then the shorter; and last, where either cross side would do, the
+   drawn between the ranks would be mistaken for the path forward; then the one sharing less of a
+   channel; then the one crossing fewer already-routed edges; then the one with fewer bends; then
+   the one that does not join a side whose middle a straight-through edge has already taken; then
+   the one closer to the shape its direction is read in; then the shorter; and last, where either cross side would do, the
    outward one. Ports are placed afterwards, on the lattice of section 04, in the order the routes
    run.
 7. **Verify.** Assert I1–I6 and I9–I12 on the finished geometry before emitting; I10 by laying the

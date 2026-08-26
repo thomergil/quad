@@ -181,6 +181,8 @@ pub struct Reason {
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct Metrics {
     pub crossings: usize,
+    /// Pairs of runs lying on one line, which a reader sees as one run rather than two.
+    pub shared_runs: usize,
     pub bends: usize,
     pub size_classes: usize,
     pub unreachable_nodes: usize,

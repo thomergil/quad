@@ -174,6 +174,7 @@ fn lint(path: &str, theme: &Theme) -> Result<Vec<u8>, String> {
     let mut out = String::new();
     for (name, count) in [
         ("crossings", metrics.crossings),
+        ("pairs of runs on one line", metrics.shared_runs),
         ("bends", metrics.bends),
         ("bends in an aligned path", metrics.bent_aligned_edges),
         ("size classes", metrics.size_classes),
@@ -182,7 +183,7 @@ fn lint(path: &str, theme: &Theme) -> Result<Vec<u8>, String> {
         ("edges past the next rank", metrics.long_edges),
         ("roles with one member", lonely_roles),
     ] {
-        out.push_str(&format!("{name:<25}{count}\n"));
+        out.push_str(&format!("{name:<27}{count}\n"));
     }
     Ok(out.into_bytes())
 }

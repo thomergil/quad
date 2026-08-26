@@ -46,27 +46,37 @@ impl Segment {
         x0 < right && left < x1 && y0 < bottom && top < y1
     }
 
-    /// True where the two segments meet at a point interior to both.
+    /// The way this run meets another, which is the one question the router and `quadc lint`
+    /// both ask about a pair of runs.
     ///
-    /// Meeting at an endpoint is two edges sharing a port or a corner, which is not a crossing.
-    pub fn crosses(&self, other: &Segment) -> bool {
+    /// Two runs on different axes can only meet at a point; two on the same axis can only run
+    /// along one another. So the three answers are exhaustive, and asking with two independent
+    /// predicates instead let each of them be wrong in its own way.
+    pub fn meets(&self, other: &Segment) -> Meeting {
         if self.is_horizontal() == other.is_horizontal() {
-            return false;
+            return match self.shared_length(other) {
+                0 => Meeting::Clear,
+                shared => Meeting::Shared(shared),
+            };
         }
         let (flat, upright) = if self.is_horizontal() { (self, other) } else { (other, self) };
         let (x0, x1) = flat.x_range();
         let (y0, y1) = upright.y_range();
-        strictly_between(upright.from.0, x0, x1) && strictly_between(flat.from.1, y0, y1)
+        let (x, y) = (upright.from.0, flat.from.1);
+        // Crossing is the point interior to both. A route that merely ends where another passes
+        // has turned against it rather than through it, and the two are not the same thing: at
+        // the side centers `plan` weighs a candidate from, every route out of one side ends where
+        // its neighbours pass, and the lattice moves all of them apart afterwards. So a turn
+        // against a run is not counted, here or in what `quadc lint` calls a crossing.
+        if strictly_between(x, x0, x1) && strictly_between(y, y0, y1) {
+            Meeting::Crossing
+        } else {
+            Meeting::Clear
+        }
     }
 
     /// The distance the two segments run along one another on the same line.
-    ///
-    /// Two edges in one channel draw over each other, so the router counts this and prefers a
-    /// candidate that takes the next channel along.
-    pub fn shared_length(&self, other: &Segment) -> i32 {
-        if self.is_horizontal() != other.is_horizontal() {
-            return 0;
-        }
+    fn shared_length(&self, other: &Segment) -> i32 {
         if self.is_horizontal() {
             if self.from.1 != other.from.1 {
                 return 0;
@@ -79,6 +89,16 @@ impl Segment {
             overlap(self.y_range(), other.y_range())
         }
     }
+}
+
+/// The ways one run of a route can meet another.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Meeting {
+    Clear,
+    /// They cross at a point.
+    Crossing,
+    /// They lie on one line for this distance, so the drawing shows one run where there are two.
+    Shared(i32),
 }
 
 /// The corners of a route, as the segments between them.
@@ -151,28 +171,37 @@ mod tests {
 
     #[test]
     fn segments_that_meet_inside_both_cross() {
-        assert!(horizontal(5, 0, 10).crosses(&vertical(5, 0, 10)));
-        assert!(vertical(5, 0, 10).crosses(&horizontal(5, 0, 10)));
+        assert_eq!(horizontal(5, 0, 10).meets(&vertical(5, 0, 10)), Meeting::Crossing);
+        assert_eq!(vertical(5, 0, 10).meets(&horizontal(5, 0, 10)), Meeting::Crossing);
     }
 
     #[test]
-    fn segments_meeting_at_an_end_do_not_cross() {
+    fn segments_meeting_at_an_end_of_both_do_not_cross() {
         // Two edges leaving one port share that point; the diagram has no crossing there.
-        assert!(!horizontal(5, 0, 10).crosses(&vertical(0, 5, 20)));
-        assert!(!horizontal(5, 0, 10).crosses(&vertical(10, 5, 20)));
+        assert_eq!(horizontal(5, 0, 10).meets(&vertical(0, 5, 20)), Meeting::Clear);
+        assert_eq!(horizontal(5, 0, 10).meets(&vertical(10, 5, 20)), Meeting::Clear);
     }
 
     #[test]
-    fn parallel_segments_never_cross() {
-        assert!(!horizontal(5, 0, 10).crosses(&horizontal(5, 0, 10)));
-        assert!(!vertical(5, 0, 10).crosses(&vertical(5, 0, 10)));
+    fn a_corner_landing_on_a_run_is_not_a_crossing() {
+        // The route turned against the other rather than through it. Every route leaving a side
+        // ends where its neighbours pass, at the centers the router weighs them from, so
+        // counting this would charge every fan for a meeting the port lattice then removes.
+        assert_eq!(horizontal(5, 0, 10).meets(&vertical(10, 0, 20)), Meeting::Clear);
+        assert_eq!(vertical(10, 0, 20).meets(&horizontal(5, 0, 10)), Meeting::Clear);
     }
 
     #[test]
-    fn two_runs_in_one_channel_share_their_overlap() {
-        assert_eq!(horizontal(5, 0, 10).shared_length(&horizontal(5, 4, 20)), 6);
-        assert_eq!(horizontal(5, 0, 10).shared_length(&horizontal(6, 0, 10)), 0);
-        assert_eq!(horizontal(5, 0, 10).shared_length(&vertical(5, 0, 10)), 0);
+    fn segments_that_do_not_reach_each_other_are_clear() {
+        assert_eq!(horizontal(5, 0, 10).meets(&vertical(30, 0, 20)), Meeting::Clear);
+        assert_eq!(horizontal(5, 0, 10).meets(&vertical(5, 40, 60)), Meeting::Clear);
+    }
+
+    #[test]
+    fn two_runs_in_one_channel_run_along_one_another() {
+        assert_eq!(horizontal(5, 0, 10).meets(&horizontal(5, 4, 20)), Meeting::Shared(6));
+        assert_eq!(horizontal(5, 0, 10).meets(&horizontal(6, 0, 10)), Meeting::Clear);
+        assert_eq!(horizontal(5, 0, 10).meets(&horizontal(5, 10, 20)), Meeting::Clear);
     }
 
     #[test]

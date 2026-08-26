@@ -145,6 +145,21 @@ the two into the finished geometry. Keeping the choice and the slot apart is wha
 tractable: a slot moves a port *along* its own side, so it cannot undo a crossing the routing
 already weighed.
 
+It can undo the routing's answer about a shared channel, though, so `ports` reads a cross side in
+three steps. Endpoints are grouped by which side of the node their route comes from along that
+side's own axis; within a group the one turning furthest out takes the port furthest from where
+they all came, because any nearer port would send its run home across every rail it turned
+outside of; and two turning the same distance out share a channel, so those are ordered by where
+each runs along it. Reading the whole side by reach alone crossed two rails arriving from below,
+and reading it by the far end alone put a route that turns further out on an inner slot.
+
+A label is placed last of all, and where beside its run is only half the question: which run of
+its own edge takes it is the other half. A route offers several, and one with another route
+alongside is the wrong one, because the reader has two lines to hang the word on. The sweep along
+the chosen run is that run's own length shared out rather than the label's width, so a stub
+shorter than its label is read at whole units instead of offering its middle and then jumping
+clear of the run.
+
 `route` gives the diagram its margin last, and adds the band the diagram's name sits in at the
 same time: the band goes on the page's vertical axis alone, above the margin, and every coordinate
 moves down by it. `Layout::title_band` carries the band's height, so `size` adds it at the top once

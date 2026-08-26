@@ -9,7 +9,7 @@
 //! lexicographic — a route that cuts through a node loses to one that does not, however many
 //! bends it saves — which is what lets the rules live in one place with no weights to tune.
 
-use crate::route::segment::{segments, Segment};
+use crate::route::segment::{segments, Meeting, Segment};
 use quad_geom::{Flow, PageRect, Side, Units};
 use quad_model::{Outline, Shape};
 
@@ -139,10 +139,13 @@ struct Cost {
     /// One drawn there sits beside the path forward and is read as part of it, so section 8.1
     /// step 3 sends a back edge round the outside instead.
     against: i32,
+    /// The distance it runs along a channel another edge is already using.
+    ///
+    /// Above the crossings, because two runs in one channel are drawn as one line and the
+    /// reader does not see the second edge at all. A crossing is a point they can read past.
+    shared: i32,
     /// Edges already routed that this one crosses.
     crossings: i32,
-    /// The distance it runs along a channel another edge is already using.
-    shared: i32,
     bends: i32,
     /// Ends of this route landing on a side that already carries a straight-through edge.
     ///
@@ -232,13 +235,41 @@ fn advances(to: i32, from: i32, reads_back: bool) -> bool {
 
 /// A run already on the page, with what the router needs to weigh a later route against it.
 struct Laid {
-    /// The two footprints its edge joins, so two edges between one pair are not pushed apart.
-    ends: (usize, usize),
-    /// True where the run is the stub between a port and the first turn. Two stubs leaving one
-    /// side lie on top of each other only until the lattice separates them, so they are not
-    /// counted as sharing a channel.
-    stub: bool,
+    touches: Touches,
     run: Segment,
+}
+
+/// The node sides one run of a route touches: the side its route leaves by, the side it arrives
+/// at, or both where the route is a single run between them.
+///
+/// `plan` works from side centers, so at planning time every route leaving one side starts at the
+/// same point and those runs lie on one another. I6 gives each of them a slot of its own
+/// afterwards, so that overlap is an artifact of the planning coordinates rather than ink: two
+/// runs touching one node side are not charged for it. Two runs touching different sides are ink,
+/// and are.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct Touches {
+    leaving: Option<(usize, Side)>,
+    arriving: Option<(usize, Side)>,
+}
+
+impl Touches {
+    /// The sides the run at `index` of a route of `runs` runs touches.
+    fn of(index: usize, runs: usize, leaving: (usize, Side), arriving: (usize, Side)) -> Self {
+        let last = runs.saturating_sub(1);
+        // A route drawn as one run leaves a port and arrives at one, so it touches both sides.
+        // Reading the two ends as alternatives loses whichever the index did not name, and a
+        // straight edge was then charged for the port every edge on that side starts at.
+        Self { leaving: (index == 0).then_some(leaving), arriving: (index == last).then_some(arriving) }
+    }
+
+    /// True where the two runs both touch one node side.
+    fn share_a_side(self, other: Self) -> bool {
+        [self.leaving, self.arriving]
+            .iter()
+            .flatten()
+            .any(|side| [other.leaving, other.arriving].iter().flatten().any(|theirs| side == theirs))
+    }
 }
 
 impl<'a> Router<'a> {
@@ -273,13 +304,20 @@ impl<'a> Router<'a> {
             self.straight_sides.push((from, best.from.side, (from, to)));
             self.straight_sides.push((to, best.to.side, (from, to)));
         }
-        self.routed.extend(laid(best.segments(self.flow), (from, to)));
+        self.routed.extend(laid(
+            best.segments(self.flow),
+            (from, best.from.side),
+            (to, best.to.side),
+        ));
         Some(best)
     }
 
     /// Records a route the caller built rather than chose, so later edges route around it.
-    pub fn reserve(&mut self, node: usize, corners: &[(Units, Units)]) {
-        self.routed.extend(laid(segments(corners), (node, node)));
+    ///
+    /// `sides` are the two sides the loop leaves and returns by. Its first and last runs touch
+    /// them the way every other route's first and last runs touch its own.
+    pub fn reserve(&mut self, node: usize, sides: (Side, Side), corners: &[(Units, Units)]) {
+        self.routed.extend(laid(segments(corners), (node, sides.0), (node, sides.1)));
     }
 
     /// Every route worth scoring: each pair of sides the two shapes can carry, and for the ones
@@ -373,17 +411,29 @@ impl<'a> Router<'a> {
         if width <= 1 {
             // There is no room between the two ports to turn in — they double back on one another,
             // or they stand a single unit apart because one of them sits on a slanted outline. So
-            // the route turns clear of both footprints instead: the outer channel section 8.1
+            // the route turns clear of both footprints instead, in the outer corridor section 8.1
             // step 3 reserves for a back edge. Which way is clear is the way the leaving side
             // faces, so a route out of the low-track side turns short of both rather than a
             // gutter's width inside them.
+            //
+            // The corridor is a gutter like any other and holds a gutter's worth of channels, so
+            // back edges on one side nest instead of being drawn along one line. Offering only
+            // the innermost left every one of them the same answer, and a diagram with three
+            // back edges drew them as one.
             //
             // Dropping this case leaves the pair of sides with no route at all, and the router
             // then picks the best of what is left — which, for two nodes with a third between
             // them, was a line straight through the third.
             let normal = self.flow.side_normal(leaving);
             let outward = if horizontal { normal.0 } else { normal.1 };
-            return vec![if outward < 0 { low - self.grid_gutter } else { high + self.grid_gutter }];
+            let inner = if outward < 0 { low - self.grid_gutter } else { high + self.grid_gutter };
+            let step = if outward < 0 { -1 } else { 1 };
+            // A route needs no more channels than there are runs to keep clear of, so the
+            // corridor is offered that many rather than its full width. The width is the
+            // author's `gutter`, which a `grid` block sets to any whole number, and reading it
+            // as a count made a one-token edit ask for a vector of two billion.
+            let depth = self.grid_gutter.get().min(self.routed.len() as i32 + 1);
+            return (0..depth).map(|out| inner + Units(step * out)).collect();
         }
         (1..width).map(|offset| low + Units(offset)).collect()
     }
@@ -426,9 +476,10 @@ impl<'a> Router<'a> {
         let mut shared = 0;
         let mut length = 0;
 
-        let last = runs.len().saturating_sub(1);
+        let count = runs.len();
+        let (leaving, arriving) = ((from, plan.from.side), (to, plan.to.side));
         for (index, run) in runs.iter().enumerate() {
-            let stub = index == 0 || index == last;
+            let touches = Touches::of(index, count, leaving, arriving);
             length += run.length();
             for (at, box2) in self.boxes.iter().take(self.solid).enumerate() {
                 if at != from && at != to && run.cuts_through(&box2.page) {
@@ -439,14 +490,20 @@ impl<'a> Router<'a> {
                 against += 1;
             }
             for done in &self.routed {
-                if run.crosses(&done.run) {
-                    crossings += 1;
+                // Two runs touching one node side meet only because `plan` works from the side's
+                // center — see `Touches` — so neither meeting is ink, and that holds for a
+                // crossing as much as for a shared channel: charging the crossing but not the
+                // overlap sent a fan out of the far side of the node it left. That covers the
+                // stubs of two edges between one pair of nodes, which leave and arrive on the
+                // same two sides; exempting the whole pair instead let their corridor runs take
+                // one channel and be drawn as one line.
+                if touches.share_a_side(done.touches) {
+                    continue;
                 }
-                // Sharing is a channel measurement. Two stubs leaving one side lie on top of
-                // each other only until the lattice separates them, and two edges between one
-                // pair of nodes belong on one side however much they overlap here.
-                if !stub && !done.stub && done.ends != (from, to) {
-                    shared += run.shared_length(&done.run);
+                match run.meets(&done.run) {
+                    Meeting::Clear => {}
+                    Meeting::Crossing => crossings += 1,
+                    Meeting::Shared(distance) => shared += distance,
                 }
             }
         }
@@ -477,8 +534,8 @@ impl<'a> Router<'a> {
         Cost {
             cuts,
             against,
-            crossings,
             shared,
+            crossings,
             bends: runs.len() as i32 - 1,
             beside_straight: self.beside_straight(plan, from, to),
             unconventional,
@@ -542,11 +599,11 @@ pub struct Sides {
 }
 
 /// Marks the runs of one route with what a later route weighs them by.
-fn laid(runs: Vec<Segment>, ends: (usize, usize)) -> Vec<Laid> {
-    let last = runs.len().saturating_sub(1);
+fn laid(runs: Vec<Segment>, leaving: (usize, Side), arriving: (usize, Side)) -> Vec<Laid> {
+    let count = runs.len();
     runs.into_iter()
         .enumerate()
-        .map(|(index, run)| Laid { ends, stub: index == 0 || index == last, run })
+        .map(|(index, run)| Laid { touches: Touches::of(index, count, leaving, arriving), run })
         .collect()
 }
 
@@ -585,6 +642,59 @@ mod tests {
     }
 
     const DOWN: Flow = Flow(Direction::Down);
+
+    #[test]
+    fn a_route_of_one_run_touches_both_of_its_sides() {
+        // Reading the two ends as alternatives loses whichever the index did not name, and a
+        // straight edge was then charged for the port every edge on that side starts at.
+        let one = Touches::of(0, 1, (3, Side::Trailing), (7, Side::Leading));
+        assert_eq!(one.leaving, Some((3, Side::Trailing)));
+        assert_eq!(one.arriving, Some((7, Side::Leading)));
+
+        let leaves_there = Touches::of(0, 2, (3, Side::Trailing), (9, Side::Leading));
+        assert!(one.share_a_side(leaves_there));
+        let arrives_there = Touches::of(1, 2, (5, Side::Trailing), (7, Side::Leading));
+        assert!(one.share_a_side(arrives_there), "the arriving side counts too");
+
+        let between_two_turns = Touches::of(1, 3, (3, Side::Trailing), (7, Side::Leading));
+        assert_eq!(between_two_turns, Touches { leaving: None, arriving: None });
+        assert!(!one.share_a_side(between_two_turns));
+    }
+
+    #[test]
+    fn two_runs_on_different_sides_of_one_node_do_not_share_a_side() {
+        let here = Touches::of(0, 2, (3, Side::Trailing), (7, Side::Leading));
+        let there = Touches::of(0, 2, (3, Side::CrossEnd), (7, Side::Leading));
+        assert!(!here.share_a_side(there), "one node, two sides, and the ink is real");
+    }
+
+    #[test]
+    fn back_edges_on_one_side_nest_rather_than_stacking_on_one_line() {
+        // The corridor holds a gutter's worth of channels. Offering only the innermost gave
+        // every back edge out of one side the same answer, and three of them were drawn as one
+        // line. The stubs are left out: those meet at the side centers a candidate is scored
+        // from, and the lattice parts them afterwards.
+        let boxes = [boxed(0, 36), boxed(0, 24), boxed(0, 12), boxed(0, 0)];
+        let mut router = down(&boxes);
+        let corridor_of = |plan: &Plan| {
+            plan.segments(DOWN).into_iter().max_by_key(Segment::length).expect("a route has a run")
+        };
+        let corridors: Vec<Segment> = [(0usize, 3usize), (1, 3), (2, 3)]
+            .into_iter()
+            .map(|(from, to)| {
+                corridor_of(&router.route(from, to, Sides::default(), false).expect("a route"))
+            })
+            .collect();
+        for (index, first) in corridors.iter().enumerate() {
+            for second in &corridors[index + 1..] {
+                assert_eq!(
+                    first.meets(second),
+                    Meeting::Clear,
+                    "two back edges took one channel: {first:?} and {second:?}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn a_node_directly_below_is_reached_straight_down() {

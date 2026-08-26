@@ -27,6 +27,7 @@ pub fn route(placed: Placed) -> Result<Layout, Conflict> {
     let rules: Vec<PageRect> = assembly.regions(&nodes);
     assembly.place_labels(&mut edges, &nodes, &rules);
     let bends = edges.iter().map(RoutedEdge::bends).sum();
+    let (crossings, shared_runs) = collisions(&edges);
 
     // The bands are laid in last: each one runs the length of the diagram, and the diagram
     // reaches its final length only when the margin and the title's band are in.
@@ -41,7 +42,8 @@ pub fn route(placed: Placed) -> Result<Layout, Conflict> {
         lanes: Vec::new(),
         groups: assembly.groups(&nodes),
         metrics: Metrics {
-            crossings: crossings(&edges),
+            crossings,
+            shared_runs,
             bends,
             size_classes: assembly.size_classes(),
             unreachable_nodes: assembly.unreachable(),
@@ -557,7 +559,7 @@ impl<'a> Assembly<'a> {
                 let shape = self.loop_shape(id, node, page, at, round[index], &others);
                 let (corners, turn) = self.self_loop(&shape);
                 let held = occupied(&corners, turn);
-                router.reserve(from, &held.iter().map(|p| (p.x, p.y)).collect::<Vec<_>>());
+                router.reserve(from, sides, &held.iter().map(|p| (p.x, p.y)).collect::<Vec<_>>());
                 plans.push(None);
                 loops.push(Some(corners));
             } else {
@@ -836,14 +838,21 @@ impl<'a> Assembly<'a> {
             let size = (to_units(&self.grid, run.width).max(Units(1)), height);
             let path = &paths[index];
             // Nodes are drawn over routes, so the part of a run that passes under a shape is not
-            // there to the reader. The label goes beside the part that is, and the run with most
-            // of it is the one tried first.
+            // there to the reader. The label goes beside the part that is.
             let seen: Vec<(PagePoint, PagePoint)> = path
                 .windows(2)
                 .map(|pair| visible_run(pair[0], pair[1], &footprints))
                 .collect();
+            // A run with another run alongside it is the wrong place for the label whether or not
+            // a box will fit: the reader has two lines to attach the word to and the drawing does
+            // not say which. So the runs a route has to itself are tried first, and only then the
+            // longest. A back edge is the case that matters — its corridor is the longest run it
+            // has and the one every other back edge runs beside, while the stubs at either end
+            // stand alone.
             let mut order: Vec<usize> = (0..seen.len()).collect();
-            order.sort_by_key(|&at| std::cmp::Reverse(span(seen[at])));
+            order.sort_by_key(|&at| {
+                (alongside(seen[at], index, &paths, height + gap), std::cmp::Reverse(span(seen[at])))
+            });
             let mut best = None;
             for &chosen in &order {
                 // Every run of every route is an obstacle but the one the label sits beside, its
@@ -922,17 +931,19 @@ impl<'a> Assembly<'a> {
         // a run across the flow stands on the side the ranks arrive from. Written as sides rather
         // than as up and left, so all four flows read the same.
         let out = self.flow.side_normal(if along_flow { Side::CrossEnd } else { Side::Leading });
-        let (out, stride) = if along_flow {
-            ((out.0 * away, out.1 * away), size.1 + gap)
-        } else {
-            ((out.0 * away, out.1 * away), size.0 + gap)
-        };
+        let out = (out.0 * away, out.1 * away);
         let (low, high) = if along_flow {
             (from.y.min(to.y), from.y.max(to.y))
         } else {
             (from.x.min(to.x), from.x.max(to.x))
         };
-        let at = Units((low.get() + high.get()) / 2 + step * stride.get());
+        // The sweep is the run's own length shared out, so a short run is read at whole units
+        // rather than skipped. Stepping by the label's width instead offered a run shorter than
+        // its label one position, its middle, and jumped clear of the run at the next step: a
+        // long word on a stub had nowhere to sit but beside the corridor the stub turns into.
+        let sweep = (high - low).get() / STEPS_ALONG_A_RUN;
+        let stride = sweep.max(1);
+        let at = Units((low.get() + high.get()) / 2 + step * stride);
         let across = if along_flow { from.x } else { from.y };
         label_box(across, at, size, out, gap, along_flow)
     }
@@ -946,16 +957,27 @@ impl<'a> Assembly<'a> {
     fn square_loop(
         &self,
         sides: (Side, Side),
+        page: PageRect,
         out: PagePoint,
         back: PagePoint,
         ring: usize,
     ) -> Vec<PagePoint> {
         let clearance = self.flow.across_gap(&self.grid) * (ring as i32 + 1);
+        // Measured from the side of the footprint rather than from the port, so ring 1 stands a
+        // gutter outside ring 0 whatever the lattice did with the two ports. Stepping out from
+        // the port put a node's fifth loop on its first loop's line: the slots differ by as much
+        // as the rings do on a shape whose ports sit inside its footprint, and on a diamond the
+        // two cancelled exactly.
         let step = |from: PagePoint, side: Side| {
             let (dx, dy) = self.flow.side_normal(side);
+            let outward = |low: Units, high: Units, sign: i32| match sign {
+                sign if sign > 0 => high + Units(clearance.get() * sign),
+                sign if sign < 0 => low + Units(clearance.get() * sign),
+                _ => Units::ZERO,
+            };
             PagePoint {
-                x: from.x + Units(clearance.get() * dx),
-                y: from.y + Units(clearance.get() * dy),
+                x: if dx == 0 { from.x } else { outward(page.x, page.right(), dx) },
+                y: if dy == 0 { from.y } else { outward(page.y, page.bottom(), dy) },
             }
         };
         let away = step(out, sides.0);
@@ -1047,7 +1069,7 @@ impl<'a> Assembly<'a> {
                 return (drawn.0, Some(drawn.1));
             }
         }
-        (self.square_loop(shape.sides, shape.at.0, shape.at.1, shape.ring), None)
+        (self.square_loop(shape.sides, shape.page, shape.at.0, shape.at.1, shape.ring), None)
     }
 
     /// Everything one self-loop is drawn from, gathered because it is built twice: once to
@@ -1413,6 +1435,46 @@ fn span((from, to): (PagePoint, PagePoint)) -> i32 {
     quad_model::span(from, to).get()
 }
 
+/// The number of other routes' runs lying alongside this one, near enough that a label beside it
+/// would sit between two lines.
+///
+/// Parallel, overlapping and within `near` on either side. A run with none of these is one the
+/// reader can attach a word to without ambiguity.
+fn alongside(
+    run: (PagePoint, PagePoint),
+    edge: usize,
+    paths: &[Vec<PagePoint>],
+    near: Units,
+) -> usize {
+    let (from, to) = run;
+    let upright = from.x == to.x;
+    let (fixed, low, high) = if upright {
+        (from.x, from.y.min(to.y), from.y.max(to.y))
+    } else {
+        (from.y, from.x.min(to.x), from.x.max(to.x))
+    };
+    paths
+        .iter()
+        .enumerate()
+        .filter(|(other, _)| *other != edge)
+        .flat_map(|(_, path)| path.windows(2))
+        .filter(|pair| {
+            let (theirs, mine) = (pair[0].x == pair[1].x, upright);
+            if theirs != mine || pair[0] == pair[1] {
+                return false;
+            }
+            let (their_fixed, their_low, their_high) = if theirs {
+                (pair[0].x, pair[0].y.min(pair[1].y), pair[0].y.max(pair[1].y))
+            } else {
+                (pair[0].y, pair[0].x.min(pair[1].x), pair[0].x.max(pair[1].x))
+            };
+            (their_fixed - fixed).get().abs() <= near.get()
+                && their_low < high
+                && low < their_high
+        })
+        .count()
+}
+
 /// The longest stretch of one run that no node covers.
 ///
 /// Nodes are drawn over routes, so a run passing under a shape is not there to the reader, and a
@@ -1456,11 +1518,11 @@ fn visible_run(from: PagePoint, to: PagePoint, nodes: &[PageRect]) -> (PagePoint
     (at(a), at(b))
 }
 
-/// The number of times one edge's run crosses another's, which `quadc lint` leads with.
+/// The two counts `quadc lint` leads with: pairs of runs that cross, and pairs drawn on one line.
 ///
 /// An edge the author released with `~>` is left out: it is not on the channel model, so there
 /// is no run of it to count, and counting it would report a number the router cannot act on.
-fn crossings(edges: &[RoutedEdge]) -> usize {
+fn collisions(edges: &[RoutedEdge]) -> (usize, usize) {
     let runs: Vec<Vec<segment::Segment>> = edges
         .iter()
         .map(|edge| {
@@ -1471,15 +1533,21 @@ fn crossings(edges: &[RoutedEdge]) -> usize {
             segments(&path.iter().map(|p| (p.x, p.y)).collect::<Vec<_>>())
         })
         .collect();
-    let mut count = 0;
+    let (mut crossings, mut shared) = (0, 0);
     for (index, first) in runs.iter().enumerate() {
         for second in &runs[index + 1..] {
             for a in first {
-                count += second.iter().filter(|b| a.crosses(b)).count();
+                for b in second {
+                    match a.meets(b) {
+                        segment::Meeting::Clear => {}
+                        segment::Meeting::Crossing => crossings += 1,
+                        segment::Meeting::Shared(_) => shared += 1,
+                    }
+                }
             }
         }
     }
-    count
+    (crossings, shared)
 }
 
 #[cfg(test)]
@@ -1872,9 +1940,69 @@ mod tests {
         }
     }
 
+    fn at(x: i32, y: i32) -> PagePoint {
+        PagePoint { x: Units(x), y: Units(y) }
+    }
+
+    #[test]
+    fn a_run_knows_what_is_alongside_it() {
+        let paths = vec![
+            vec![at(10, 0), at(10, 40)],
+            vec![at(11, 10), at(11, 30)],
+            vec![at(20, 0), at(20, 40)],
+            vec![at(0, 50), at(40, 50)],
+        ];
+        let mine = (at(10, 0), at(10, 40));
+        assert_eq!(alongside(mine, 0, &paths, Units(4)), 1, "the run a unit over counts");
+        assert_eq!(alongside(mine, 0, &paths, Units(1)), 1, "and at exactly a unit");
+        assert_eq!(alongside(mine, 0, &paths, Units(0)), 0, "nothing is alongside at zero");
+        // The far run is out of reach and the crossing one runs the other way.
+        assert_eq!(alongside(mine, 0, &paths, Units(9)), 1);
+        assert_eq!(alongside((at(0, 50), at(40, 50)), 3, &paths, Units(9)), 0);
+    }
+
+    #[test]
+    fn a_label_names_the_run_it_stands_nearest() {
+        // Three back edges onto one node share a corridor, so a label there sits between two
+        // lines with nothing to say which it belongs to. Whatever run each label ends up beside,
+        // its own route has to be the nearest thing to it.
+        let source = "box a\nbox b\nbox c\nbox d\na -> b -> c -> d\n\
+                      d -> a : first\nd -> b : second\nd -> c : third\n\
+                      sameline a b c d";
+        let layout = routed(source);
+        let paths: Vec<Vec<PagePoint>> =
+            layout.edges.iter().map(|edge| occupied(&edge.points, edge.turn)).collect();
+        let reach = |at: PagePoint, path: &[PagePoint]| {
+            path.windows(2)
+                .filter(|pair| pair[0] != pair[1])
+                .map(|pair| {
+                    let (low, high) = (pair[0], pair[1]);
+                    let (x, y) = (
+                        at.x.get().clamp(low.x.get().min(high.x.get()), low.x.get().max(high.x.get())),
+                        at.y.get().clamp(low.y.get().min(high.y.get()), low.y.get().max(high.y.get())),
+                    );
+                    (at.x.get() - x).abs() + (at.y.get() - y).abs()
+                })
+                .min()
+                .unwrap_or(i32::MAX)
+        };
+        for (index, edge) in layout.edges.iter().enumerate() {
+            let (Some(at), true) = (edge.label_at, edge.label.is_some()) else { continue };
+            let own = reach(at, &paths[index]);
+            let nearest_other = paths
+                .iter()
+                .enumerate()
+                .filter(|(other, _)| *other != index)
+                .map(|(_, path)| reach(at, path))
+                .min()
+                .expect("another route");
+            assert!(own <= nearest_other, "label {index} stands nearer another route than its own");
+        }
+    }
+
     /// A curve crosses the space where two runs met, which is where a label beside either of
-    /// them would otherwise sit. Placement reads the room each curve takes, so a diagram drawn
-    /// with its corners eased still has every label off the line it names.
+    /// them would otherwise sit. Placement reads the room each curve takes, so a diagram with
+    /// room for its labels keeps every one of them off the line it names.
     #[test]
     fn a_label_never_lies_on_the_curve_easing_a_corner() {
         let source = "box a \"Check\"\nbox b \"Charge\"\nbox c \"Reject\"\n\

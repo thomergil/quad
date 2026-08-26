@@ -219,6 +219,12 @@ between adjacent ports identical. A straight-through edge takes the center slot;
 outward, each on the side it arrives from, so the edges sharing one side of a box are evenly
 spaced and symmetric about it however many of them there are.
 
+The spacing never falls to nothing. A short side carrying an even `n` rounded it away and handed
+every port the side's center, and the routes leaving one point were then drawn along one line
+whatever the router did with them, and no later stage could undo it. So the spacing floors
+at the tightest each parity allows — one unit, or two where an even `n` needs its slots to
+straddle the center — and a side seats as many slots as it reaches for.
+
 That lattice is only as well defined as `n`, so the language fixes what counts as an endpoint
 before any geometry exists:
 
@@ -269,7 +275,14 @@ why the curve is a quadratic rather than a circle.
 An edge label is set beside a run of its own edge rather than across it, in the gutter the run
 passes through, so it keeps clear of every box, every other label and every other route — the
 last of which a reader needs even though the first two are what the band is for: a label lying
-across a line it does not belong to reads as that line's. A label a unit clear of two runs can
+across a line it does not belong to reads as that line's.
+
+Which run of its own edge decides that as much as where beside it. A route offers several, and
+the one to take is the one it has to itself: a run with another route alongside gives the reader
+two lines to hang the word on, and keeping clear of both is not enough to say which it names.
+Back edges are where this bites — several of them share one corridor, that corridor is the
+longest run each of them has, and their stubs stand alone. So the emptiest run is tried first and
+the longest only among equals, which puts the word where the line is still on its own. A label a unit clear of two runs can
 still land on the curve easing the corner between them, so the room each curve takes is out of
 bounds as well. Where a diagram is crowded enough that nothing is clear, the label goes beside its
 own run anyway: this is the one place the compiler draws something it would rather not, because a
@@ -697,10 +710,12 @@ the theme is where the ink lives.
   searches the one thing the language lets an author say about order, an `order` statement over a
   parent's successors, and it compiles every candidate rather than predicting it. Section 6.3
   has the machine propose and the file decide, so it writes nothing.
-- `quadc lint` — the counts worth reducing: edge crossings, total bends, aligned edges that are
-  not straight, size classes in use, ranks whose fill differs from the rank before, unreachable
-  nodes, edges reaching past the next rank, and roles with one member, which is usually a nudge
-  wearing a role's clothes.
+- `quadc lint` — the counts worth reducing: edge crossings, pairs of runs drawn on one line,
+  total bends, aligned edges that are not straight, size classes in use, ranks whose fill differs
+  from the rank before, unreachable nodes, edges reaching past the next rank, and roles with one
+  member, which usually means the author wanted one thing drawn differently rather than a
+  category named. Two runs on one line are drawn as one, so the reader cannot see the second edge
+  at all: that count is the one to drive to zero first.
 - `quadc why <node>` — prints the derivation of that node's placement: its rank and the
   statement or edge that put it there, its track and why, its lane, and any role it carries.
 
@@ -885,8 +900,9 @@ picture wanted is always "as tall as the things it serves", so that is what the 
    `samestep`. `covers` is not a constraint here and cannot be: it is defined in terms of the tracks
    its named nodes occupy, and tracks are not assigned until step 5, so layering would be
    waiting on its own output. Self-loops are not cycles: lift them out
-   before this step and restore them in routing. Back edges get a reserved outer channel rather
-   than a diagonal.
+   before this step and restore them in routing. Back edges are sent round the outside rather
+   than drawn as a diagonal, into a corridor reserved for them that holds channels the way any
+   other gutter does, so several back edges nest instead of stacking on one line.
 4. **Ordering.** Source order is binding. `order` overrides it. `side` partitions a branch about
    its own line. Crossings are counted here for `lint` and `suggest`, and never acted on silently.
 5. **Lanes and track assignment.** Size every lane to the track count its own members need and
@@ -916,15 +932,22 @@ picture wanted is always "as tall as the things it serves", so that is what the 
 
    The weighing is lexicographic, not a weighted sum: a route that cuts through a node loses to
    one that does not however many bends it saves; then the one that keeps out of the corridor the
-   flow itself runs through; then the one crossing fewer already-routed edges; then the one
-   sharing less of a channel; then the one with fewer bends; then the one that does not join a
+   flow itself runs through; then the one sharing less of a channel; then the one crossing fewer
+   already-routed edges; then the one with fewer bends; then the one that does not join a
    side whose middle a straight-through edge has already taken; then the one closer to the shape
    its direction is read in; then the shorter; then, where the two cross sides would do equally
    well, the outward one; and last, the channel nearest the middle of the gutter it turns in. Ordering
    the terms rather than weighting them keeps every rule in one place and leaves no coefficient
    to retune when a diagram looks wrong.
 
-   The sixth term is what keeps a side from reading as one centered arrow and one pushed aside.
+   Sharing outranks crossing, and the two were the other way round until a diagram with three
+   back edges drew them as one line. A crossing is a point the reader passes over and both lines
+   go on either side of it; a shared channel is a length over which one of the two lines is not
+   drawn at all. The cheaper-looking answer was always to hide the second line inside the first,
+   which is the one outcome a reader cannot recover from.
+
+   The straight-side term — the one that avoids a side whose middle a straight-through edge has
+   already taken — keeps a side from reading as one centered arrow and one pushed aside.
    I5 holds a straight-through edge to the track its two nodes share, so its port sits at the
    middle of the side it meets and cannot move; anything else arriving there fills outward and is
    the only thing off center. Sending it to another side instead leaves both of them centered on
@@ -940,7 +963,7 @@ picture wanted is always "as tall as the things it serves", so that is what the 
    running back along the diagram's axis its members lie on the diagram's ranks in reverse, so the
    two along-flow sides swap and an edge advancing inside that group leaves by the leading one.
 
-   The second term is what step 3 reserves the outer channel for. An edge that does not advance
+   The corridor term is what step 3 reserves the outer channel for. An edge that does not advance
    the flow — a back edge, or one between two nodes on a rank — has no business in the gutter
    between the ranks it joins: drawn there it runs beside the path forward and is read as part of
    it. The corridor is that gutter across the width the two footprints cover, and a route that
