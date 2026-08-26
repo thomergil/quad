@@ -137,8 +137,7 @@ mod tests {
     /// Measuring `Inter` in DejaVu would draw a diagram nobody asked for, so it is a refusal.
     #[test]
     fn a_theme_naming_a_face_this_build_does_not_carry_is_refused() {
-        let mut theme = Theme::default();
-        theme.face_family = "Inter".into();
+        let theme = Theme { face_family: "Inter".into(), ..Theme::default() };
         let Err(error) = face_for(&theme) else { panic!("a face it does not carry is refused") };
         assert!(error.contains("Inter"), "{error}");
         assert!(error.contains(quad_theme::SHIPPED_FAMILY), "{error}");
