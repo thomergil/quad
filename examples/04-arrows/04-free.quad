@@ -1,8 +1,11 @@
-# title: An arrow that cuts the corner
-# note: Arrows turn at right angles. `~>` lets one run straight instead.
+# title: An arrow that runs straight
+# note: All three arrows leave the same box for the same step. The two written `->` turn a right angle to get there; the one written `~>` is a straight line, at whatever angle that takes.
+# about: `~>` draws one arrow as a straight line rather than as turns at right angles. Reach for it where the turns send an arrow a long way round to say something short.
 
-box alpha "Alpha"
-box beta  "Beta"
-box gamma "Gamma"
-alpha -> beta
-alpha ~> gamma
+box start "Start"
+box one "One"
+box two "Two"
+box three "Three"
+start -> one
+start -> two
+start ~> three
