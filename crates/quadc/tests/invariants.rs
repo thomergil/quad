@@ -322,6 +322,42 @@ proptest! {
         }
     }
 
+    /// Every diagram that compiles is also drawn.
+    ///
+    /// The properties above stop at the layout, so nothing generated ever reached the geometry
+    /// emission works out for itself: an arrowhead's heading, a curve's tangent, a label's
+    /// baseline. A free `~>` edge on one node routes to a single point, which no diagram anyone
+    /// had written down did, and it stopped the compiler where it should have drawn nothing.
+    #[test]
+    fn every_diagram_that_compiles_is_also_drawn(diagram in diagram()) {
+        let source = diagram.to_source();
+        let Ok(resolved) = quad_model::resolve(&quad_syntax::parse(&source).expect("parses"))
+        else {
+            return Ok(());
+        };
+        for loops in [LoopStyle::Square, LoopStyle::Round] {
+            for corners in [Tightness::SQUARE, Tightness::BARE] {
+                let theme = Theme {
+                    style: Style { loops, corners, ..Style::default() },
+                    ..Theme::default()
+                };
+                let Ok(verified) = compile_with(&source, &theme, &FixedMetrics::new()) else {
+                    continue;
+                };
+                for backend in quad_emit::all() {
+                    let drawn = backend.emit(&quad_emit::Target {
+                        verified: &verified,
+                        roles: &resolved.roles,
+                        theme: &theme,
+                        face_identity: "fixed",
+                        face: None,
+                    });
+                    prop_assert!(!drawn.is_empty(), "{} drew nothing", backend.name());
+                }
+            }
+        }
+    }
+
     /// I7: layout is a pure function of the source and the face.
     #[test]
     fn compiling_twice_gives_the_same_geometry(diagram in diagram()) {
