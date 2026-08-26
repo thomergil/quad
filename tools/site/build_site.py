@@ -31,7 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from corpus import read_example, shorn, size  # noqa: E402  (after the path is set)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from content import PAGE, LINKS, TITLE, TAGLINE  # noqa: E402
+from content import PAGE, LINKS, TITLE, TAGLINE, REPO, REPO_LINE  # noqa: E402
 from content import Bullets, Code, Figure, Heading, Kin, Prose  # noqa: E402
 from content import KIN  # noqa: E402
 
@@ -59,7 +59,7 @@ CREATED = "2026/08/22"
 
 # Where the website sends a reader for a file that stays in the repository. `make public` copies
 # `dst/` and nothing else, so a relative link from the page would be a 404.
-DOCS = "https://github.com/thomergil/quad/blob/main/docs/"
+DOCS = f"{REPO}/blob/main/docs/"
 
 
 def fail(message):
@@ -255,6 +255,7 @@ def html_page(drawn):
         "",
         f'<h2 id="top" class="title">{TITLE}</h2>',
         f'<p class="lede">{as_html(TAGLINE)}</p>',
+        f"<p>{as_html(REPO_LINE)}</p>",
     ]
     for block in PAGE:
         if isinstance(block, Heading):

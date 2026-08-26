@@ -31,6 +31,12 @@ TAGLINE = (
 )
 
 
+# The repository, linked under the tagline so a reader on the website reaches the source before
+# scrolling. The README is served from inside the repository and so does not print this line.
+REPO = "https://github.com/thomergil/quad"
+REPO_LINE = f"The compiler and every example on this page are in [the quad repository]({REPO})."
+
+
 class Heading(NamedTuple):
     text: str
 
