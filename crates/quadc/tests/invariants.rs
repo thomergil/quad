@@ -6,8 +6,10 @@
 //! a case for.
 
 use proptest::prelude::*;
+use quad_geom::PagePoint;
 use quad_invariant::{differential, Verified};
-use quad_theme::{Chrome, FixedMetrics, LoopStyle, Theme};
+use quad_model::{Path, Step};
+use quad_theme::{FixedMetrics, LoopStyle, Style, Theme, Tightness};
 use quadc::{compile, compile_with, Error};
 
 // ------------------------------------------------------------------ generating diagrams
@@ -162,13 +164,161 @@ proptest! {
     fn every_diagram_with_round_loops_is_tidy_or_refused(diagram in diagram()) {
         let source = diagram.to_source();
         let theme = Theme {
-            chrome: Chrome { loops: LoopStyle::Round, ..Chrome::default() },
+            style: Style { loops: LoopStyle::Round, ..Style::default() },
             ..Theme::default()
         };
         match compile_with(&source, &theme, &FixedMetrics::new()) {
             Ok(verified) => assert_every_invariant(&verified),
             Err(Error::Conflict(_)) => {}
             Err(other) => prop_assert!(false, "{other}"),
+        }
+    }
+
+    /// The same property against a theme that keeps none of a corner, and against one that
+    /// rounds its loops as well, because a curve is what the two of them together must not both
+    /// draw on one edge.
+    #[test]
+    fn every_diagram_with_eased_corners_is_tidy_or_refused(diagram in diagram()) {
+        let source = diagram.to_source();
+        for loops in [LoopStyle::Square, LoopStyle::Round] {
+            let theme = Theme {
+                style: Style { loops, corners: Tightness::BARE, ..Style::default() },
+                ..Theme::default()
+            };
+            match compile_with(&source, &theme, &FixedMetrics::new()) {
+                Ok(verified) => assert_every_invariant(&verified),
+                Err(Error::Conflict(_)) => {}
+                Err(other) => prop_assert!(false, "{other}"),
+            }
+        }
+    }
+
+    /// Every share draws the route it was given.
+    ///
+    /// `Path::of` is the one place a theme's share becomes geometry, and no invariant can read it:
+    /// `verify` is handed a layout and a layout carries no theme. So the contract it owes is
+    /// checked here instead, over generated diagrams rather than over the handful of routes
+    /// anyone thought to write down — every point it hands a backend stands on the route, the
+    /// corners it runs through are the route's own, and it draws a curve only where the route
+    /// turned.
+    #[test]
+    fn every_share_draws_the_route_it_was_given(
+        diagram in diagram(),
+        share in 0i64..=100,
+        round in proptest::bool::ANY,
+    ) {
+        let source = diagram.to_source();
+        let tightness = Tightness::from_share(share).expect("a share between 0 and 100");
+        // Both loop styles, because a round loop's corners are quarter points: the runs between
+        // them are diagonal, and a diagonal is the one shape `Path::of` refuses to ease.
+        let loops = if round { LoopStyle::Round } else { LoopStyle::Square };
+        let theme = Theme {
+            style: Style { loops, corners: tightness, ..Style::default() },
+            ..Theme::default()
+        };
+        let Ok(verified) = compile_with(&source, &theme, &FixedMetrics::new()) else {
+            return Ok(());
+        };
+        for (index, edge) in verified.layout().edges.iter().enumerate() {
+            let path = Path::of(&edge.points, tightness);
+            // A loop drawn on its circle is not eased as well: its corners are quarter points,
+            // so every run between two of them is diagonal, and a diagonal is not eased.
+            if edge.turn.is_some() {
+                prop_assert!(!path.eased(), "edge {} is drawn on a circle and eased too", index);
+                continue;
+            }
+            // A route that turns through a right angle, with a whole unit of room on each side,
+            // is eased at the bare share. Without this the property holds just as well of a
+            // compiler that eases nothing at all, which is the one thing it exists to refuse.
+            if tightness == Tightness::BARE {
+                let turns = edge.points.windows(3).any(|corner| {
+                    let (a, b, c) = (corner[0], corner[1], corner[2]);
+                    let axial = |from: PagePoint, to: PagePoint| {
+                        from != to && (from.x == to.x || from.y == to.y)
+                    };
+                    let in_line =
+                        (a.x == b.x && b.x == c.x) || (a.y == b.y && b.y == c.y);
+                    axial(a, b) && axial(b, c) && !in_line
+                });
+                prop_assert_eq!(
+                    path.eased(),
+                    turns,
+                    "edge {} turns: {}, but eased: {}",
+                    index,
+                    turns,
+                    path.eased()
+                );
+            }
+            prop_assert_eq!(
+                path.corners(),
+                &edge.points[..],
+                "edge {} at {} runs through other corners",
+                index,
+                share
+            );
+            // A route turns where three of its points are neither doubled nor in a line, and
+            // at the bare share every such turn has its whole run to reach into. Without this
+            // the property holds just as well of a `Path::of` that eases nothing at all.
+            let turns = edge.points.windows(3).any(|three| {
+                let (a, b, c) = (three[0], three[1], three[2]);
+                a != b
+                    && b != c
+                    && !((a.x == b.x && b.x == c.x) || (a.y == b.y && b.y == c.y))
+            });
+            match tightness {
+                Tightness::SQUARE => {
+                    prop_assert!(!path.eased(), "edge {} is eased at the square share", index);
+                }
+                Tightness::BARE => prop_assert_eq!(
+                    path.eased(),
+                    turns,
+                    "edge {} at the bare share is eased {} where it turns {}",
+                    index,
+                    path.eased(),
+                    turns
+                ),
+                _ => {}
+            }
+            let on_a_run = |point: PagePoint| {
+                edge.points.windows(2).any(|run| {
+                    let (a, b) = (run[0], run[1]);
+                    (a.x.min(b.x)..=a.x.max(b.x)).contains(&point.x)
+                        && (a.y.min(b.y)..=a.y.max(b.y)).contains(&point.y)
+                })
+            };
+            let mut from = path.start;
+            for step in &path.steps {
+                let to = match *step {
+                    Step::Line(to) => to,
+                    Step::Curve { at, to } => {
+                        // The control point is the corner the curve eases, not merely a point
+                        // on a run: a curve through the middle of a run stands on the route and
+                        // still kinks off it at both ends.
+                        prop_assert!(
+                            edge.points.contains(&at),
+                            "edge {} at {}: {:?} is no corner of the route",
+                            index, share, at
+                        );
+                        // A curve eases a turn, so its three points are never in one line: a
+                        // straight run drawn as a curve is room a label is kept out of for
+                        // nothing, and a corner drawn as one has a kink the curve promised not
+                        // to have.
+                        prop_assert!(
+                            !(from.x == at.x && at.x == to.x)
+                                && !(from.y == at.y && at.y == to.y),
+                            "edge {} at {}: the curve {:?} {:?} {:?} eases no turn",
+                            index, share, from, at, to
+                        );
+                        to
+                    }
+                };
+                prop_assert!(
+                    on_a_run(to),
+                    "edge {} at {}: {:?} stands off the route",
+                    index, share, to
+                );
+                from = to;
+            }
         }
     }
 

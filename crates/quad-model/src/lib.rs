@@ -7,6 +7,7 @@ mod conflict;
 mod document;
 mod geometry;
 mod outline;
+mod path;
 mod resolve;
 mod turn;
 
@@ -14,6 +15,7 @@ pub use conflict::{Conflict, ConflictKind, Violation};
 pub use document::*;
 pub use geometry::*;
 pub use outline::{creases, Outline};
+pub use path::{span, Path, Step};
 pub use resolve::resolve;
 pub use turn::Turn;
 

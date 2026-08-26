@@ -1,15 +1,16 @@
 //! Reading a theme from a file.
 //!
 //! Section 5.3 puts the grid and the role map in the theme rather than in the source, so this is
-//! where a project says what its diagrams look like. Two kinds of table, `[grid]` and
-//! `[role.<name>]`, and nothing else; the role named `default` is the ink everything falls back
-//! to, so an unnamed role and an unknown one are the same case.
+//! where a project says what its diagrams look like. Three kinds of table — `[grid]` for the
+//! measurements, `[style]` for the look, `[role.<name>]` for the look of one named thing — and
+//! nothing else; the role named `default` is the ink everything falls back to, so an unnamed role
+//! and an unknown one are the same case.
 //!
 //! Every value is checked as it is read and a bad one is refused by name. A theme is edited by a
 //! person, so the failure has to say which key in which table and what would have been right.
 
 use crate::color::Color;
-use crate::theme::{Ink, LoopStyle, Theme};
+use crate::theme::{Ink, LoopStyle, Theme, Tightness};
 use quad_geom::{Points, Units};
 use std::fmt;
 use toml::{Table, Value};
@@ -48,12 +49,12 @@ impl Theme {
         for (key, value) in &table {
             match key.as_str() {
                 "grid" => read_grid(&mut theme, section(key, value)?)?,
-                "chrome" => read_chrome(&mut theme, section(key, value)?)?,
+                "style" => read_style(&mut theme, section(key, value)?)?,
                 "role" => read_roles(&mut theme, section(key, value)?)?,
                 other => {
                     return Err(ThemeError {
                         at: other.to_string(),
-                        why: "a theme holds `[grid]`, `[chrome]` and `[role.<name>]` tables".into(),
+                        why: "a theme holds `[grid]`, `[style]` and `[role.<name>]` tables".into(),
                     })
                 }
             }
@@ -121,20 +122,22 @@ fn read_grid(theme: &mut Theme, grid: &Table) -> Result<(), ThemeError> {
     Ok(())
 }
 
-fn read_chrome(theme: &mut Theme, chrome: &Table) -> Result<(), ThemeError> {
-    for (key, value) in chrome {
-        let at = format!("chrome.{key}");
+fn read_style(theme: &mut Theme, style: &Table) -> Result<(), ThemeError> {
+    for (key, value) in style {
+        let at = format!("style.{key}");
         match key.as_str() {
-            "lane" => theme.chrome.lane = color(&at, value)?,
-            "page" => theme.chrome.page = color(&at, value)?,
-            "group" => theme.chrome.group = color(&at, value)?,
-            "rule" => theme.chrome.rule_width = length(&at, value)?.get(),
-            "dash" => theme.chrome.rule_dash = length(&at, value)?.get(),
-            "loops" => theme.chrome.loops = loop_style(&at, value)?,
+            "lane" => theme.style.lane = color(&at, value)?,
+            "page" => theme.style.page = color(&at, value)?,
+            "group" => theme.style.group = color(&at, value)?,
+            "rule" => theme.style.rule_width = length(&at, value)?.get(),
+            "dash" => theme.style.rule_dash = length(&at, value)?.get(),
+            "loops" => theme.style.loops = loop_style(&at, value)?,
+            "corners" => theme.style.corners = tightness(&at, value)?,
             _ => {
                 return Err(ThemeError {
                     at,
-                    why: "the chrome names `lane`, `page`, `group`, `rule`, `dash` or `loops`"
+                    why: "the style names `lane`, `page`, `group`, `rule`, `dash`, `loops` \
+                          or `corners`"
                         .into(),
                 })
             }
@@ -151,6 +154,19 @@ fn loop_style(at: &str, value: &Value) -> Result<LoopStyle, ThemeError> {
     LoopStyle::from_name(written).ok_or_else(|| ThemeError {
         at: at.into(),
         why: format!("`{written}` is not a loop style; write `square` or `round`"),
+    })
+}
+
+/// The share of a corner a route keeps, from a square one down to none of it.
+fn tightness(at: &str, value: &Value) -> Result<Tightness, ThemeError> {
+    let range = format!("between {} and {}", Tightness::BARE.get(), Tightness::SQUARE.get());
+    let written = value.as_integer().ok_or_else(|| ThemeError {
+        at: at.into(),
+        why: format!("a share of a corner is written as a whole number {range}"),
+    })?;
+    Tightness::from_share(written).ok_or_else(|| ThemeError {
+        at: at.into(),
+        why: format!("`{written}` is not a share of a corner; write one {range}"),
     })
 }
 
@@ -254,7 +270,8 @@ fn length(at: &str, value: &Value) -> Result<Points, ThemeError> {
             if number.starts_with('-') { -thousandths } else { thousandths }
         }
     };
-    let length = i32::try_from(whole * 1000 + scaled).map(Points).unwrap_or(Points(0));
+    let length =
+        i32::try_from(whole.saturating_mul(1000).saturating_add(scaled)).map(Points).unwrap_or(Points(0));
     if !length.is_drawable() {
         return Err(ThemeError {
             at: at.to_string(),
@@ -279,16 +296,45 @@ mod tests {
 
     #[test]
     fn a_theme_can_ask_for_round_self_loops() {
-        let theme = Theme::from_toml("[chrome]\nloops = \"round\"\n").expect("reads");
-        assert_eq!(theme.chrome.loops, crate::LoopStyle::Round);
+        let theme = Theme::from_toml("[style]\nloops = \"round\"\n").expect("reads");
+        assert_eq!(theme.style.loops, crate::LoopStyle::Round);
     }
 
     #[test]
     fn a_loop_style_the_theme_does_not_have_is_refused_by_name() {
-        let error = Theme::from_toml("[chrome]\nloops = \"wavy\"\n").expect_err("refused");
-        assert_eq!(error.at, "chrome.loops");
+        let error = Theme::from_toml("[style]\nloops = \"wavy\"\n").expect_err("refused");
+        assert_eq!(error.at, "style.loops");
         assert!(error.why.contains("`square` or `round`"), "{}", error.why);
     }
+
+    #[test]
+    fn a_theme_can_ask_for_eased_corners() {
+        let theme = Theme::from_toml("[style]\ncorners = 0\n").expect("reads");
+        assert_eq!(theme.style.corners, Tightness::from_share(0).expect("a share"));
+    }
+
+    #[test]
+    fn a_theme_that_names_no_share_draws_square_corners() {
+        assert_eq!(Theme::default().style.corners, Tightness::SQUARE);
+    }
+
+    #[test]
+    fn a_share_outside_the_range_is_refused_by_name() {
+        for written in ["-1", "101", "1000000000000"] {
+            let source = format!("[style]\ncorners = {written}");
+            let error = Theme::from_toml(&source).expect_err("refused");
+            assert_eq!(error.at, "style.corners", "{written}");
+            assert!(error.why.contains("between 0 and 100"), "{written}: {}", error.why);
+        }
+    }
+
+    #[test]
+    fn a_share_written_as_anything_but_a_whole_number_is_refused() {
+        let error = Theme::from_toml("[style]\ncorners = \"smooth\"").expect_err("refused");
+        assert_eq!(error.at, "style.corners");
+        assert!(error.why.contains("whole number"), "{}", error.why);
+    }
+
 
     #[test]
     fn a_role_takes_its_ink_from_the_file() {
@@ -321,10 +367,10 @@ dashed = true
     }
 
     #[test]
-    fn the_chrome_takes_its_colors_from_the_file() {
-        let theme = Theme::from_toml("[chrome]\nlane = \"#eeeeee\"").expect("reads");
-        assert_eq!(theme.chrome.lane, Color::new(0xee, 0xee, 0xee));
-        assert_eq!(theme.chrome.group, Theme::default().chrome.group, "and keeps the rest");
+    fn the_style_takes_its_colors_from_the_file() {
+        let theme = Theme::from_toml("[style]\nlane = \"#eeeeee\"").expect("reads");
+        assert_eq!(theme.style.lane, Color::new(0xee, 0xee, 0xee));
+        assert_eq!(theme.style.group, Theme::default().style.group, "and keeps the rest");
     }
 
     #[test]
@@ -434,6 +480,17 @@ size = "8pt"
 
         let error = Theme::from_toml("[paper]\nsize = \"a4\"").expect_err("refused");
         assert!(error.to_string().contains("[grid]"), "{error}");
+    }
+
+    /// A whole part no `i64` can scale by a thousand is refused by the key that names it. The
+    /// range check below the multiply is what reports a number too large, so the multiply has to
+    /// reach it rather than overflow on the way.
+    #[test]
+    fn a_length_too_large_to_scale_is_refused_rather_than_overflowing() {
+        let error =
+            Theme::from_toml("[style]\nrule = \"10000000000000000pt\"").expect_err("refused");
+        assert_eq!(error.at, "style.rule");
+        assert!(error.why.contains("can be drawn with"), "{}", error.why);
     }
 
     #[test]

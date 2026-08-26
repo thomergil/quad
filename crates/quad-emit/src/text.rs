@@ -13,7 +13,7 @@
 use crate::backend::{Backend, Target};
 use crate::scene::{walk, Painted, Painter};
 use quad_geom::{PagePoint, PageRect, Points, Units};
-use quad_model::Outline;
+use quad_model::{Outline, Path};
 use quad_theme::{Color, Ink};
 
 pub struct Text;
@@ -233,8 +233,10 @@ impl Painter for Canvas {
         self.marks.push((column, row, line.text().to_string()));
     }
 
-    fn route(&mut self, points: &[PagePoint], _ink: &Ink, _dashed: bool) {
-        for pair in points.windows(2) {
+    fn route(&mut self, path: &Path, _ink: &Ink, _dashed: bool) {
+        // A character cell is a coarser grid than the unit, so a terminal draws the corners a
+        // curve eased: a diagram reads the same there whatever share a theme asked for.
+        for pair in path.corners().windows(2) {
             self.line(
                 (self.column(pair[0].x), self.row(pair[0].y)),
                 (self.column(pair[1].x), self.row(pair[1].y)),
@@ -263,7 +265,7 @@ impl Painter for Canvas {
 
     /// A character grid draws no curve, so the loop is the path that holds the arc.
     fn arc(&mut self, turn: quad_model::Turn, points: &[PagePoint], ink: &Ink, dashed: bool) {
-        self.route(&turn.hull(points), ink, dashed);
+        self.route(&Path::straight(&turn.hull(points)), ink, dashed);
     }
 
     fn text_on_panel(&mut self, line: &Painted<'_>, _ink: &Ink, _behind: Color) {
@@ -300,6 +302,14 @@ mod tests {
 
     fn drawn(source: &str) -> String {
         crate::tests_support::text_of(&Text, source)
+    }
+
+    /// A character grid has no curve, so it draws the corners the curve was eased from and a
+    /// diagram reads the same in a terminal whatever the theme asks for.
+    #[test]
+    fn a_character_grid_draws_the_corners_however_the_theme_eases_them() {
+        let source = "a -> b\na -> c";
+        assert_eq!(crate::tests_support::eased_text_of(&Text, source), drawn(source));
     }
 
     #[test]

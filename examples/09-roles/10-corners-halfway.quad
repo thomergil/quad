@@ -1,0 +1,15 @@
+# title: Or only part of the way
+# note: The number a theme names is how much of each corner is kept, rather than a yes or a no. This one keeps half of it, so every arrow turns in a curve with a straight run either side of it.
+# theme: halfway.toml
+# see: 09-roles/09-eased-corners.quad
+
+box    request "Request"
+choice cached  "In cache?"
+box    fetch   "Fetch"
+box    store   "Store"
+end    serve   "Serve"
+
+request -> cached
+cached -> serve : yes
+cached -> fetch : no
+fetch -> store -> serve

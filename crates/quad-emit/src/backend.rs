@@ -4,10 +4,12 @@ use quad_invariant::Verified;
 use quad_model::RoleMap;
 use quad_theme::{Embeddable, Theme};
 
-/// Everything a backend needs, and nothing it could use to change the geometry.
+/// Everything a backend needs to draw one diagram.
 ///
 /// The geometry arrives as [`Verified`], which only `verify` can construct, so a backend cannot
-/// be handed a diagram nobody checked.
+/// be handed a diagram nobody checked, and nothing here can move what `verify` passed. The theme
+/// still decides how a line between two of those points is drawn — `style.corners` eases a
+/// corner into a curve — so it has to be the theme the layout was built against.
 pub struct Target<'a> {
     pub verified: &'a Verified,
     pub roles: &'a RoleMap,

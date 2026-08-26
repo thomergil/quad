@@ -1,0 +1,14 @@
+# title: A theme can round the corners off
+# note: A theme also sets how sharply an arrow turns. This one takes the whole corner away, so an arrow that turns has no straight part left.
+# theme: eased.toml
+
+box    request "Request"
+choice cached  "In cache?"
+box    fetch   "Fetch"
+box    store   "Store"
+end    serve   "Serve"
+
+request -> cached
+cached -> serve : yes
+cached -> fetch : no
+fetch -> store -> serve

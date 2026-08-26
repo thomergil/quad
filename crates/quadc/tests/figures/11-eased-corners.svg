@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="264pt" height="352pt" viewBox="0 0 264 352">
+  <!-- quad: face DejaVu Sans#64ed84f763426946 -->
+  <polyline points="72,64 72,96" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="72,96 69.3,90 74.7,90" fill="#1c1e22"/>
+  <polyline points="72,128 72,288" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="72,288 69.3,282 74.7,282" fill="#1c1e22"/>
+  <text x="76" y="210.4" font-family="DejaVu Sans" font-size="7.2" fill="#1c1e22">yes</text>
+  <path d="M 120,112 Q 192,112 192,160" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="192,160 189.3,154 194.7,154" fill="#1c1e22"/>
+  <text x="152" y="106.4" font-family="DejaVu Sans" font-size="7.2" fill="#1c1e22">no</text>
+  <polyline points="192,192 192,224" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="192,224 189.3,218 194.7,218" fill="#1c1e22"/>
+  <path d="M 144,240 Q 96,240 96,288" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="96,288 93.3,282 98.7,282" fill="#1c1e22"/>
+  <rect x="24" y="32" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="72" y="51" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Request</text>
+  <polygon points="72,96 120,112 72,128 24,112" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="72" y="115" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">In cache?</text>
+  <rect x="144" y="160" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="192" y="179" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Fetch</text>
+  <rect x="144" y="224" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="192" y="243" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Store</text>
+  <rect x="24" y="288" width="96" height="32" rx="16" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
+  <text x="72" y="307" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Serve</text>
+</svg>

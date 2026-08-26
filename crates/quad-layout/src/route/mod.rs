@@ -493,7 +493,7 @@ impl<'a> Assembly<'a> {
             });
         let mut boxes: Vec<Box2> = nodes
             .iter()
-            .map(|node| Box2 { page: node.page, shape: node.shape, rank: node.rect.rank.get() })
+.map(|node| Box2 { page: node.page, shape: node.shape, rank: node.rect.rank.get() })
             .collect();
         let mut attached: Vec<Attached> =
             self.document().node_ids().map(Attached::Node).collect();
@@ -787,16 +787,17 @@ impl<'a> Assembly<'a> {
 
     /// The place every edge label sits.
     ///
-    /// Section 4.3 gives labels a band of their own, so a label never overlaps a box or another
-    /// label. A label is set beside a run of its edge rather than across it: a line broken to let
-    /// text through reads as two lines, and the knock-out panel that does the breaking is what
-    /// makes these drawings look patched together.
+    /// Section 4.3 gives labels a band of their own, so a label keeps clear of every box, every
+    /// other label, every other run on the page and the room each eased corner takes. A label is
+    /// set beside a run of its edge rather than across it: a line broken to let text through
+    /// reads as two lines, and the knock-out panel that does the breaking is what makes these
+    /// drawings look patched together. A label lying across a line it does not belong to reads as
+    /// that line's.
     ///
-    /// It also keeps clear of every other run on the page, which the section does not promise and
-    /// a reader still needs: a label lying across a line it does not belong to reads as that
-    /// line's. The longest run of the edge is tried first, then its other runs, and on each one
-    /// both sides and a few steps along it. Labels are placed in source order, so one file always
-    /// gives one answer.
+    /// The longest run of the edge is tried first, then its other runs, and on each one both
+    /// sides and a few steps along it. Where a diagram is crowded enough that none of them is
+    /// clear, the label goes beside its own run anyway, which section 4.3 states outright.
+    /// Labels are placed in source order, so one file always gives one answer.
     fn place_labels(&self, edges: &mut [RoutedEdge], nodes: &[PlacedNode], rules: &[PageRect]) {
         let height = to_units(&self.grid, self.theme().label_size).max(Units(1));
         let gap = Units(1);
@@ -811,6 +812,14 @@ impl<'a> Assembly<'a> {
         // only, and a label a unit clear of that outline can still land on the curve, so what a
         // label keeps out of is the circle's square.
         taken.extend(edges.iter().filter_map(|edge| edge.turn.map(quad_model::Turn::bounds)));
+        // A theme that eases a corner draws a curve across the space where the two runs met, so
+        // each curve's room is out of bounds the same way a loop's circle is. A loop drawn on a
+        // circle takes none: its corners are quarter points, so every run between two of them is
+        // diagonal, and `Path::of` eases no diagonal.
+        for edge in edges.iter() {
+            let drawn = quad_model::Path::of(&edge.points, self.theme().style.corners);
+            taken.extend(drawn.curved());
+        }
         // A curve has no run to sit beside, so the label reads the path that holds it: the sides
         // of the square its arc is inscribed in, which are runs like any other.
         let paths: Vec<Vec<PagePoint>> =
@@ -834,7 +843,7 @@ impl<'a> Assembly<'a> {
             for &chosen in &order {
                 // Every run of every route is an obstacle but the one the label sits beside, its
                 // own route's other runs included: a label at a corner is as hard to read as one
-                // on a line, and a curve's own hull is what keeps the label off the arc.
+                // on a line, and the square an arc is inscribed in keeps the label off it.
                 let clear = |box_at: &PageRect| {
                     let others = routes.iter().enumerate().flat_map(|(other, rects)| {
                         rects.iter().enumerate().filter_map(move |(at, rect)| {
@@ -1077,7 +1086,7 @@ impl<'a> Assembly<'a> {
         wanted: &[Sides],
         pages: &[PageRect],
     ) -> Vec<bool> {
-        if self.theme().chrome.loops != LoopStyle::Round {
+        if self.theme().style.loops != LoopStyle::Round {
             return vec![false; ends.len()];
         }
         let mut seen: Vec<(usize, (Side, Side))> = Vec::new();
@@ -1396,7 +1405,7 @@ fn overlaps(first: &PageRect, second: &PageRect) -> bool {
 
 /// A run's length, on whichever axis it travels.
 fn span((from, to): (PagePoint, PagePoint)) -> i32 {
-    (to.x - from.x).get().abs() + (to.y - from.y).get().abs()
+    quad_model::span(from, to).get()
 }
 
 /// The longest stretch of one run that no node covers.
@@ -1488,19 +1497,33 @@ mod tests {
 
     fn round() -> Theme {
         Theme {
-            chrome: quad_theme::Chrome { loops: LoopStyle::Round, ..Default::default() },
+            style: quad_theme::Style { loops: LoopStyle::Round, ..Default::default() },
             ..Theme::default()
         }
     }
 
-    /// Two footprints, one of which is a label's, sharing any area at all.
-    fn label_boxes(layout: &Layout) -> Vec<PageRect> {
+    /// The theme that keeps none of a corner, so every route that turns is drawn as a curve.
+    fn eased() -> Theme {
+        Theme {
+            style: quad_theme::Style {
+                corners: quad_theme::Tightness::BARE,
+                ..Default::default()
+            },
+            ..Theme::default()
+        }
+    }
+
+    /// Where each edge label was placed, as the box `place_labels` kept clear for it.
+    ///
+    /// As deep as the type the label is set in, which is what `place_labels` reserved. Read as a
+    /// unit deep instead, a test asks whether half a label overlaps something.
+    fn label_boxes(layout: &Layout, theme: &Theme) -> Vec<PageRect> {
         layout
             .edges
             .iter()
             .filter_map(|edge| {
                 let (run, at) = (edge.label.as_ref()?, edge.label_at?);
-                let height = to_units(&layout.grid, layout.grid.unit);
+                let height = to_units(&layout.grid, theme.label_size).max(Units(1));
                 Some(PageRect {
                     x: at.x,
                     y: Units(at.y.get() - height.get() / 2),
@@ -1832,7 +1855,7 @@ mod tests {
             "box a \"Check\"\nbox b \"Charge\"\nbox c \"Reject\"\n\
              a -> b : yes\na -> c : no\nb -> c : refund",
         );
-        let labels = label_boxes(&layout);
+        let labels = label_boxes(&layout, &Theme::default());
         assert_eq!(labels.len(), 3, "every label was placed");
         for (index, label) in labels.iter().enumerate() {
             for node in &layout.nodes {
@@ -1840,6 +1863,33 @@ mod tests {
             }
             for other in &labels[index + 1..] {
                 assert!(!overlaps(other, label), "label {index} lies on another label");
+            }
+        }
+    }
+
+    /// A curve crosses the space where two runs met, which is where a label beside either of
+    /// them would otherwise sit. Placement reads the room each curve takes, so a diagram drawn
+    /// with its corners eased still has every label off the line it names.
+    #[test]
+    fn a_label_never_lies_on_the_curve_easing_a_corner() {
+        let source = "box a \"Check\"\nbox b \"Charge\"\nbox c \"Reject\"\n\
+                      a -> b : yes\na -> c : no\nb -> c : refund";
+        let layout = drawn(source, &eased());
+        let labels = label_boxes(&layout, &eased());
+        assert_eq!(labels.len(), 3, "every label was placed");
+        let curves: Vec<PageRect> = layout
+            .edges
+            .iter()
+            .flat_map(|edge| {
+                quad_model::Path::of(&edge.points, quad_theme::Tightness::BARE)
+                    .curved()
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        assert!(!curves.is_empty(), "the diagram has a corner to ease");
+        for (index, label) in labels.iter().enumerate() {
+            for curve in &curves {
+                assert!(!overlaps(curve, label), "label {index} lies on a curve");
             }
         }
     }

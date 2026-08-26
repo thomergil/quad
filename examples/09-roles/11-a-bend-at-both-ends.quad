@@ -1,0 +1,9 @@
+# title: An arrow that turns twice
+# note: An arrow going back turns at both ends of the long run down the side. With the whole corner taken away the two curves meet in the middle of that run, so none of it is left straight.
+# theme: eased.toml
+
+box a "A"
+box b "B"
+box c "C"
+a -> b -> c
+c -> a : again

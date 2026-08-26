@@ -8,7 +8,7 @@
 use crate::backend::{Backend, Target};
 use crate::scene::{walk, Painted, Painter};
 use quad_geom::{Grid, PagePoint, PageRect, Points, Units};
-use quad_model::{Outline, Turn};
+use quad_model::{Outline, Path, Step, Turn};
 use quad_theme::{Color, Embeddable, Ink};
 use std::fmt::Write;
 
@@ -77,6 +77,19 @@ impl Page {
     fn line_to(&mut self, point: PagePoint) {
         let (x, y) = self.at(point);
         let _ = writeln!(self.out, "{} {} l", x.to_pt_string(), y.to_pt_string());
+    }
+
+    /// A curve to `to` easing the corner at `at`, written as the cubic that PDF draws.
+    fn curve_to(&mut self, from: PagePoint, at: PagePoint, to: PagePoint) {
+        let [first, second] = Step::cubic(&self.grid, from, at, to).map(|(x, y)| self.place(x, y));
+        let (x, y) = self.at(to);
+        let _ = writeln!(
+            self.out,
+            "{} {} {} c",
+            self.pair(first.0, first.1),
+            self.pair(second.0, second.1),
+            self.pair(x, y)
+        );
     }
 
     fn rectangle(&mut self, rect: PageRect) {
@@ -224,13 +237,25 @@ impl Painter for Page {
         self.run(line, ink.text);
     }
 
-    fn route(&mut self, points: &[PagePoint], ink: &Ink, dashed: bool) {
-        let Some((first, rest)) = points.split_first() else { return };
+    fn route(&mut self, path: &Path, ink: &Ink, dashed: bool) {
+        if path.steps.is_empty() {
+            return;
+        }
         self.colors(ink.stroke, ink.fill);
         self.pen(ink, dashed);
-        self.move_to(*first);
-        for point in rest {
-            self.line_to(*point);
+        self.move_to(path.start);
+        let mut from = path.start;
+        for step in &path.steps {
+            from = match *step {
+                Step::Line(to) => {
+                    self.line_to(to);
+                    to
+                }
+                Step::Curve { at, to } => {
+                    self.curve_to(from, at, to);
+                    to
+                }
+            };
         }
         self.out.push_str("S\n[] 0 d\n");
     }
@@ -415,6 +440,23 @@ mod tests {
 
     fn pdf(source: &str) -> Vec<u8> {
         crate::tests_support::emit(&Pdf, source)
+    }
+
+    /// The cubic named here is the quadratic `svg.rs` writes, raised: controls two thirds of the
+    /// way from each end to the corner. Counting curve operators would pass on a swapped or
+    /// mis-scaled control, so the operands are pinned.
+    #[test]
+    fn an_eased_corner_is_drawn_as_the_cubic_that_matches_the_curve() {
+        let theme = crate::tests_support::eased();
+        let out = as_text(&crate::tests_support::emit_with(&Pdf, "a -> b\na -> c", &theme));
+        let drawn: Vec<&str> = out.lines().filter(|line| line.ends_with(" c")).collect();
+        assert_eq!(drawn, ["168 112 192 96 192 64 c"], "{out}");
+    }
+
+    #[test]
+    fn the_house_share_draws_no_curve_at_all() {
+        let out = as_text(&pdf("a -> b\na -> c"));
+        assert!(!out.lines().any(|line| line.ends_with(" c")), "{out}");
     }
 
     fn as_text(bytes: &[u8]) -> String {

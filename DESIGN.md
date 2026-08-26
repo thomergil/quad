@@ -194,6 +194,12 @@ the top" still means "the next rank". An edge that does not advance the flow rea
 round — out of a cross side and around, never up the gutter the path forward runs in — and an
 author who wants a particular side says so on the edge (section 5.3).
 
+An arrowhead is a triangle at the port, drawn back along the run it arrives on. Where a theme has
+eased that run into a curve the head still points the way the route arrives, because a curve
+leaves each run along that run — but a run shorter than the head itself has turned away before the
+head's base, and the two part. Every gutter is wider than a head, so this needs a route arriving on
+less than one.
+
 A port also lies on the shape's **drawn outline**, and that outline is one description read by
 everything: the port is put on it, every backend draws it, and the geometry `quadc` hands a
 drawing tool carries it. Two descriptions of one parallelogram, differing by a rounding, is
@@ -248,10 +254,27 @@ Every gutter is a routing corridor holding a fixed number of **channels** at fix
 vertical channels in column gutters, horizontal channels in row gutters. Orthogonal edges run
 in channels and turn only at channel intersections. A self-loop is routed like any other edge
 and claims a channel in every gutter it runs along, including the one it doubles back through.
+
+A theme may ease a route's turns into curves rather than draw them as corners. `corners` names
+the share of a corner a route keeps: 100 is the right angle, and 0 leaves no straight part of a
+route at all. The curve easing one corner is a quadratic on three whole-unit points — one back
+along each of the two runs the corner joins, and the corner itself as the control point — so it
+leaves each run along that run and the drawn line has no kink where the two meet. Every run is
+halved at a grid point neither of its corners may reach past, so the two shares of a run add up to
+its length and at 0 the curves meet on it exactly. A run ending on a node has one corner only, and
+gives its whole length to it. A curve is drawn only where the route turns and has room on both
+sides to turn in, so an edge I5 draws straight is straight under every share. Section 7 records
+why the curve is a quadratic rather than a circle.
+
 An edge label is set beside a run of its own edge rather than across it, in the gutter the run
-passes through, so a label never overlaps a box or another label. It also keeps clear of every
-other route, which a reader needs even though the sentence above does not promise it: a label
-lying across a line it does not belong to reads as that line's.
+passes through, so it keeps clear of every box, every other label and every other route — the
+last of which a reader needs even though the first two are what the band is for: a label lying
+across a line it does not belong to reads as that line's. A label a unit clear of two runs can
+still land on the curve easing the corner between them, so the room each curve takes is out of
+bounds as well. Where a diagram is crowded enough that nothing is clear, the label goes beside its
+own run anyway: this is the one place the compiler draws something it would rather not, because a
+label a reader cannot tie to a line is worse than one that overlaps, and refusing the diagram
+outright would refuse one that reads perfectly well everywhere else.
 
 Boxes are drawn over routes, so the part of a run that passes under a shape is not there to the
 reader, and a label beside that part reads as an annotation on the shape. A run is therefore
@@ -331,10 +354,12 @@ These are the compiler's contract. They hold for every diagram it emits, or it e
 - **I5 Straightness.** An edge that is alone between two nodes on the same column track, whose
   ports face each other along the flow, is a single straight segment. A region stands on no track,
   so an edge ending on one is outside that clause and orthogonal like any other. All other edges are
-  orthogonal, with bends only at channel intersections. Diagonals exist only on edges the author
-  writes `a ~> b`, and on the corners of a self-loop a theme draws round: that loop is three
-  quarters of one circle rather than a run of segments, and what holds it to the grid is that
-  every one of its corners is a quarter point of that circle. Two edges between one pair cannot
+  orthogonal, with bends only at channel intersections. A theme that eases a bend into a curve
+  (section 4.3) does not move it: all three of the curve's points are whole units on the route's
+  own runs. Diagonals exist only on edges the author writes `a ~> b`, and on the corners of a
+  self-loop a theme draws round: that loop is three quarters of one circle rather than a run of
+  segments, and what holds it to the grid is that every one of its corners is a quarter point of
+  that circle. Two edges between one pair cannot
   both be a single segment, so neither is held
   to it: they take a slot each about the side's center, which is what section 4.3 means by
   parallel edges being edges.
@@ -607,9 +632,9 @@ proposal that fails one does not go in.
 3. **The file is one diagram; the theme is the house.** `role` says what a node *is*, never how
    it looks, and the map from role to ink lives in the theme, so a role lands on every member at
    once and a diagram cannot be colored one box at a time. The grid is in the theme for the same
-   reason: it is the typography of a whole project rather than of one picture. The file keeps only the
-   file is what is true of this diagram and nothing else — its graph, its intent, its title and
-   its flow.
+   reason: it is the typography of a whole project rather than of one picture. The file keeps
+   what is true of this diagram and nothing else — its graph, its intent, its title and its
+   flow.
 
    That also settles where a new thing goes. A **block** holds what is true of the whole document:
    `grid` its typography, `diagram` its title and flow, `group` the same two for a region. A
@@ -629,9 +654,10 @@ Three kinds of table.
 unit = "4pt"; cell = [24, 8]; gutter = 6; rhythm = 8
 face = "DejaVu Sans"; size = "9pt"; leading = "11.25pt"; label = "7.2pt"; title = "13.5pt"
 
-[chrome]                        # the diagram's own furniture, which belongs to no role
+[style]                         # how the drawing is made, other than by a role
 lane = "#f4f5f7"; page = "#ffffff"; group = "#71757c"; rule = "0.7pt"; dash = "3pt"
 loops = "square"                # or "round": a self-loop as three quarters of a circle
+corners = 100                   # down to 0, where a route turns in a curve with no straight part
 
 [role.default]                  # the ink everything falls back to
 stroke = "#1c1e22"; fill = "#ffffff"; text = "#1c1e22"
@@ -831,6 +857,12 @@ moves a column by whole tracks and leaves every gap in the diagram equal to ever
 Distance *along* the flow is not offered in any form. A rank is what the edges say it is, so
 separation along the flow belongs to the graph and not to the intent section; `samestep` is there for
 the one case where the layering is wrong about which nodes are peers.
+
+**A circle at each corner** — easing a corner with a circular fillet, the way a rounded rectangle
+is drawn, rather than with a quadratic curve. Rejected. A circle has one radius, so it eats the
+same length off both runs it joins, and two runs of different lengths keep a straight remainder on
+the longer one however tight a theme asks for — `corners = 0` would then not do what it says. A
+quadratic takes each of its two ends from its own run, so every run is spent whole.
 
 **Row spans as a number** — `kind broker box rows [3]`, to match the column `spans` list.
 Rejected in favor of `covers`. A column span is a number the *compiler* picks by measuring

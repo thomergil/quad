@@ -3,7 +3,7 @@
 [grid]
 size = "10pt"
 
-[chrome]
+[style]
 lane = "#232733"
 page = "#1a1d26"
 group = "#8b93a7"

@@ -10,7 +10,7 @@
 
 use crate::backend::Target;
 use quad_geom::{Grid, PagePoint, PageRect, Points};
-use quad_model::{creases, EdgeId, Layout, NodeId, Outline, RoutedEdge, Turn};
+use quad_model::{creases, EdgeId, Layout, NodeId, Outline, Path, RoutedEdge, Turn};
 use quad_theme::{Color, Ink, ShapedRun, Theme};
 
 /// The marks a diagram is made of.
@@ -27,17 +27,20 @@ pub trait Painter {
     /// One line of a node's label.
     fn text(&mut self, line: &Painted<'_>, ink: &Ink);
 
-    /// One edge's route, corner to corner.
-    fn route(&mut self, points: &[PagePoint], ink: &Ink, dashed: bool);
+    /// One line of the diagram: an edge's route, or the fold on a note.
+    ///
+    /// A backend with no curve of its own draws [`Path::corners`], which is the same shape at
+    /// every tightness.
+    fn route(&mut self, path: &Path, ink: &Ink, dashed: bool);
 
     /// One edge's route where it is an arc of a circle: the circle, and the two ends on it.
     ///
-    /// The default is the corners themselves, which is what a backend with no curve of its own
-    /// can draw. Every quarter point of the arc is one of those corners, so the fallback keeps
-    /// the route's extent and its two ends exactly.
+    /// The default draws the corners themselves, for a backend with no curve of its own. Every
+    /// quarter point of the arc is one of them, so that default keeps the route's extent and its
+    /// two ends exactly.
     fn arc(&mut self, turn: Turn, points: &[PagePoint], ink: &Ink, dashed: bool) {
         let _ = turn;
-        self.route(points, ink, dashed);
+        self.route(&Path::straight(points), ink, dashed);
     }
 
     /// The head at the end of a route: the triangle to fill, in page points.
@@ -105,25 +108,25 @@ pub fn walk(target: &Target<'_>, painter: &mut impl Painter) {
     let annotation = |ink: Color| Ink { text: ink, ..theme.default_ink.clone() };
 
     for (index, lane) in layout.lanes.iter().enumerate() {
-        let fill = if index % 2 == 0 { theme.chrome.lane } else { theme.chrome.page };
+        let fill = if index % 2 == 0 { theme.style.lane } else { theme.style.page };
         painter.panel(lane.page, fill);
         // A lane's title stands in the band reserved at the head of the diagram, where no rule
         // runs under it, so it is set like any other run of text rather than on a panel of its own.
         if let Some(line) = caption(layout, theme, lane.label.as_ref(), lane.label_at, true) {
-            painter.text(&line, &annotation(theme.chrome.group));
+            painter.text(&line, &annotation(theme.style.group));
         }
     }
     for group in &layout.groups {
         painter.region(
             group.page,
-            theme.chrome.group,
-            Points(theme.chrome.rule_width),
-            Points(theme.chrome.rule_dash),
+            theme.style.group,
+            Points(theme.style.rule_width),
+            Points(theme.style.rule_dash),
         );
         // The label sits on the rule itself, on a panel of the page, so the rule does not strike
         // through it and the region needs no room set aside for it.
         if let Some(line) = caption(layout, theme, group.label.as_ref(), group.label_at, false) {
-            painter.text_on_panel(&line, &annotation(theme.chrome.group), theme.chrome.page);
+            painter.text_on_panel(&line, &annotation(theme.style.group), theme.style.page);
         }
     }
 
@@ -139,9 +142,14 @@ pub fn walk(target: &Target<'_>, painter: &mut impl Painter) {
             .next()
             .map_or(&theme.default_ink, |role| theme.ink(&role.name))
             .clone();
+        let dashed = edge.dashed || ink.dashed;
         match edge.turn {
-            Some(turn) => painter.arc(turn, &edge.points, &ink, edge.dashed || ink.dashed),
-            None => painter.route(&edge.points, &ink, edge.dashed || ink.dashed),
+            // A loop drawn on a circle is already round, so the share a theme names eases every
+            // other corner on the page and not this one.
+            Some(turn) => painter.arc(turn, &edge.points, &ink, dashed),
+            None => {
+                painter.route(&Path::of(&edge.points, theme.style.corners), &ink, dashed);
+            }
         }
         for head in arrow_heads(edge, &layout.grid, ink.head_length) {
             painter.head(head, &ink);
@@ -161,7 +169,7 @@ pub fn walk(target: &Target<'_>, painter: &mut impl Painter) {
         painter.shape(&Outline::of(node.shape, node.page), &ink);
         // A note's fold is drawn over its fill, from the same corner the outline turned back.
         for crease in creases(node.shape, node.page) {
-            painter.route(&crease, &ink, false);
+            painter.route(&Path::straight(&crease), &ink, false);
         }
 
         let center = layout.grid.to_points(node.page.center_x());

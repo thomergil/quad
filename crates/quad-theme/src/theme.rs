@@ -42,13 +42,14 @@ impl Default for Ink {
     }
 }
 
-/// The colors of the diagram's own furniture, which belongs to no role.
+/// How the diagram is drawn, apart from the ink a role decides.
 ///
-/// A lane band and a group's rule are drawn for every diagram that has them, so their ink is the
-/// house's rather than any one thing's. Kept here so a backend never holds a color of its own:
-/// four of them each naming the same gray is four places for it to drift.
+/// Two things live here. The bands and rules every diagram gets, which no role names, so their
+/// ink is the house's rather than any one thing's — kept here so a backend never holds a color of
+/// its own, four of them each naming the same gray being four places for it to drift. And the
+/// shape a route's turns take, which is one answer for the whole project the way the grid is.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Chrome {
+pub struct Style {
     /// The shaded lane band. Bands alternate between this and the page.
     pub lane: Color,
     /// The page itself, which is also what an edge label is set on.
@@ -60,6 +61,8 @@ pub struct Chrome {
     pub rule_dash: i32,
     /// The way a self-loop is drawn.
     pub loops: LoopStyle,
+    /// The share of each corner a route keeps.
+    pub corners: Tightness,
 }
 
 /// The two ways a self-loop turns through its three right angles.
@@ -81,16 +84,62 @@ impl LoopStyle {
             _ => None,
         }
     }
+}
 
-    pub fn name(self) -> &'static str {
-        match self {
-            LoopStyle::Square => "square",
-            LoopStyle::Round => "round",
-        }
+/// The share of a corner a route keeps, which is how tightly it turns.
+///
+/// At [`Tightness::SQUARE`] a route keeps the whole corner and turns through a right angle, which
+/// is what the house theme draws. Below it the corner is eased into a curve reaching back along
+/// the two runs it joins. At zero the curve reaches as far as it can: consecutive curves meet at
+/// the half point of the run between them, a run ending on a node is eaten whole, and nothing of
+/// the route is left straight.
+///
+/// The value is a share rather than a length, so it says the same thing on every grid.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Tightness(i32);
+
+impl Tightness {
+    /// A right-angled corner, and the house value.
+    pub const SQUARE: Tightness = Tightness(100);
+
+    /// None of a corner kept, so a route that turns has no straight part left.
+    pub const BARE: Tightness = Tightness(0);
+
+    /// Reads a share a theme wrote, and refuses one outside 0 to 100 rather than clamping it.
+    ///
+    /// A theme is edited by a person, and a `120` silently read as `100` is a value that does not
+    /// mean what it says.
+    pub fn from_share(share: i64) -> Option<Tightness> {
+        (0..=i64::from(Tightness::SQUARE.0)).contains(&share).then_some(Tightness(share as i32))
+    }
+
+    /// The share as the whole number a theme writes.
+    pub fn get(self) -> i32 {
+        self.0
+    }
+
+    /// The distance a corner reaches into a run with `room` units to give it.
+    ///
+    /// The whole of the room at zero and none of it at [`Tightness::SQUARE`], in whole units, so
+    /// a curve's ends stand on the grid like the corner they ease.
+    pub fn reach(self, room: Units) -> Units {
+        // Rounded down, so a reach never claims a unit of the run it was not given and the two
+        // reaches on one run still sum to no more than the run. Worked out wide: a run is a whole
+        // page across at most, but the share multiplies it by up to a hundred before the divide,
+        // which is the one product here that leaves i32.
+        let kept = i64::from(room.get()) * i64::from(Tightness::SQUARE.0 - self.0)
+            / i64::from(Tightness::SQUARE.0);
+        Units(kept.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32)
     }
 }
 
-impl Default for Chrome {
+impl Default for Tightness {
+    fn default() -> Self {
+        Tightness::SQUARE
+    }
+}
+
+impl Default for Style {
     fn default() -> Self {
         Self {
             lane: Color::new(0xf4, 0xf5, 0xf7),
@@ -99,6 +148,7 @@ impl Default for Chrome {
             rule_width: 700,
             rule_dash: 3000,
             loops: LoopStyle::Square,
+            corners: Tightness::SQUARE,
         }
     }
 }
@@ -118,7 +168,7 @@ pub struct Theme {
     /// of the drawing rather than as another box's label.
     pub title_size: Points,
     pub default_ink: Ink,
-    pub chrome: Chrome,
+    pub style: Style,
     /// Role name to ink, in declaration order.
     pub roles: Vec<(String, Ink)>,
 }
@@ -133,7 +183,7 @@ impl Default for Theme {
             label_size: Points(7_200),
             title_size: Points(13_500),
             default_ink: Ink::default(),
-            chrome: Chrome::default(),
+            style: Style::default(),
             roles: vec![
                 (
                     "error".into(),
@@ -243,6 +293,27 @@ impl Theme {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_square_corner_reaches_into_no_run_and_a_bare_one_reaches_the_whole_of_it() {
+        use super::Tightness;
+        use quad_geom::Units;
+        let room = Units(9);
+        assert_eq!(Tightness::SQUARE.reach(room), Units::ZERO);
+        assert_eq!(Tightness::BARE.reach(room), room);
+        assert_eq!(Tightness::from_share(50).expect("a share").reach(Units(10)), Units(5));
+    }
+
+    /// A run long enough that the share's hundredfold leaves i32 is still a reach on the run,
+    /// rather than a wrapped one that puts a curve somewhere the route never went.
+    #[test]
+    fn a_run_too_long_for_the_share_to_multiply_still_reaches_no_further_than_the_run() {
+        use super::Tightness;
+        use quad_geom::Units;
+        let room = Units(i32::MAX);
+        assert_eq!(Tightness::BARE.reach(room), room);
+        assert!(Tightness::from_share(50).expect("a share").reach(room) <= room);
+    }
+
     use super::*;
 
     #[test]

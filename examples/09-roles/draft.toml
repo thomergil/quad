@@ -1,6 +1,6 @@
 # A theme for a diagram still being argued about: everything lighter, everything dashed.
 
-[chrome]
+[style]
 lane = "#f7f4ee"
 group = "#a89a80"
 

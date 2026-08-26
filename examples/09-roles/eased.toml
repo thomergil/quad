@@ -1,0 +1,4 @@
+# A theme where an arrow turns in a curve rather than at a corner, with none of the corner kept.
+
+[style]
+corners = 0

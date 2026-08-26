@@ -1,4 +1,4 @@
 # A theme for a state machine, where a self-loop is drawn as a circle.
 
-[chrome]
+[style]
 loops = "round"

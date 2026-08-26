@@ -43,8 +43,9 @@ stroke = "#9aa0a8"
 fill = "#ffffff"
 text = "#9aa0a8"
 
-# The diagram's own furniture, which belongs to no role.
-[chrome]
+# How the drawing is made, apart from the ink a role decides: the bands and rules no role names,
+# and the shape a route's turns take.
+[style]
 lane = "#f4f5f7"
 page = "#ffffff"
 group = "#71757c"

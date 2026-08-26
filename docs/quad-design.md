@@ -167,9 +167,18 @@ those edges straight rather than jogged.
 
 Every gutter is a routing corridor holding a fixed number of **channels**: vertical channels in
 column gutters, horizontal channels in row gutters. Orthogonal edges run in channels and turn only
-at channel intersections. An edge label is set beside a run of its own edge rather than across it,
-in the gutter that run passes through, so a label never overlaps a box or another label, and it
-keeps clear of every other route as well. Boxes are drawn over routes, so a run is first clipped to
+at channel intersections. A theme may ease those turns into curves instead. `corners` names the
+share of a corner a route keeps: 100 is the right angle, and 0 leaves no straight part of a route
+at all. The curve is a quadratic on three whole-unit points — one back along each of the two runs
+the corner joins, and the corner as the control point — so it leaves each run along that run and
+the line has no kink where the two meet. Every run is halved at a grid point neither of its corners
+may reach past, so at 0 the curves meet on that point and nothing between them is straight. A run
+ending on a node has one corner only, and gives its whole length to it. A curve is drawn only where
+the route turns and has room on both sides to turn in, so an edge I5 draws straight is straight
+under every share. An edge label is set beside a run of its own edge rather than across it, in the
+gutter that run passes through, so it keeps clear of every box, every other label, every other
+route, and the room each curve takes. Where nothing is clear it goes beside its own run anyway:
+a label a reader cannot tie to a line is worse than one that overlaps. Boxes are drawn over routes, so a run is first clipped to
 the part of it a shape does not hide: a label beside the hidden part would read as an annotation on
 the shape.
 
@@ -218,8 +227,10 @@ These are the compiler’s contract. They hold for every diagram it emits, or it
   the ones its routes used.
 - **I5 — Straightness.** An edge between two nodes on the same column track is one straight segment.
   A region stands on no track, so an edge ending on one is outside that clause. Every other edge is
-  orthogonal, bending only at channel intersections. A self-loop drawn round is
-  the exception, and what holds it is that every corner is a quarter point of the circle it names.
+  orthogonal, bending only at channel intersections. A theme that eases a bend into a curve does
+  not move it: all three of the curve's points are whole units on the route's own runs. A self-loop
+  drawn round is the exception, and what holds it is that every corner is a quarter point of the
+  circle it names.
 - **I6 — Ports.** Ports on one side of a node, or of the rule drawn round a group, sit on one evenly
   spaced, centered lattice at integer-unit offsets. Gaps between adjacent ports on a side are equal, and a fan with no straight-through
   edge is symmetric about the side’s center, except on the long sides of a `covers` node, where
@@ -426,7 +437,7 @@ derives the order and the author can change it only through per-node attributes.
 | Nodes lined up along the flow | **author** | `sameline` |
 | How far a covering node spans | **author** | `covers`, by naming what it covers |
 | Direction inside a group | **author** | `flow` in a `group` block |
-| A role's appearance | theme, uniformly | `role` plus a theme file: `[grid]`, `[chrome]` and `[role.<name>]` in TOML, handed to `quadc` as `--theme` |
+| A role's appearance | theme, uniformly | `role` plus a theme file: `[grid]`, `[style]` and `[role.<name>]` in TOML, handed to `quadc` as `--theme` |
 | Typographic scale | author, once per project | the theme, or a `grid` block overriding it |
 
 **The compiler owns the geometry; the author owns the meaning.** The tools in section 02 do the
@@ -481,6 +492,14 @@ A per-node attribute is the numeric escape hatch of rule 1 in a different coat: 
 node, saying nothing about why, and leaving the next reader unable to tell a meaningful red from a
 decorative one. Naming the role instead means one statement covers every member, the reason survives
 in the file, and I10 can promise that no appearance change ever moves a box.
+
+### A circle at each corner
+
+A circular fillet where a route turns, the way a rounded rectangle is drawn, rather than a
+quadratic curve. Rejected. A circle has one radius, so it eats the same length off both runs it
+joins, and two runs of different lengths keep a straight remainder on the longer one however tight
+a theme asks for — `corners = 0` would then not do what it says. A quadratic takes each of its two
+ends from its own run, so every run is spent whole.
 
 ### Row spans as a number
 

@@ -182,5 +182,5 @@ cargo build --release
 
 ## Read on
 
-- [quad manual](docs/quad-book.pdf) — a tutorial in 133 examples
+- [quad manual](docs/quad-book.pdf) — a tutorial in 136 examples
 - [quad language design](docs/quad-design.md)

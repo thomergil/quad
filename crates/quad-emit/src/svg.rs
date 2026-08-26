@@ -3,7 +3,7 @@
 use crate::backend::{Backend, Target};
 use crate::scene::{walk, Anchor, Painted, Painter};
 use quad_geom::{Grid, PagePoint, PageRect, Points, Units};
-use quad_model::{Outline, Turn};
+use quad_model::{Outline, Path, Step, Turn};
 use quad_theme::{Color, Ink};
 use std::fmt::Write;
 
@@ -68,18 +68,23 @@ impl Writer {
         );
     }
 
-    fn points(&self, points: &[PagePoint]) -> String {
-        points
-            .iter()
-            .map(|p| format!("{},{}", self.length(p.x), self.length(p.y)))
-            .collect::<Vec<_>>()
-            .join(" ")
+    fn pair(&self, at: PagePoint) -> String {
+        format!("{},{}", self.length(at.x), self.length(at.y))
     }
 
-    fn stroked(&self, ink: &Ink) -> String {
+    fn points(&self, points: &[PagePoint]) -> String {
+        points.iter().map(|p| self.pair(*p)).collect::<Vec<_>>().join(" ")
+    }
+
+    /// The stroke on a line: its color, its width, and its dashes where it has any.
+    ///
+    /// An outline dashes when its role does; a route dashes when the arrow or the role does, so
+    /// the caller passes the flag. Writing it here as well put `stroke-dasharray` on the element
+    /// twice, and an SVG reader refuses a repeated attribute rather than taking the last one.
+    fn stroked(&self, ink: &Ink, dashed: bool) -> String {
         let run = Points(ink.dash).to_pt_string();
         let dash =
-            if ink.dashed { format!(" stroke-dasharray=\"{run} {run}\"") } else { String::new() };
+            if dashed { format!(" stroke-dasharray=\"{run} {run}\"") } else { String::new() };
         format!(
             "stroke=\"{}\" stroke-width=\"{}\"{dash}",
             ink.stroke,
@@ -126,7 +131,7 @@ impl Painter for Writer {
     }
 
     fn shape(&mut self, outline: &Outline, ink: &Ink) {
-        let fill = format!("fill=\"{}\" {}", ink.fill, self.stroked(ink));
+        let fill = format!("fill=\"{}\" {}", ink.fill, self.stroked(ink, ink.dashed));
         match outline {
             Outline::Rect(rect) => self.rect(*rect, None, &fill),
             Outline::Stadium { rect, radius } => self.rect(*rect, Some(*radius), &fill),
@@ -141,35 +146,45 @@ impl Painter for Writer {
         self.run(line, ink.text);
     }
 
-    fn route(&mut self, points: &[PagePoint], ink: &Ink, dashed: bool) {
-        let run = Points(ink.dash).to_pt_string();
-        let dash =
-            if dashed { format!(" stroke-dasharray=\"{run} {run}\"") } else { String::new() };
-        let _ = writeln!(
-            self.out,
-            "  <polyline points=\"{}\" fill=\"none\" {}{dash}/>",
-            self.points(points),
-            self.stroked(ink)
-        );
+    fn route(&mut self, path: &Path, ink: &Ink, dashed: bool) {
+        if path.steps.is_empty() {
+            return;
+        }
+        let stroked = self.stroked(ink, dashed);
+        if !path.eased() {
+            let _ = writeln!(
+                self.out,
+                "  <polyline points=\"{}\" fill=\"none\" {stroked}/>",
+                self.points(path.corners()),
+            );
+            return;
+        }
+        let mut d = format!("M {}", self.pair(path.start));
+        for step in &path.steps {
+            match *step {
+                Step::Line(to) => d.push_str(&format!(" L {}", self.pair(to))),
+                Step::Curve { at, to } => {
+                    d.push_str(&format!(" Q {} {}", self.pair(at), self.pair(to)));
+                }
+            }
+        }
+        let _ = writeln!(self.out, "  <path d=\"{d}\" fill=\"none\" {stroked}/>");
     }
 
     fn arc(&mut self, turn: Turn, points: &[PagePoint], ink: &Ink, dashed: bool) {
         let (Some(from), Some(to)) = (points.first(), points.last()) else { return };
-        let run = Points(ink.dash).to_pt_string();
-        let dash =
-            if dashed { format!(" stroke-dasharray=\"{run} {run}\"") } else { String::new() };
         // A three-quarter turn is the long way round, so the large-arc flag is set; the sweep
         // flag counts positive angles on a page whose y grows downward, which is clockwise.
         let radius = self.length(turn.radius);
         let _ = writeln!(
             self.out,
-            "  <path d=\"M {},{} A {radius},{radius} 0 1 {} {},{}\" fill=\"none\" {}{dash}/>",
+            "  <path d=\"M {},{} A {radius},{radius} 0 1 {} {},{}\" fill=\"none\" {}/>",
             self.length(from.x),
             self.length(from.y),
             i32::from(turn.clockwise),
             self.length(to.x),
             self.length(to.y),
-            self.stroked(ink)
+            self.stroked(ink, dashed)
         );
     }
 
@@ -212,6 +227,33 @@ mod tests {
         crate::tests_support::text_of(&Svg, source)
     }
 
+    fn eased_svg(source: &str) -> String {
+        crate::tests_support::eased_text_of(&Svg, source)
+    }
+
+    /// The branch gives one route that runs straight and one that turns, so a single diagram says
+    /// both that a corner becomes a curve and that a straight arrow is left alone.
+    const BRANCH: &str = "a -> b\na -> c";
+
+    /// The curve `pdf.rs` and `tikz.rs` raise to a cubic, and the one the JSON hands the book:
+    /// it leaves the box it starts on, turns at the corner the route turned at, and arrives on
+    /// the next. Counting `Q` would pass on a control and an end swapped, so the path is pinned.
+    #[test]
+    fn an_eased_corner_is_drawn_as_a_curve_and_a_straight_arrow_is_not() {
+        let out = eased_svg(BRANCH);
+        let drawn = out.lines().find(|line| line.contains("<path d=")).expect("the route turns");
+        let d = drawn.split("d=\"").nth(1).and_then(|rest| rest.split('"').next());
+        assert_eq!(d, Some("M 120,48 Q 192,48 192,96"), "{out}");
+        assert_eq!(out.matches("<polyline").count(), 1, "the straight arrow is not: {out}");
+    }
+
+    #[test]
+    fn the_house_share_draws_the_polylines_it_always_did() {
+        let out = svg(BRANCH);
+        assert_eq!(out.matches("<polyline").count(), 2);
+        assert!(!out.contains(" Q "), "{out}");
+    }
+
     #[test]
     fn a_diagram_becomes_a_well_formed_document() {
         let out = svg("a -> b");
@@ -219,6 +261,43 @@ mod tests {
         assert!(out.trim_end().ends_with("</svg>"));
         assert_eq!(out.matches("<rect").count(), 2, "one box per node");
         assert_eq!(out.matches("<polyline").count(), 1, "one route per edge");
+    }
+
+    /// An SVG reader refuses a repeated attribute rather than taking the last one, so an element
+    /// that names one twice is a file nothing will draw. Counting elements does not see it: the
+    /// document that carried `stroke-dasharray` twice passed every other test here.
+    #[test]
+    fn no_element_names_one_attribute_twice() {
+        let dashed = quad_theme::Theme {
+            default_ink: quad_theme::Ink {
+                dashed: true,
+                ..quad_theme::Theme::default().default_ink
+            },
+            style: quad_theme::Style {
+                loops: quad_theme::LoopStyle::Round,
+                ..crate::tests_support::eased().style
+            },
+            ..quad_theme::Theme::default()
+        };
+        let out = String::from_utf8(crate::tests_support::emit_with(
+            &Svg,
+            "note n \"Filed\"\nbox a\nbox b\nbox c\na -> b : yes\na -> c\na -> a : again",
+            &dashed,
+        ))
+        .expect("svg is text");
+        for element in out.lines().filter(|line| line.trim_start().starts_with('<')) {
+            let mut named: Vec<&str> = element
+                .split_whitespace()
+                .filter_map(|word| word.split_once('=').map(|(name, _)| name))
+                .collect();
+            let count = named.len();
+            named.sort_unstable();
+            named.dedup();
+            assert_eq!(named.len(), count, "an attribute is named twice: {element}");
+        }
+        assert!(out.contains("stroke-dasharray"), "the theme dashes, so one is drawn: {out}");
+        assert!(out.contains(" Q "), "a corner is eased, so `route` wrote a curve: {out}");
+        assert!(out.contains(" A "), "a loop is round, so `arc` wrote one too: {out}");
     }
 
     #[test]

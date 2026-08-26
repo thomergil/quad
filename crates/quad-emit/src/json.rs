@@ -7,7 +7,7 @@
 use crate::backend::{Backend, Target};
 use crate::scene::{arrow_heads, caption, edge_label, title, Anchor, Painted};
 use quad_geom::{PagePoint, PageRect};
-use quad_model::{Layout, Outline, RoleMap, Shape};
+use quad_model::{Layout, Outline, Path, RoleMap, Shape, Step};
 use std::fmt::Write;
 
 pub struct Json;
@@ -36,7 +36,7 @@ impl Backend for Json {
             "  \"title\": {},",
             title.as_ref().map_or("null".into(), painted)
         );
-        let _ = writeln!(out, "  \"chrome\": {},", chrome(&target.theme.chrome));
+        let _ = writeln!(out, "  \"style\": {},", style(&target.theme.style));
         let (width, height) = layout.size();
         let _ = writeln!(out, "  \"width\": {},", width.get());
         let _ = writeln!(out, "  \"height\": {},", height.get());
@@ -50,11 +50,11 @@ impl Backend for Json {
 }
 
 /// The ink the diagram's own furniture is drawn in.
-fn chrome(chrome: &quad_theme::Chrome) -> String {
+fn style(style: &quad_theme::Style) -> String {
     format!(
         "{{\"lane\": \"{}\", \"page\": \"{}\", \"group\": \"{}\", \"rule\": {}, \
          \"dash\": {}}}",
-        chrome.lane, chrome.page, chrome.group, chrome.rule_width, chrome.rule_dash
+        style.lane, style.page, style.group, style.rule_width, style.rule_dash
     )
 }
 
@@ -130,6 +130,21 @@ fn nodes(layout: &Layout, roles: &RoleMap, theme: &quad_theme::Theme) -> String 
     }))
 }
 
+/// The path a route is drawn along, where the theme eased its corners.
+///
+/// The `path` field carries quad's own curve, so the tool reading this draws the line quad
+/// decided rather than rounding the corners in `points` for itself. A curve names the corner it
+/// eases, which is its control point; raising that quadratic to whatever curve a drawing tool
+/// has is the tool's step, the way drawing a round loop from its circle is.
+fn steps(path: &Path) -> String {
+    join(path.steps.iter().map(|step| match *step {
+        Step::Line(to) => format!("\n      {{\"to\": {}}}", point(&to)),
+        Step::Curve { at, to } => {
+            format!("\n      {{\"corner\": {}, \"to\": {}}}", point(&at), point(&to))
+        }
+    }))
+}
+
 /// The circle a round self-loop is drawn on, where it has one.
 fn turn(turn: quad_model::Turn) -> String {
     format!(
@@ -146,11 +161,14 @@ fn edges(layout: &Layout, roles: &RoleMap, theme: &quad_theme::Theme) -> String 
         let name = role.map_or(String::new(), |r| escape(&r.name));
         let drawn = role.map_or(&theme.default_ink, |r| theme.ink(&r.name));
         format!(
-            "\n    {{\"points\": [{}], \"turn\": {}, \"heads\": [{}], \"dashed\": {}, \
-             \"free\": {}, \"bothWays\": {}, \"labelLine\": {}, \"labelAt\": {}, \
-             \"role\": \"{name}\", \"ink\": {}}}",
+            "\n    {{\"points\": [{}], \"turn\": {}, \"path\": {}, \"heads\": [{}], \
+             \"dashed\": {}, \"free\": {}, \"bothWays\": {}, \"labelLine\": {}, \
+             \"labelAt\": {}, \"role\": \"{name}\", \"ink\": {}}}",
             join(edge.points.iter().map(point)),
             edge.turn.map_or("null".into(), turn),
+            Some(Path::of(&edge.points, theme.style.corners))
+                .filter(Path::eased)
+                .map_or("null".into(), |path| format!("[{}]", steps(&path))),
             join(
                 arrow_heads(edge, &layout.grid, drawn.head_length)
                     .iter()
@@ -240,6 +258,47 @@ mod tests {
 
     fn json(source: &str) -> String {
         crate::tests_support::text_of(&Json, source)
+    }
+
+    /// The book draws from this file, so an eased corner has to reach it as quad's own curve
+    /// rather than as corners a drawing tool would have to round for itself.
+    #[test]
+    fn an_eased_corner_reaches_the_drawing_tool_as_a_curve() {
+        let out = crate::tests_support::eased_text_of(&Json, "a -> b\na -> c");
+        assert_eq!(out.matches("\"corner\":").count(), 1, "{out}");
+    }
+
+    /// A loop drawn on its circle is already round. Easing it as well would write a second, and
+    /// wrong, description of one edge — its corners are quarter points, so the runs between them
+    /// are diagonal and the eased path leaves the circle entirely.
+    #[test]
+    fn a_round_self_loop_carries_no_eased_path_however_the_theme_eases_corners() {
+        let theme = quad_theme::Theme {
+            style: quad_theme::Style {
+                loops: quad_theme::LoopStyle::Round,
+                ..crate::tests_support::eased().style
+            },
+            ..quad_theme::Theme::default()
+        };
+        let out = String::from_utf8(crate::tests_support::emit_with(
+            &Json,
+            "box a\nbox b\na -> b\na -> a : retry",
+            &theme,
+        ))
+        .expect("json is text");
+        let loops: Vec<&str> = out
+            .split("\"turn\": ")
+            .skip(1)
+            .filter(|edge| edge.starts_with("{\"center\""))
+            .collect();
+        assert_eq!(loops.len(), 1, "the diagram has one round loop: {out}");
+        let fields = loops[0].split("\"heads\"").next().expect("the edge has fields");
+        assert!(fields.contains("\"path\": null"), "{fields}");
+    }
+
+    #[test]
+    fn a_route_the_house_share_leaves_square_carries_no_path_of_its_own() {
+        assert_eq!(json("a -> b\na -> c").matches("\"path\": null").count(), 2);
     }
 
     #[test]

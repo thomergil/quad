@@ -256,7 +256,8 @@ fn edges(points: &[PagePoint]) -> impl Iterator<Item = (PagePoint, PagePoint)> +
         .take(points.len())
 }
 
-fn enclosing(points: &[PagePoint]) -> PageRect {
+/// The smallest upright rectangle holding these points.
+pub(crate) fn enclosing(points: &[PagePoint]) -> PageRect {
     let x = points.iter().map(|p| p.x).min().unwrap_or(Units::ZERO);
     let y = points.iter().map(|p| p.y).min().unwrap_or(Units::ZERO);
     let right = points.iter().map(|p| p.x).max().unwrap_or(Units::ZERO);

@@ -26,8 +26,13 @@ half-pitch trap in section 8.1 — `p/2` being `13.5u` under the default grid �
 expressed at all.
 
 One place converts a measurement to `Units`: `measure`, turning font units into grid units by a
-documented rounding rule. It is the only rounding in the compiler, which is what makes I7
-reproducible.
+documented rounding rule. It is the only place a measurement from outside the grid crosses into
+it, which is what makes I7 hold — a font metric is the one input that is neither the source text
+nor a whole number of units. Arithmetic that stays in units divides too, and `Units`, `Tracks` and
+`Ranks` carry no `Div`, so a quotient cannot be reached for by accident: it goes through `get()`,
+where the rounding is written down beside it. The port lattice's `⌊w/(n+1)⌋`, a lane band's
+half-gutter inset, the half point a run is shared at and the distance a corner reaches by are each
+truncating integer division, which is reproducible; none of them is a second measurement.
 
 **Layout is written once, in axis-relative space.** `flow` takes four values, and a group may
 declare its own (section 5.4), so the direction is not a global constant and cannot be baked in.
@@ -80,11 +85,24 @@ a label's baseline, an arrowhead's triangle — is worked out once, above the tr
 of them twice is what drifted: two `height / 3`s, one rounded to whole units and one not, put a
 port a third of a unit off the parallelogram it belonged on.
 
-A curve is the one mark a backend draws with its own primitive rather than from points: SVG has
-an arc, TikZ has one, PDF needs three cubics, and a character grid has none. The circle is handed down — center, radius
-and which way round — so the four are drawing one circle rather than four polylines that differ
-by where each rounded. `Painter::arc` defaults to the path that
-holds the arc, which is what a backend with no curve draws.
+A curve is the one mark a backend draws with its own primitive rather than from points: SVG has an
+arc and a quadratic, TikZ has an arc and a cubic, PDF has cubics only, and a character grid has
+neither. So the circle a round loop runs on and the curve easing a corner are both handed down rather
+than worked out again below.
+
+The circle a round self-loop runs on is handed down as a circle — center, radius and which way
+round — so every backend draws one circle rather than a polyline of its own that differs by where
+it rounded. `Painter::arc` defaults to the path that holds the arc, which a backend with no curve of
+its own draws.
+
+`quad_model::Path` hands down every other line the same way: an edge's route and a note's fold
+alike are a start and a list of steps, each step a straight run or the curve easing one corner.
+`Path::of` is the one place the theme's `corners` share becomes geometry, so a backend, the JSON
+output and label placement read one answer. `Path::corners` gives back the route's own corners,
+which a coarser grid draws at every share. `Step::cubic` raises a quadratic to the cubic that PDF
+and TikZ draw, and a cubic draws a quadratic exactly: its controls stand two thirds of the way to
+the corner. `Path::curved` reports the room each curve takes. A label keeps out of that room, as it
+keeps out of a round loop's circle.
 
 ## 3. The pipeline is a chain of types
 
@@ -255,13 +273,21 @@ That single property exercises I1 through I6, I9 and I8 together, and it is the 
 finds what nobody thought to write a case for. `proptest` shrinks a failure to the smallest
 graph that still fails, which is what makes a report from it actionable.
 
+The line a route is drawn along is checked by a property rather than by an invariant. A round
+loop's circle rides on the `Layout`, so `verify` checks it; an eased path does not, because it is
+worked out at emission from the corners and the share, leaving nothing on the `Layout` for a
+checker to read. The property asserts what `Path::of` owes, over the same generated diagrams, at
+every share and under both loop styles: every point it hands a backend stands on the route, each
+curve's control point is a corner the route turns at, the corners it runs through are the route's
+own, and it draws a curve exactly where the route turns and has room to turn in.
+
 **Differential properties.** I7 compiles the same source twice in one process and once in a
 fresh one, comparing bytes. I10 compiles with roles and again with every `role` statement
 stripped, comparing coordinates.
 
 **The pinned figures.** Sources from the corpus, chosen to cover lanes, roles, groups,
-`covers`, self-loops and parallel edges, each with the compiler's own SVG committed beside the
-test. This is the acceptance suite: it ties the compiler to the examples the design document
+`covers`, self-loops, parallel edges and eased corners, each with the compiler's own SVG committed
+beside the test, and against the theme the figure names where that is not the house one. This is the acceptance suite: it ties the compiler to the examples the design document
 argues from, so a change that moves figure 5 breaks a test. The same test runs `quadc` again in
 a new process and compares the bytes, which is the half of I7 no in-process test can reach.
 

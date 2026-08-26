@@ -8,7 +8,7 @@
 use crate::backend::{Backend, Target};
 use crate::scene::{walk, Anchor, Painted, Painter};
 use quad_geom::{Grid, PagePoint, PageRect, Points};
-use quad_model::{Outline, Turn};
+use quad_model::{Outline, Path, Step, Turn};
 use quad_theme::{Color, Ink};
 use std::fmt::Write;
 
@@ -155,10 +155,33 @@ impl Painter for Writer {
         self.run(line, ink);
     }
 
-    fn route(&mut self, points: &[PagePoint], ink: &Ink, dashed: bool) {
-        let path = self.path(points);
-        let pen = self.pen(ink, dashed);
-        let _ = writeln!(self.out, "  \\draw[{pen}] {path};");
+    fn route(&mut self, path: &Path, ink: &Ink, dashed: bool) {
+        if path.steps.is_empty() {
+            return;
+        }
+        let mut drawn = self.at(path.start);
+        let mut from = path.start;
+        for step in &path.steps {
+            from = match *step {
+                Step::Line(to) => {
+                    drawn.push_str(&format!(" -- {}", self.at(to)));
+                    to
+                }
+                Step::Curve { at, to } => {
+                    // TikZ draws cubics, so a curve is written with the two controls that raise
+                    // it to one.
+                    let [first, second] = Step::cubic(&self.grid, from, at, to);
+                    drawn.push_str(&format!(
+                        " .. controls {} and {} .. {}",
+                        self.point(first.0, first.1),
+                        self.point(second.0, second.1),
+                        self.at(to)
+                    ));
+                    to
+                }
+            };
+        }
+        let _ = writeln!(self.out, "  \\draw[{}] {drawn};", self.pen(ink, dashed));
     }
 
     fn arc(&mut self, turn: Turn, points: &[PagePoint], ink: &Ink, dashed: bool) {
@@ -227,6 +250,25 @@ mod tests {
 
     fn tikz(source: &str) -> String {
         crate::tests_support::text_of(&Tikz, source)
+    }
+
+    /// The same curve `svg.rs` and `pdf.rs` draw, on TikZ's flipped axis. Counting the operator
+    /// would pass on a swapped control, so the two controls are pinned.
+    #[test]
+    fn an_eased_corner_is_drawn_as_the_cubic_that_matches_the_curve() {
+        let out = crate::tests_support::eased_text_of(&Tikz, "a -> b\na -> c");
+        let drawn: Vec<&str> = out.lines().filter(|line| line.contains(".. controls ")).collect();
+        assert_eq!(drawn.len(), 1, "{out}");
+        assert!(
+            drawn[0].ends_with("(120,112) .. controls (168,112) and (192,96) .. (192,64);"),
+            "{}",
+            drawn[0]
+        );
+    }
+
+    #[test]
+    fn the_house_share_draws_the_straight_runs_it_always_did() {
+        assert!(!tikz("a -> b\na -> c").contains(".. controls "));
     }
 
     #[test]

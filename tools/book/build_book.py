@@ -247,8 +247,8 @@ class Diagram:
         self.run(line, self.points(self.layout["labelSize"]))
 
     def band(self, lane, index):
-        chrome = self.layout["chrome"]
-        self.c.setFillColorRGB(*rgb(chrome["lane"] if index % 2 == 0 else chrome["page"]))
+        style = self.layout["style"]
+        self.c.setFillColorRGB(*rgb(style["lane"] if index % 2 == 0 else style["page"]))
         self.c.rect(
             self.x(lane["x"]),
             self.y(lane["y"] + lane["h"]),
@@ -257,13 +257,13 @@ class Diagram:
             stroke=0,
             fill=1,
         )
-        self.caption(lane.get("title"), chrome["group"])
+        self.caption(lane.get("title"), style["group"])
 
     def group(self, group):
-        chrome = self.layout["chrome"]
-        run = max(1.0, chrome["dash"] / 1000.0 * self.scale)
-        self.c.setStrokeColorRGB(*rgb(chrome["group"]))
-        self.c.setLineWidth(max(0.4, chrome["rule"] / 1000.0 * self.scale))
+        style = self.layout["style"]
+        run = max(1.0, style["dash"] / 1000.0 * self.scale)
+        self.c.setStrokeColorRGB(*rgb(style["group"]))
+        self.c.setLineWidth(max(0.4, style["rule"] / 1000.0 * self.scale))
         self.c.setDash([run, run], 0)
         self.c.rect(
             self.x(group["x"]),
@@ -279,10 +279,10 @@ class Diagram:
             size = self.points(self.layout["labelSize"])
             left = self.origin[0] + self.points(label["left"])
             baseline = self.origin[1] - self.points(label["baseline"])
-            self.c.setFillColorRGB(*rgb(chrome["page"]))
+            self.c.setFillColorRGB(*rgb(style["page"]))
             self.c.rect(left - 2, baseline - size * 0.25, self.points(label["width"]) + 4,
                         size * 1.2, stroke=0, fill=1)
-            self.caption(label, chrome["group"])
+            self.caption(label, style["group"])
 
     def node(self, node):
         ink = self.ink(node)
@@ -337,7 +337,7 @@ class Diagram:
 
     def edge(self, edge):
         ink = self.ink(edge)
-        points = [(self.x(px), self.y(py)) for px, py in edge["points"]]
+        points = edge["points"]
         if len(points) < 2:
             return
         self.c.setStrokeColorRGB(*ink["stroke"])
@@ -346,12 +346,14 @@ class Diagram:
         self.c.setDash([run, run], 0) if edge["dashed"] or ink["dashed"] else self.c.setDash()
         turn = edge.get("turn")
         if turn:
-            self.arc(turn, edge["points"])
+            self.arc(turn, points)
+        elif edge.get("path") is not None:
+            self.stroke(points[0], edge["path"])
         else:
             path = self.c.beginPath()
-            path.moveTo(*points[0])
-            for point in points[1:]:
-                path.lineTo(*point)
+            path.moveTo(self.x(points[0][0]), self.y(points[0][1]))
+            for px, py in points[1:]:
+                path.lineTo(self.x(px), self.y(py))
             self.c.drawPath(path)
         self.c.setDash()
         for head in edge["heads"]:
@@ -363,6 +365,39 @@ class Diagram:
                 {"stroke": ink["stroke"], "fill": ink["stroke"]},
             )
         self.edge_label(edge, ink)
+
+    def stroke(self, start, pieces):
+        """A route whose corners the theme eased: quad's own path, drawn piece by piece.
+
+        A piece that names a corner is a quadratic curve turning at it, and reportlab draws
+        cubics, so `toward` raises the one to the other.
+        """
+        path = self.c.beginPath()
+        at = start
+        path.moveTo(self.x(at[0]), self.y(at[1]))
+        for piece in pieces:
+            to = piece["to"]
+            corner = piece.get("corner")
+            if corner is None:
+                path.lineTo(self.x(to[0]), self.y(to[1]))
+            else:
+                first = self.toward(at, corner)
+                second = self.toward(to, corner)
+                path.curveTo(*first, *second, self.x(to[0]), self.y(to[1]))
+            at = to
+        self.c.drawPath(path)
+
+    def toward(self, end, corner):
+        """A cubic's control point: two thirds of the way from one end of the curve to its corner.
+
+        The file carries the quadratic, which is the geometry quad decided; raising it to the
+        cubic reportlab draws is this tool's own step, the way drawing a circle with reportlab's
+        arc is. The two agree to the point that either can draw.
+        """
+        return (
+            self.x(end[0] + (corner[0] - end[0]) * 2 / 3),
+            self.y(end[1] + (corner[1] - end[1]) * 2 / 3),
+        )
 
     def arc(self, turn, quarters):
         """A round self-loop: the circle quadc named, drawn a quarter at a time."""
