@@ -11,5 +11,5 @@ mod space;
 
 pub use grid::{Direction, Flow, Grid};
 pub use port::slot_offsets;
-pub use scalar::{Points, Ranks, Tracks, Units};
+pub use scalar::{isqrt, Points, Ranks, Tracks, Units, LARGEST_ROOT};
 pub use space::{AxisExtent, AxisRect, PagePoint, PageRect, Side};

@@ -56,8 +56,8 @@ Boundaries are crates rather than modules, because each one enforces a rule that
 would not survive.
 
 ```
-quad-geom        Units, Tracks, Ranks, Axis, Flow, PageRect, PortSlot
-                 no diagrams, no I/O — the coordinate model alone
+quad-geom        Units, Tracks, Ranks, Axis, Flow, PageRect, PortSlot, isqrt
+                 no diagrams, no I/O — the coordinate model and its arithmetic alone
 quad-syntax      lexer, parser, AST, Span
                  no geometry types: a parse cannot compute a position
 quad-model       Document, resolved names, the constraint sets, Conflict

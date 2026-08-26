@@ -113,10 +113,10 @@ impl Outline {
                     // the bottom follows the curve and one on an end sits on the cap's apex.
                     Inward::Up | Inward::Down => {
                         let into_cap = (from_center - flat).clamp(0, radius.get());
-                        radius.get() - isqrt(radius.get() * radius.get() - into_cap * into_cap)
+                        radius.get() - leg(radius.get(), into_cap)
                     }
                     Inward::Left | Inward::Right => {
-                        radius.get() - isqrt((radius.get() * radius.get() - from_center * from_center).max(0))
+                        radius.get() - leg(radius.get(), from_center)
                     }
                 };
                 match inward {
@@ -274,22 +274,19 @@ fn div_floor(numerator: i32, denominator: i32) -> i32 {
     }
 }
 
-fn div_ceil(numerator: i32, denominator: i32) -> i32 {
-    -div_floor(-numerator, denominator)
+/// The third side of a right angle: the whole part of √(`hypotenuse`² − `other`²).
+///
+/// The squaring is done here rather than by the caller, because a cell tall enough makes a
+/// radius squared leave `i32` while its root still fits one. An `other` past the hypotenuse
+/// gives nothing back, which is [`quad_geom::isqrt`] flooring a negative square at zero.
+fn leg(hypotenuse: i32, other: i32) -> i32 {
+    let square =
+        i64::from(hypotenuse) * i64::from(hypotenuse) - i64::from(other) * i64::from(other);
+    quad_geom::isqrt(square) as i32
 }
 
-/// The whole part of a square root, so a cap stays on the grid.
-fn isqrt(value: i32) -> i32 {
-    if value <= 0 {
-        return 0;
-    }
-    let mut root = value.min(46_340);
-    let mut next = (root + value / root) / 2;
-    while next < root {
-        root = next;
-        next = (root + value / root) / 2;
-    }
-    root
+fn div_ceil(numerator: i32, denominator: i32) -> i32 {
+    -div_floor(-numerator, denominator)
 }
 
 #[cfg(test)]
@@ -326,7 +323,8 @@ mod tests {
                 };
                 let dx = (point.x - center_x).get();
                 let dy = (point.y - rect.center_y()).get();
-                let distance = isqrt(dx * dx + dy * dy);
+                let square = i64::from(dx) * i64::from(dx) + i64::from(dy) * i64::from(dy);
+                let distance = quad_geom::isqrt(square) as i32;
                 (distance - radius.get()).abs() <= 1
             }
             Outline::Polygon(points) => edges(points).any(|(from, to)| {
@@ -340,6 +338,25 @@ mod tests {
                     && point.y <= from.y.max(to.y)
             }),
         }
+    }
+
+    /// A cell tall enough to put a squared radius past `i32` still places a port on the curve.
+    ///
+    /// A stadium's radius is half the cell height, and a theme names a cell in whole units with
+    /// no ceiling, so squaring the radius in `i32` wraps from a height of 92_682 up. Wrapped, the
+    /// inset came out as the whole radius and every port landed at the middle of the shape.
+    #[test]
+    fn a_stadium_too_large_to_square_still_puts_its_ports_on_its_outline() {
+        let tall = PageRect { x: Units(0), y: Units(0), width: Units(24), height: Units(200_000) };
+        let outline = Outline::of(Shape::End, tall);
+        assert_eq!(outline.port((0, 1), Units::ZERO).y, tall.bottom(), "the apex is the cell edge");
+        assert!(outline.port((0, 1), Units(12)).y < tall.bottom(), "and the cap falls away");
+
+        let wide =
+            PageRect { x: Units(0), y: Units(0), width: Units(200_000), height: Units(200_000) };
+        let outline = Outline::of(Shape::End, wide);
+        assert_eq!(outline.port((1, 0), Units::ZERO).x, wide.right(), "the apex is the cell edge");
+        assert!(outline.port((1, 0), Units(50_000)).x < wide.right(), "and the cap falls away");
     }
 
     #[test]

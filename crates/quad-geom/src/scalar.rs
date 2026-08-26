@@ -1,4 +1,4 @@
-//! The scalar types layout is allowed to use.
+//! The scalar types layout is allowed to use, and the whole-number arithmetic they need.
 //!
 //! There is no floating point here and no fractional constructor anywhere, so a coordinate
 //! off the grid cannot be built. That is I1 held by the type rather than by an assertion.
@@ -142,6 +142,30 @@ impl Points {
     }
 }
 
+/// The largest root whose square an `i64` holds.
+pub const LARGEST_ROOT: i64 = 3_037_000_499;
+
+/// The whole part of a square root. A value of zero or below has a root of zero.
+///
+/// Newton's method, written out rather than taken from `i64::isqrt`, which needs a newer compiler
+/// than the `rust-version` this workspace pins. It takes and returns `i64` because a caller that
+/// wants a length finer than a whole unit scales its operands up before squaring them, and those
+/// squares leave `i32` while the root still fits one.
+pub fn isqrt(value: i64) -> i64 {
+    if value <= 0 {
+        return 0;
+    }
+    // The first guess is the value itself, held down to `LARGEST_ROOT`: neither sits below the
+    // answer, and the cap keeps the first step inside an `i64`. Newton's converges from above.
+    let mut root = value.min(LARGEST_ROOT);
+    let mut next = (root + value / root) / 2;
+    while next < root {
+        root = next;
+        next = (root + value / root) / 2;
+    }
+    root
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -171,5 +195,31 @@ mod tests {
         assert_eq!(Points(8500).to_pt_string(), "8.5");
         assert_eq!(Points(8050).to_pt_string(), "8.05");
         assert_eq!(Points(-2500).to_pt_string(), "-2.5");
+    }
+
+    #[test]
+    fn a_root_is_the_whole_part_and_never_the_one_above_it() {
+        for value in [0i64, 1, 2, 3, 4, 8, 9, 15, 16, 468, 1_000_000, 2_000_000_000] {
+            let root = isqrt(value);
+            assert!(root * root <= value, "{root} squared passes {value}");
+            assert!((root + 1) * (root + 1) > value, "{value} has room for {}", root + 1);
+        }
+    }
+
+    /// A caller scales its operands up before squaring them, so the square runs far past `i32`.
+    /// The largest root `i64` can hold the square of is the cap the first guess takes.
+    #[test]
+    fn a_square_too_large_for_i32_still_has_a_root() {
+        let scaled = 12_000_000i64;
+        assert_eq!(isqrt(scaled * scaled), scaled);
+        assert_eq!(isqrt(LARGEST_ROOT * LARGEST_ROOT), LARGEST_ROOT);
+        // The widest value of all. Without the cap the first step leaves `i64` here.
+        assert_eq!(isqrt(i64::MAX), LARGEST_ROOT);
+    }
+
+    #[test]
+    fn nothing_below_zero_has_a_root() {
+        assert_eq!(isqrt(-1), 0);
+        assert_eq!(isqrt(i64::MIN), 0);
     }
 }
