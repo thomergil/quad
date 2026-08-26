@@ -232,12 +232,12 @@ class Diagram:
             self.node(node)
 
     def diagram_title(self):
-        """The name a diagram gave itself, at the head of the drawing."""
+        """The name a diagram gave itself, in the band at the head of the page."""
         line = self.layout.get("title")
         if not line:
             return
         self.c.setFillColorRGB(*INK)
-        self.run(line, self.points(self.layout["fontSize"]))
+        self.run(line, self.points(self.layout["titleSize"]))
 
     def caption(self, line, color):
         """A lane's title or a group's label, where quadc put it."""

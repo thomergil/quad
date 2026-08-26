@@ -11,6 +11,7 @@
 use quad_model::{Layout, Violation};
 
 mod groups;
+mod title_band;
 mod ink;
 mod lanes;
 mod ports;
@@ -43,6 +44,7 @@ pub fn all() -> &'static [&'static dyn Invariant] {
         &ports::Ports,
         &lanes::Lanes,
         &groups::Groups,
+        &title_band::TitleBand,
     ]
 }
 

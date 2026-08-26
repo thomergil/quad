@@ -114,6 +114,9 @@ pub struct Theme {
     /// The size an edge label is set at, smaller than a node's so it reads as an annotation on
     /// the line rather than as another node.
     pub label_size: Points,
+    /// The size the diagram's own name is set at, larger than a node's so it reads as the name
+    /// of the drawing rather than as another box's label.
+    pub title_size: Points,
     pub default_ink: Ink,
     pub chrome: Chrome,
     /// Role name to ink, in declaration order.
@@ -128,6 +131,7 @@ impl Default for Theme {
             face_size: Points::from_pt(9),
             leading: Points(11_250),
             label_size: Points(7_200),
+            title_size: Points(13_500),
             default_ink: Ink::default(),
             chrome: Chrome::default(),
             roles: vec![
@@ -181,6 +185,23 @@ impl Theme {
         self.roles.iter().find(|(name, _)| name == role).map_or(&self.default_ink, |(_, ink)| ink)
     }
 
+    /// The height of a line set at the title size, which is what sizes the band at the head of
+    /// the page.
+    ///
+    /// The title's leading holds the same ratio to its size that the body's does to the face, so
+    /// a theme that raises `leading` grows the head band with it.
+    ///
+    /// A line is never shorter than the type set on it: a theme whose leading is tighter than its
+    /// face would otherwise size the band under its own name. The arithmetic is widened because
+    /// both operands scale with the face size and their product does not fit a point count, and
+    /// the result is a length like any other, so it obeys [`Points::LONGEST`].
+    pub fn title_leading(&self) -> Points {
+        let ratio = i64::from(self.title_size.get()) * i64::from(self.leading.get())
+            / i64::from(self.face_size.get().max(1));
+        let leading = ratio.clamp(0, i64::from(Points::LONGEST.get())) as i32;
+        Points(leading.max(self.title_size.get()))
+    }
+
     /// Applies what a `grid` block overrode, leaving the rest of the theme alone.
     pub fn with_grid_overrides(
         mut self,
@@ -205,13 +226,15 @@ impl Theme {
         }
         if let Some((family, size)) = face {
             self.face_family = family;
-            // The leading and the size an edge label is set at follow the type size, so a source
-            // that asks for larger type gets larger leading rather than the house's.
+            // The leading, the size an edge label is set at and the size the diagram's name is
+            // set at follow the type size, so a source that asks for larger type does not get it
+            // set on the house's leading.
             let scale = |length: Points| {
                 Points(length.get() * size / self.face_size.get().max(1))
             };
             self.leading = scale(self.leading);
             self.label_size = scale(self.label_size);
+            self.title_size = scale(self.title_size);
             self.face_size = Points(size);
         }
         self
@@ -221,6 +244,15 @@ impl Theme {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_diagram_name_is_set_larger_than_the_words_in_a_box() {
+        let theme = Theme::default();
+        assert!(
+            theme.title_size > theme.face_size,
+            "a name at the size of a box's words reads as another box's label",
+        );
+    }
 
     #[test]
     fn an_unnamed_role_draws_like_everything_else() {

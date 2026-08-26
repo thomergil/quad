@@ -19,11 +19,15 @@ struct Diagram {
     nodes: Vec<(&'static str, String)>,
     edges: Vec<(usize, usize, &'static str)>,
     intent: Vec<String>,
+    /// Whether the diagram names itself, because I12 is a statement about both states and an
+    /// invariant nothing generates is an invariant nothing checks.
+    named: bool,
 }
 
 impl Diagram {
     fn to_source(&self) -> String {
-        let mut out = format!("diagram \"generated\" {{ flow {} }}\n", self.flow);
+        let name = if self.named { "\"generated\" " } else { "" };
+        let mut out = format!("diagram {name}{{ flow {} }}\n", self.flow);
         for (kind, name) in &self.nodes {
             out.push_str(&format!("{kind} {name} \"{name}\"\n"));
         }
@@ -61,8 +65,9 @@ fn diagram() -> impl Strategy<Value = Diagram> {
 
         let intent = proptest::collection::vec(intent_statement(count), 0..4);
 
-        (proptest::sample::select(FLOWS), nodes, edges, intent)
-            .prop_map(|(flow, nodes, edges, intent)| Diagram { flow, nodes, edges, intent })
+        (proptest::sample::select(FLOWS), nodes, edges, intent, proptest::bool::ANY).prop_map(
+            |(flow, nodes, edges, intent, named)| Diagram { flow, nodes, edges, intent, named },
+        )
     })
 }
 

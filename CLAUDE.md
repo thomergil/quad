@@ -61,6 +61,13 @@ names for the axes and never the source language's, which says `sameline` and `s
 constant. `Flow::to_page` is the one function allowed to know which page axis is which; a rule
 written twice, once per orientation, is the duplication this design exists to prevent.
 
+A quantity that belongs to the sheet rather than to the flow is the exception, and it is written
+on the page axis and says so where it is declared. The band the diagram's name sits in is the one
+there is: a name reads at the top of a sheet under all four flows, and putting it on the axis the
+flow runs along set the room beside the drawing under `flow right`. An exception costs a sentence
+saying which axis it is on and why the flow does not decide it; without that sentence it is the
+duplication above.
+
 **`quad-invariant` must never depend on `quad-layout`.** A checker that shares a helper with the
 code it checks cannot fail. The check is an independent reading of finished geometry.
 

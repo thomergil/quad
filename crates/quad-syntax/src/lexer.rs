@@ -267,7 +267,11 @@ impl<'a> Lexer<'a> {
         }
         match std::str::from_utf8(&self.bytes[suffix_start..self.at]).unwrap_or("") {
             "" => Ok(Token::Int(whole)),
-            "pt" => Ok(Token::Length(whole * 1000)),
+            // Widened, because the parser is what reports a length outside the range a diagram
+            // can be drawn with, and this product would overflow before reaching it.
+            "pt" => Ok(Token::Length(
+                i64::from(whole).saturating_mul(1000).clamp(i32::MIN.into(), i32::MAX.into()) as i32,
+            )),
             other => Err(LexError {
                 message: format!("`{other}` is not a length unit; lengths are written in `pt`"),
                 span: Span::new(suffix_start, self.at),

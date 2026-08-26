@@ -28,13 +28,13 @@ pub fn route(placed: Placed) -> Result<Layout, Conflict> {
     assembly.place_labels(&mut edges, &nodes, &rules);
     let bends = edges.iter().map(RoutedEdge::bends).sum();
 
-    // The bands are laid in last, because each one runs the length of the diagram and the
-    // diagram is not as long as it finally is until the margin is in.
-    let head = assembly.title_band() + assembly.name_band();
-    let mut layout = with_margin(head, Layout {
-        origin: PagePoint::ORIGIN,
+    // The bands are laid in last: each one runs the length of the diagram, and the diagram
+    // reaches its final length only when the margin and the title's band are in.
+    let mut layout = with_margin(assembly.lane_title_band(), assembly.title_band(), Layout {
+        margin: PagePoint::ORIGIN,
         title: placed.ranked.sized.title.clone(),
         title_at: None,
+        title_band: Units::ZERO,
         grid: assembly.grid,
         flow: assembly.flow,
         extent: placed.extent,
@@ -56,24 +56,37 @@ pub fn route(placed: Placed) -> Result<Layout, Conflict> {
         nodes,
         edges,
     });
-    layout.lanes = assembly.lanes(layout.origin, layout.size());
+    layout.lanes = assembly.lanes(layout.origin(), layout.size(), layout.title_band);
     Ok(layout)
 }
 
-/// Gives the diagram a margin, wide enough for the channels its routes used, and moves
-/// everything into it.
+/// The band at the head of the page that the diagram's own name sits in.
+#[derive(Clone, Copy)]
+struct TitleBand {
+    height: Units,
+    /// The room over the line the name is set on. Nothing else stands between the name and the
+    /// page edge.
+    above: Units,
+}
+
+/// Gives the diagram a margin wide enough for the channels its routes used, and a band at the
+/// head of the page for its own name, then moves everything into both.
 ///
 /// Every diagram gets one gutter of air on each side, so nothing is drawn on the page's own edge.
 /// A self-loop leaves the last track and a back edge turns clear of both its ends, so where the
 /// drawing reaches past the grid the nodes sit on, the margin grows by as much. It grows on all
 /// four sides at once: one margin for the diagram rather than extra room where a route happened
 /// to need it, which is the only freedom section 4.5 allows.
-fn with_margin(title_band: Units, mut layout: Layout) -> Layout {
+///
+/// The title's band stands above that margin, on the page's vertical axis alone, and
+/// [`Layout::title_band`] carries its height so the page's size counts it once at the top rather
+/// than on both ends the way the margin is counted.
+fn with_margin(lane_title_band: Units, title: TitleBand, mut layout: Layout) -> Layout {
     let (width, height) = layout.flow.page_size(&layout.grid, layout.extent);
     let across = layout.flow.across_gap(&layout.grid);
     // The head of the diagram holds the lane titles (section 4.4), so the air along the flow is
     // whichever is larger: the gap every diagram gets, or the band those titles need.
-    let along = layout.flow.along_gap(&layout.grid).max(title_band);
+    let along = layout.flow.along_gap(&layout.grid).max(lane_title_band);
     let air = if layout.flow.0.is_vertical() {
         PagePoint { x: across, y: along }
     } else {
@@ -84,35 +97,45 @@ fn with_margin(title_band: Units, mut layout: Layout) -> Layout {
         overshoot.x = overshoot.x.max(Units::ZERO - point.x).max(point.x - width);
         overshoot.y = overshoot.y.max(Units::ZERO - point.y).max(point.y - height);
     }
-    let margin = PagePoint { x: air.x + overshoot.x, y: air.y + overshoot.y };
+    // The name is centered across the drawing, so one wider than the drawing reaches past both
+    // its sides. The margin grows by that reach the way it grows for a route that left the grid,
+    // because a name drawn off the page is a name nobody reads.
+    let reach = layout.title.as_ref().map_or(Units::ZERO, |run| {
+        Units((to_units(&layout.grid, run.width).get() - width.get()).max(0).div_euclid(2))
+    });
+    let margin = PagePoint { x: air.x + overshoot.x + reach, y: air.y + overshoot.y };
+    // The grid starts under the margin and the title's band both, so everything the diagram
+    // draws moves by their sum.
+    let origin = PagePoint { x: margin.x, y: margin.y + title.height };
     for node in &mut layout.nodes {
-        node.page = node.page.offset(margin);
+        node.page = node.page.offset(origin);
     }
     for edge in &mut layout.edges {
         for point in &mut edge.points {
-            *point = point.offset(margin);
+            *point = point.offset(origin);
         }
-        edge.turn = edge.turn.map(|turn| Turn { center: turn.center.offset(margin), ..turn });
-        edge.label_at = edge.label_at.map(|at| at.offset(margin));
-        edge.from.at = edge.from.at.offset(margin);
-        edge.to.at = edge.to.at.offset(margin);
+        edge.turn = edge.turn.map(|turn| Turn { center: turn.center.offset(origin), ..turn });
+        edge.label_at = edge.label_at.map(|at| at.offset(origin));
+        edge.from.at = edge.from.at.offset(origin);
+        edge.to.at = edge.to.at.offset(origin);
     }
     for lane in &mut layout.lanes {
-        lane.page = lane.page.offset(margin);
+        lane.page = lane.page.offset(origin);
     }
     for group in &mut layout.groups {
-        group.page = group.page.offset(margin);
-        group.label_at = group.label_at.map(|at| at.offset(margin));
+        group.page = group.page.offset(origin);
+        group.label_at = group.label_at.map(|at| at.offset(origin));
     }
-    // The diagram's own name goes at the head of everything, centered across what was drawn. It is
-    // placed after the margin because the margin is what made room for it.
+    // The name sits in that band, centered across what was drawn and below the room the band
+    // leaves over it. It is placed here because centering it reads the margin worked out above.
     layout.title_at = layout.title.as_ref().map(|run| {
         let (width, _) = layout.flow.page_size(&layout.grid, layout.extent);
         let across = Units(margin.x.get() + width.get() / 2)
             - Units(to_units(&layout.grid, run.width).get() / 2);
-        PagePoint { x: across, y: Units(1) }
+        PagePoint { x: across, y: title.above }
     });
-    layout.origin = margin;
+    layout.title_band = title.height;
+    layout.margin = margin;
     layout
 }
 
@@ -260,7 +283,7 @@ impl<'a> Assembly<'a> {
     /// gutter past its members and nothing it holds touches the rule. Where the gutter is an odd
     /// number of units the extra one falls on the far side: a band edge sits on the grid like
     /// every other coordinate, and the bands still meet exactly.
-    fn lanes(&self, origin: PagePoint, page: (Units, Units)) -> Vec<PlacedLane> {
+    fn lanes(&self, origin: PagePoint, page: (Units, Units), title_band: Units) -> Vec<PlacedLane> {
         let pad = self.half_gap();
         let pad = if self.flow.0.is_vertical() { pad.x } else { pad.y };
         self.document()
@@ -279,13 +302,16 @@ impl<'a> Assembly<'a> {
                 let lane = quad_model::LaneId(index as u32);
                 let label = self.placed.ranked.sized.lane_labels[index].clone();
                 let band = if self.flow.0.is_vertical() {
-                    PageRect { x: band.x - pad, y: Units::ZERO, width: band.width + pad * 2, height: page.1 }
+                    // Along a vertical flow a band's length runs on the page's own vertical axis,
+                    // the axis the title's band sits on, so it starts at that band's foot rather
+                    // than at the page edge.
+                    PageRect { x: band.x - pad, y: title_band, width: band.width + pad * 2, height: page.1 - title_band }
                 } else {
                     PageRect { x: Units::ZERO, y: band.y - pad, width: page.0, height: band.height + pad * 2 }
                 };
                 PlacedLane {
                     lane,
-                    label_at: label.as_ref().map(|run| self.title_at(band, origin, run)),
+                    label_at: label.as_ref().map(|run| self.lane_title_at(band, origin, run)),
                     label,
                     first_track: first,
                     tracks: self.placed.lane_widths[index],
@@ -300,40 +326,45 @@ impl<'a> Assembly<'a> {
             .collect()
     }
 
+    /// The band the diagram's own name sits in, at the head of the page.
+    ///
+    /// One line set at the title size, with half a line of air above it. The air below is the
+    /// margin the drawing already has, so the band adds nothing beyond that half line.
+    fn title_band(&self) -> TitleBand {
+        let sized = &self.placed.ranked.sized;
+        if sized.title.is_none() {
+            return TitleBand { height: Units::ZERO, above: Units::ZERO };
+        }
+        let leading = sized.theme.title_leading();
+        let above = to_units(&self.grid, Points(leading.get() / 2));
+        TitleBand { height: above + to_units(&self.grid, leading), above }
+    }
+
     /// The room the lane titles need at the head of the diagram, in whole units.
     ///
     /// Section 4.4 reserves a band there for them. Along a vertical flow that is a line of type;
     /// along a horizontal one the titles read across the head, so it is the widest of them.
-    /// The room the diagram's own name needs at the head of the drawing, above the lane titles.
-    fn name_band(&self) -> Units {
-        let sized = &self.placed.ranked.sized;
-        match sized.title {
-            Some(_) => to_units(&self.grid, sized.theme.leading) + Units(1),
-            None => Units::ZERO,
-        }
-    }
-
-    fn title_band(&self) -> Units {
+    fn lane_title_band(&self) -> Units {
         let titles = &self.placed.ranked.sized.lane_labels;
         if titles.iter().all(Option::is_none) {
             return Units::ZERO;
         }
         let theme = &self.placed.ranked.sized.theme;
-        let unit = self.grid.unit.get().max(1);
-        let whole = |length: Points| Units((length.get() + unit - 1) / unit);
         // A group's rule stands half a gutter clear of the first rank and carries its own label
-        // on it, on a panel of the page. The head band holds the titles a whole line above that
-        // rule, which is what keeps the panel from eating the bottom of a title: a panel around
-        // one line cannot be taller than the line it is drawn for.
+        // on it, on a panel of the page. This band holds the lane titles a whole line above that
+        // rule, so the panel cannot cover the bottom of a title: a panel around one line cannot
+        // be taller than the line it is drawn for.
         let pad = self.half_gap();
         if self.flow.0.is_vertical() {
-            return whole(theme.leading) + pad.y + whole(theme.label_size);
+            return to_units(&self.grid, theme.leading)
+                + pad.y
+                + to_units(&self.grid, theme.label_size);
         }
         // Along a horizontal flow a title reads across the band rather than over it, so the band
         // holds the widest of them: one unit of air on each side of it, which is what leaves the
         // run clear of both the page edge and the first rank however the width rounds.
         let widest = titles.iter().flatten().map(|run| run.width.get()).max().unwrap_or(0);
-        whole(Points(widest)) + pad.x + Units(2)
+        to_units(&self.grid, Points(widest)) + pad.x + Units(2)
     }
 
     /// The place a lane's title sits in the band reserved at the head of the diagram: over the middle
@@ -343,7 +374,7 @@ impl<'a> Assembly<'a> {
     /// choice between the two rather than in x and y. Under `flow right` the bands are rows, and
     /// a title placed by its band's horizontal middle would land on the same point for every one
     /// of them.
-    fn title_at(&self, band: PageRect, origin: PagePoint, run: &quad_theme::ShapedRun) -> PagePoint {
+    fn lane_title_at(&self, band: PageRect, origin: PagePoint, run: &quad_theme::ShapedRun) -> PagePoint {
         let pad = self.half_gap();
         let clear = to_units(&self.grid, self.theme().label_size);
         if self.flow.0.is_vertical() {
@@ -1537,6 +1568,124 @@ mod tests {
             assert_eq!(edge.points.len(), 2, "one segment: the group's path advances its flow");
             assert_eq!(edge.points[0].x, edge.points[1].x, "and it runs straight along the axis");
             assert!(edge.points[1].y < edge.points[0].y, "upward, the way the group reads");
+        }
+    }
+
+    #[test]
+    fn a_diagram_that_names_itself_gets_a_band_at_the_head_of_the_page_whichever_way_it_runs() {
+        for source in [
+            "diagram \"Named\" { flow right }\nbox a\nbox b\na -> b\nlane one \"One\" { a b }",
+            "diagram \"Named\"\nbox a\nbox b\na -> b\nlane one \"One\" { a b }",
+        ] {
+            let layout = routed(source);
+            let at = layout.title_at.expect("the diagram is named");
+            assert!(layout.title_band > Units::ZERO, "the page reserves a band for it: {source}");
+            assert!(at.y > Units::ZERO, "the name stands clear of the page edge: {source}");
+            assert!(at.y < layout.title_band, "and inside the band: {source}");
+            assert!(
+                layout.lanes.iter().all(|lane| lane.page.y >= layout.title_band),
+                "and no band paints over it: {source}",
+            );
+            assert!(
+                layout.nodes.iter().all(|node| node.page.y >= layout.title_band),
+                "and nothing the diagram draws reaches into it: {source}",
+            );
+        }
+    }
+
+    /// The default grid: a 13.5pt name on 16.875pt of leading, over half a line of air, on a 4pt
+    /// unit. Half a line rounds up to 3 units and the line itself to 5, so the band is 8.
+    #[test]
+    fn the_name_band_is_one_line_of_the_title_leading_over_half_a_line_of_air() {
+        let layout = routed("diagram \"Named\"\nbox a");
+        assert_eq!(layout.title_at.expect("the diagram is named").y, Units(3));
+        assert_eq!(layout.title_band, Units(8));
+    }
+
+    /// A line is never shorter than the type set on it, so a theme whose leading is tighter than
+    /// its face still gets a band its own name fits inside.
+    #[test]
+    fn the_name_sits_on_a_baseline_inside_the_band_however_tight_the_leading() {
+        let tight = Theme::from_toml("[grid]\nleading = \"6pt\"").expect("reads");
+        for theme in [Theme::default(), tight] {
+            let layout = drawn("diagram \"Named\"\nbox a\nbox b\na -> b", &theme);
+            let at = layout.title_at.expect("the diagram is named");
+            let baseline = layout.grid.to_points(at.y).get() + theme.title_size.get();
+            assert!(
+                baseline <= layout.grid.to_points(layout.title_band).get(),
+                "a baseline of {baseline} falls past the {:?} band sized for it",
+                layout.title_band,
+            );
+        }
+    }
+
+    #[test]
+    fn a_lane_band_runs_from_the_foot_of_the_name_band_to_the_foot_of_the_page() {
+        let layout = routed(
+            "diagram \"Named\"\nbox a\nbox b\na -> b\nlane one \"One\" { a b }",
+        );
+        let band = layout.lanes[0].page;
+        assert_eq!(band.y, layout.title_band, "it starts where the name band ends");
+        assert_eq!(band.bottom(), layout.size().1, "and ends at the page foot");
+    }
+
+    /// The name is centered across the drawing, so one wider than the drawing would reach past
+    /// both its edges if the margin did not grow for it.
+    #[test]
+    fn the_page_is_wide_enough_for_the_name_it_carries() {
+        let layout =
+            routed("diagram \"A rather long name for one small box indeed\"\nbox a \"a\"");
+        let at = layout.title_at.expect("the diagram is named");
+        let run = layout.title.as_ref().expect("the diagram is named");
+        let left = layout.grid.to_points(at.x).get();
+        assert!(left >= 0, "the name starts on the page, not {left} thousandths off its edge");
+        assert!(
+            left + run.width.get() <= layout.grid.to_points(layout.size().0).get(),
+            "and ends on the page rather than past its right edge",
+        );
+    }
+
+    #[test]
+    fn a_diagram_that_names_itself_nothing_is_a_diagram_that_did_not_name_itself() {
+        let empty = routed("diagram \"\"\nbox a\nbox b\na -> b");
+        let bare = routed("box a\nbox b\na -> b");
+        assert_eq!(empty.title, None, "a name of no words is no name");
+        assert_eq!(empty.title_band, Units::ZERO);
+        assert_eq!(empty.size(), bare.size(), "and costs the page nothing");
+    }
+
+    #[test]
+    fn a_diagram_that_does_not_name_itself_carries_no_band_and_no_room_for_one() {
+        let named = routed("diagram \"Named\"\nbox a\nbox b\na -> b");
+        let bare = routed("box a\nbox b\na -> b");
+        assert_eq!(bare.title_band, Units::ZERO, "no name, no band");
+        assert_eq!(bare.title_at, None);
+        assert_eq!(
+            bare.size().1 + named.title_band,
+            named.size().1,
+            "the band is the whole of what naming the diagram adds to the page",
+        );
+    }
+
+    /// The band is on the page's vertical axis whatever the flow, so a name under `flow right`
+    /// or `flow up` reads at the top of the sheet rather than beside or below the drawing.
+    #[test]
+    fn the_name_band_grows_the_page_downward_under_every_flow() {
+        let body = "box a\nbox b\na -> b\nlane one \"One\" { a b }";
+        for flow in ["down", "right", "up", "left"] {
+            let named = routed(&format!("diagram \"Named\" {{ flow {flow} }}\n{body}"));
+            let bare = routed(&format!("diagram {{ flow {flow} }}\n{body}"));
+            assert_eq!(
+                named.size().1 - bare.size().1,
+                named.title_band,
+                "the page grows by the band and by nothing else: flow {flow}",
+            );
+            assert_eq!(named.size().0, bare.size().0, "and only downward: flow {flow}");
+            assert_eq!(
+                named.lanes[0].page.y - bare.lanes[0].page.y,
+                named.title_band,
+                "the lane's band starts at the foot of the title's: flow {flow}",
+            );
         }
     }
 

@@ -200,22 +200,35 @@ pub struct Layout {
     pub grid: Grid,
     pub flow: Flow,
     pub extent: AxisExtent,
-    /// The place the track grid sits on the page.
+    /// The room around the track grid on every side.
     ///
     /// A channel outside the last track is as much part of the drawing as a box, so the page is
     /// the grid with room around it for the ones the routes used. The margin is one number for
     /// the whole diagram rather than a nudge on the side that needed it, which is the only
     /// freedom section 4.5 allows.
-    pub origin: PagePoint,
+    pub margin: PagePoint,
     /// One entry per node, in `Document::nodes` order.
     pub nodes: Vec<PlacedNode>,
     /// One entry per edge, in `Document::edges` order.
     pub edges: Vec<RoutedEdge>,
     pub lanes: Vec<PlacedLane>,
     pub groups: Vec<PlacedGroup>,
-    /// The diagram's title and the baseline it sits on, at the head of the drawing.
+    /// The diagram's own name, as `diagram "…"` gave it, and `None` for one that did not name
+    /// itself.
     pub title: Option<quad_theme::ShapedRun>,
+    /// The top of the line the title is set on, rather than its baseline.
+    ///
+    /// The baseline falls between two grid lines, so a whole-unit point can only be the line's
+    /// top; rounding the baseline to a grid line would move the name off the band sized for it.
+    /// Every backend reads this, and `quad_emit::scene::title` is the one place that turns it
+    /// into a baseline.
     pub title_at: Option<PagePoint>,
+    /// The height of the band at the head of the page that the title sits in, and zero for a
+    /// diagram that does not name itself.
+    ///
+    /// The band is on the page's vertical axis whatever the flow, because a name reads at the top
+    /// of a sheet. Nothing else is drawn in it, which is I12.
+    pub title_band: Units,
     pub provenance: Provenance,
     pub metrics: Metrics,
 }
@@ -242,10 +255,17 @@ impl Layout {
         &self.edges[id.index()]
     }
 
-    /// The page size, in units: the track grid, plus the margin on each side of it.
+    /// The place the track grid sits on the page: under the margin, and under the band the
+    /// title sits in.
+    pub fn origin(&self) -> PagePoint {
+        PagePoint { x: self.margin.x, y: self.margin.y + self.title_band }
+    }
+
+    /// The page size, in units: the track grid, the margin on each side of it, and the band the
+    /// title sits in at the top.
     pub fn size(&self) -> (Units, Units) {
         let (width, height) = self.flow.page_size(&self.grid, self.extent);
-        (width + self.origin.x * 2, height + self.origin.y * 2)
+        (width + self.margin.x * 2, height + self.margin.y * 2 + self.title_band)
     }
 
     /// The place a footprint sits on the page, margin included.
@@ -253,7 +273,7 @@ impl Layout {
     /// Every stage that needs a page rectangle goes through here, so the margin is applied in one
     /// place and the checker of I3 reads the same rule the router laid the diagram out by.
     pub fn page_of(&self, rect: AxisRect) -> PageRect {
-        self.flow.to_page(&self.grid, rect, self.extent).offset(self.origin)
+        self.flow.to_page(&self.grid, rect, self.extent).offset(self.origin())
     }
 }
 

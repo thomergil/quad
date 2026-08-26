@@ -173,7 +173,7 @@ keeps clear of every other route as well. Boxes are drawn over routes, so a run 
 the part of it a shape does not hide: a label beside the hidden part would read as an annotation on
 the shape.
 
-### Lanes
+### Lanes and the title band
 
 A **lane** is a named band of tracks running the length of the diagram across the flow: column
 tracks under `flow down`, row tracks under `flow right`. Lanes partition the cross axis in
@@ -187,6 +187,19 @@ comparable, and two lanes are two actors rather than two boxes of one kind. The 
 the page, a lane holding a group of three forcing three empty tracks on every lane beside it.
 Boundaries lie on gutter center lines, so the gap between the last box of one lane and the first of
 the next is still exactly `g` and I3 never notices a lane was drawn.
+
+A diagram that names itself gets a band of its own at the head of the page, above the lane titles
+and above the margin. It holds one line set at the theme's title size, with half a line of air
+over it, and nothing else is drawn in it, a lane's band included. A line is never shorter than the
+type set on it, so a theme whose leading is tighter than its face still gets a band its own name
+fits inside. The band is on the page's vertical axis whatever the flow, because a name reads at
+the top of a sheet: on the axis the flow runs along it would stand beside the drawing rather than
+over it under `flow right`, where a name never goes. It is not the margin — the margin stays one
+number for the whole diagram, and the band sits above it — though the margin does grow for a name
+wider than the drawing, so a name is never cut off by the page edge. A diagram that does not name
+itself, or names itself nothing, gets no band, and the page is exactly as tall as it would be
+without the statement. The name is set larger than a box's words, so it does not read as another
+box's label.
 
 ## 05 The invariants
 
@@ -228,6 +241,10 @@ These are the compiler’s contract. They hold for every diagram it emits, or it
   changing the grid is meant to change the geometry — that is what a grid is.
 - **I11 — Groups.** A group's region holds its members and nothing else. Nothing outside the group
   overlaps the region drawn round it, on any rank the group reaches across.
+- **I12 — The title band.** The band at the head of the page holds the diagram's name and nothing
+  else: the name's own line lies inside it, and no node, route, region, lane band or label reaches
+  into it. A diagram that does not name itself has no band, so the page carries no room it does
+  not use.
 
 I8 separates this from everything in section 02. In every existing tool the failure mode is
 an ugly picture. Here it is a compile error: `quadc` refuses to emit a result that violates its own
@@ -277,7 +294,7 @@ width, or a gap.
 
 | Statement | Meaning |
 | --- | --- |
-| diagram "Title" | Names the drawing, and the name is set at the head of it. At most one, and optional; a `{ … }` block after it carries the flow. |
+| diagram "Title" | Names the drawing. The name is set larger than a box's words, in a band of its own at the head of the page. At most one, and optional; a `{ … }` block after it carries the flow, and a file that leaves the statement out — or names the drawing nothing — gets no band. |
 | flow down \| right \| up \| left | Direction of rank progression. In the `diagram` block it sets the diagram; in a `group` block it sets that group and nothing outside it. Default `down`. |
 | samestep a b c | These nodes share one rank, whatever the layering would have said. |
 | sameline a b c | These nodes share one track. It claims nothing about edges: nodes that never meet can still be told to line up. Where they do form a path, I5 draws the edges between them straight, because they share a track. |
@@ -518,7 +535,7 @@ reduction survives as `quadc suggest`.
    its direction is read in; then the shorter; and last, where either cross side would do, the
    outward one. Ports are placed afterwards, on the lattice of section 04, in the order the routes
    run.
-7. **Verify.** Assert I1–I6 and I9–I11 on the finished geometry before emitting; I10 by laying the
+7. **Verify.** Assert I1–I6 and I9–I12 on the finished geometry before emitting; I10 by laying the
    diagram out a second time with every `role` dropped and requiring identical coordinates. A failed
    assertion is a compiler bug and says so.
 8. **Emit** SVG, with a TikZ backend for LaTeX, a PDF backend, and a box-drawing-character backend

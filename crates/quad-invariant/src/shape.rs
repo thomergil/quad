@@ -114,7 +114,8 @@ impl Invariant for Rhythm {
         if pitch <= 0 {
             return Err(Violation::new(self.id(), "the rank pitch is not positive"));
         }
-        let origin = if layout.flow.0.is_vertical() { layout.origin.y } else { layout.origin.x };
+        let origin = layout.origin();
+        let origin = if layout.flow.0.is_vertical() { origin.y } else { origin.x };
         for (index, node) in layout.nodes.iter().enumerate() {
             let page = if layout.flow.0.is_vertical() { node.page.y } else { node.page.x };
             let along = page - origin;

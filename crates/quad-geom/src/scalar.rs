@@ -109,6 +109,22 @@ integer_scalar!(
 );
 
 impl Points {
+    /// The longest length a theme or a source may name.
+    ///
+    /// Every length either of them names is page furniture — a type size, a leading, a grid unit,
+    /// a rule width — and two inches is an order of magnitude past the largest one any diagram in
+    /// the corpus uses. The ceiling is what keeps the products downstream inside a `Points`:
+    /// shaping multiplies a glyph's font units by the size it is set at, and the band at the head
+    /// of the page multiplies a size by a leading. A length is also greater than nothing, because
+    /// every stage divides by the grid unit.
+    pub const LONGEST: Self = Self(144_000);
+
+    /// Whether this is a length a diagram can be drawn with, which the two readers of a written
+    /// length hold their input to.
+    pub fn is_drawable(self) -> bool {
+        self.0 > 0 && self.0 <= Self::LONGEST.0
+    }
+
     pub const fn from_pt(whole: i32) -> Self {
         Self(whole * 1000)
     }

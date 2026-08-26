@@ -261,7 +261,7 @@ placed beside; the others follow, and on each one both sides and a few steps alo
 A self-loop the theme draws round has no run to sit beside, so its label reads the square its arc
 is inscribed in and sits outside the circle.
 
-### 4.4 Lanes
+### 4.4 Lanes and the title band
 
 A **lane** is a named band of tracks running the length of the diagram across the flow: column
 tracks under `flow down`, row tracks under `flow right`. A lane has no direction of its own —
@@ -297,6 +297,19 @@ at the rank grid would end short of it. A theme may draw a rule on a boundary; n
 it does. Lane titles occupy a reserved band at the head of the diagram, the same device as the
 edge label band: above the first rank under `flow down`, beside it under `flow right`, and each
 title stands across from the band it names rather than over it.
+
+A diagram that names itself gets a band of its own at the head of the page, above the lane titles
+and above the margin. It holds one line set at the theme's title size, with half a line of air
+over it, and nothing else is drawn in it, a lane's band included. A line is never shorter than the
+type set on it, so a theme whose leading is tighter than its face still gets a band its own name
+fits inside. The band is on the page's vertical axis whatever the flow, because a name reads at
+the top of a sheet: on the axis the flow runs along it would stand beside the drawing rather than
+over it under `flow right`, where a name never goes. It is not the margin — the margin stays one
+number for the whole diagram, and the band sits above it — though the margin does grow for a name
+wider than the drawing, so a name is never cut off by the page edge. A diagram that does not name
+itself, or names itself nothing, gets no band, and the page is exactly as tall as it would be
+without the statement. The name is set larger than a box's words, so it does not read as another
+box's label.
 
 ### 4.5 The invariants
 
@@ -351,6 +364,10 @@ These are the compiler's contract. They hold for every diagram it emits, or it e
   role map, and changing the grid is meant to change the geometry — that is what a grid is.
 - **I11 Groups.** A group's region holds its members and nothing else. Nothing outside the group
   overlaps the region drawn round it, on any rank the group reaches across.
+- **I12 The title band.** The band at the head of the page holds the diagram's name and nothing
+  else: the name's own line lies inside it, and no node, route, region, lane band or label reaches
+  into it. A diagram that does not name itself has no band, so the page carries no room it does
+  not use.
 
 I8 separates this from everything in section 2. In every existing tool
 the failure mode is an ugly picture. Here the failure mode is a compile error: `quadc` refuses
@@ -553,7 +570,7 @@ did not already hold the axes in their head.
 
 | Statement | Meaning |
 | --- | --- |
-| `diagram "Title"` | Names the drawing, and the name is set at the head of it. At most one, and optional; a `{ … }` block after it carries the flow. |
+| `diagram "Title"` | Names the drawing. The name is set larger than a box's words, in a band of its own at the head of the page. At most one, and optional; a `{ … }` block after it carries the flow, and a file that leaves the statement out — or names the drawing nothing — gets no band. |
 | `flow down` \| `right` \| `up` \| `left` | Direction of rank progression. In the `diagram` block it sets the diagram; in a `group` block it sets that group and nothing outside it. Default `down`. |
 | `samestep a b c` | These nodes share one rank, whatever the layering would have said. |
 | `sameline a b c` | These nodes share one track. It claims nothing about edges: nodes that never meet can still be told to line up. Where they do form a path, I5 draws the edges between them straight, because they share a track. |
@@ -610,7 +627,7 @@ Three kinds of table.
 ```toml
 [grid]                          # the typography of section 4.1
 unit = "4pt"; cell = [24, 8]; gutter = 6; rhythm = 8
-face = "DejaVu Sans"; size = "9pt"; leading = "11.25pt"; label = "7.2pt"
+face = "DejaVu Sans"; size = "9pt"; leading = "11.25pt"; label = "7.2pt"; title = "13.5pt"
 
 [chrome]                        # the diagram's own furniture, which belongs to no role
 lane = "#f4f5f7"; page = "#ffffff"; group = "#71757c"; rule = "0.7pt"; dash = "3pt"
@@ -627,8 +644,12 @@ stroke = "#b82e24"; fill = "#fbf1f0"; text = "#b82e24"; width = "1.4pt"
 Colors are `#rrggbb` and lengths are written the way a source writes one, `8pt` or `1.4pt`. A
 value the file does not name keeps the house one, so a theme can be three lines; a value it names
 wrongly is refused by name rather than guessed at, because a theme is edited by a person. Naming
-a type size scales the leading and the size an edge label is set at with it, unless the file
-names those too.
+a type size scales the leading, the size an edge label is set at and the size the diagram's name
+is set at, unless the file names those too. The title's leading follows in the same ratio the
+body's holds to the face, so a theme that opens its lines up grows the title's band with them.
+Every length is greater than nothing and at most 144pt, and one outside that is refused by the key
+that names it: a grid unit of nothing is a division by zero, and a type size of a thousand points
+overflows the products the compiler measures text with.
 
 An example in the book that names a theme carries it in a `# theme:` comment beside its title and
 its note, and the book hands that file to `quadc`. A comment rather than a statement, because a
@@ -901,7 +922,7 @@ picture wanted is always "as tall as the things it serves", so that is what the 
    already counted. An earlier draft of this section specified A* over the channel graph. It is
    not needed: the routes worth considering between two footprints are few enough to enumerate,
    and enumerating them keeps each rule visible as a term rather than buried in a heuristic.
-7. **Verify.** Assert I1 to I6 and I9 to I11 on the finished geometry before emitting. I10 is
+7. **Verify.** Assert I1 to I6 and I9 to I12 on the finished geometry before emitting. I10 is
    checked by laying the diagram out a second time with every `role` statement dropped and
    requiring identical coordinates. A failed assertion is a compiler bug and says so.
 8. **Emit** SVG, with a TikZ backend for LaTeX users, a PDF backend, and a

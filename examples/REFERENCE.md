@@ -34,7 +34,7 @@ kind k box spans [1, 2] | A new kind of box: its shape, and how wide it is allow
 
 ## The diagram itself
 
-diagram "Words" { flow down } | The name set at the head, and which way the diagram runs.
+diagram "Words" { flow down } | The name, set larger in a band at the head of the page, and which way the diagram runs.
 flow down | Which way it runs: `down`, `right`, `up` or `left`. Inside a `group` it sets that group.
 grid { unit 4pt } | The size everything else is a whole number of. The only place a length is written.
 grid { cell 24 x 8 } | How wide and how deep one box is, counted in units.

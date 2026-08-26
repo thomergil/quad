@@ -107,8 +107,8 @@ pub fn walk(target: &Target<'_>, painter: &mut impl Painter) {
     for (index, lane) in layout.lanes.iter().enumerate() {
         let fill = if index % 2 == 0 { theme.chrome.lane } else { theme.chrome.page };
         painter.panel(lane.page, fill);
-        // The title reads across the band it names, in the band reserved at the head of the
-        // diagram, so it is set like any other run of text rather than on a panel of its own.
+        // A lane's title stands in the band reserved at the head of the diagram, where no rule
+        // runs under it, so it is set like any other run of text rather than on a panel of its own.
         if let Some(line) = caption(layout, theme, lane.label.as_ref(), lane.label_at, true) {
             painter.text(&line, &annotation(theme.chrome.group));
         }
@@ -127,21 +127,9 @@ pub fn walk(target: &Target<'_>, painter: &mut impl Painter) {
         }
     }
 
-    // The diagram's own name, at the head of everything it names. Drawn after the bands,
-    // because a band is a panel of color and would cover it.
-    if let (Some(run), Some(at)) = (layout.title.as_ref(), layout.title_at) {
-        painter.text(
-            &Painted {
-                run,
-                left: layout.grid.to_points(at.x),
-                baseline: Points(
-                    layout.grid.to_points(at.y).get() + theme.face_size.get(),
-                ),
-                size: theme.face_size,
-                anchor: Anchor::Middle,
-            },
-            &theme.default_ink,
-        );
+    // The name takes the default ink: a role names nodes, edges and groups, never the diagram.
+    if let Some(line) = title(layout, theme) {
+        painter.text(&line, &theme.default_ink);
     }
 
     for (index, edge) in layout.edges.iter().enumerate() {
@@ -249,6 +237,23 @@ pub fn arrow_heads(
         .collect()
 }
 
+/// The diagram's own name, and where it goes: in the band at the head of the page, set about the
+/// point [`Layout::title_at`] carries.
+///
+/// That point is the top of the line the name is set on, so the baseline is one size below it.
+/// Every backend reads this rather than working the placement out again, so two of them cannot
+/// disagree over where a rounding fell.
+pub fn title<'a>(layout: &'a Layout, theme: &Theme) -> Option<Painted<'a>> {
+    let (run, at) = (layout.title.as_ref()?, layout.title_at?);
+    Some(Painted {
+        run,
+        left: layout.grid.to_points(at.x),
+        baseline: Points(layout.grid.to_points(at.y).get() + theme.title_size.get()),
+        size: theme.title_size,
+        anchor: Anchor::Middle,
+    })
+}
+
 /// A caption, and where it goes.
 ///
 /// `centered` places the run about the point rather than starting from it, which is what a lane's
@@ -291,4 +296,34 @@ pub fn edge_label<'a>(
         size,
         anchor: Anchor::Start,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tests_support::compile;
+
+    /// `Layout::title_at` is the top of the line the name is set on, where every other placed run
+    /// carries its baseline. This is the one place that turns the one into the other, so a
+    /// backend reading `title_at` the way it reads a lane's `label_at` would set the name a whole
+    /// size too high and nothing but a golden would notice.
+    #[test]
+    fn the_name_sits_a_size_below_the_top_of_its_line_rather_than_on_it() {
+        let theme = Theme::default();
+        let (verified, _) = compile("diagram \"Named\"\nbox a\nbox b\na -> b");
+        let layout = verified.layout();
+        let at = layout.title_at.expect("the diagram is named");
+        let painted = title(layout, &theme).expect("the diagram is named");
+        assert_eq!(
+            painted.baseline.get() - layout.grid.to_points(at.y).get(),
+            theme.title_size.get(),
+        );
+        assert_eq!(painted.size, theme.title_size, "and the name is set at the title size");
+    }
+
+    #[test]
+    fn a_diagram_that_does_not_name_itself_paints_no_name() {
+        let (verified, _) = compile("box a\nbox b\na -> b");
+        assert!(title(verified.layout(), &Theme::default()).is_none());
+    }
 }

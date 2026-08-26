@@ -12,6 +12,7 @@ face = "DejaVu Sans"
 size = "9pt"
 leading = "11.25pt"
 label = "7.2pt"
+title = "13.5pt"
 
 # The ink everything falls back to, and what a role that names no ink of its own is drawn in.
 [role.default]

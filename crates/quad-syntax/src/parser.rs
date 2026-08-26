@@ -7,7 +7,7 @@
 use crate::ast::*;
 use crate::lexer::{lex_all, Arrow, Spanned, Token};
 use crate::span::Span;
-use quad_geom::Direction;
+use quad_geom::{Direction, Points};
 
 /// Something the source says that the grammar does not allow.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -248,12 +248,21 @@ impl Parser {
         Ok(grid)
     }
 
+    /// A length, held to the range a diagram can be drawn with.
+    ///
+    /// A grid unit of nothing is a division by zero in every stage downstream, and a type size of
+    /// a thousand points overflows the products shaping and the head band take, so both are
+    /// refused here where the span still points at what the file wrote.
     fn length(&mut self) -> Result<i32, SyntaxError> {
         match self.peek() {
-            Some(&Token::Length(value)) => {
+            Some(&Token::Length(value)) if Points(value).is_drawable() => {
                 self.at += 1;
                 Ok(value)
             }
+            Some(&Token::Length(_)) => self.error(&format!(
+                "a length a diagram can be drawn with, between `0.001pt` and `{}pt`",
+                Points::LONGEST.to_pt_string()
+            )),
             _ => self.error("a length, such as `8pt`"),
         }
     }

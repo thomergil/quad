@@ -5,7 +5,10 @@
 //! that passes a diagram it should reject is worth nothing, and this is how that is found out
 //! here rather than in the panel.
 
-use quad_geom::{AxisExtent, AxisRect, Direction, Flow, Grid, PagePoint, Ranks, Side, Tracks};
+use quad_geom::{
+    AxisExtent, AxisRect, Direction, Flow, Grid, PagePoint, PageRect, Points, Ranks, Side, Tracks,
+    Units,
+};
 use quad_model::{
     Attached,
     GroupId, KindId, Layout, Metrics, NodeId, Placement, PlacedGroup, PlacedNode, Port,
@@ -16,6 +19,7 @@ use quad_syntax::Shape;
 pub struct Builder {
     grid: Grid,
     flow: Flow,
+    title_band: Units,
     extent: AxisExtent,
     nodes: Vec<PlacedNode>,
     edges: Vec<RoutedEdge>,
@@ -27,6 +31,7 @@ impl Builder {
         Self {
             grid: Grid::default(),
             flow: Flow(Direction::Down),
+            title_band: Units::ZERO,
             extent: AxisExtent { ranks: Ranks(ranks), tracks: Tracks(tracks) },
             nodes: Vec::new(),
             edges: Vec::new(),
@@ -57,7 +62,7 @@ impl Builder {
                     text: "label".into(),
                     ..Default::default()
                 },
-                width: quad_geom::Units(10),
+                width: Units(10),
             }],
             covers: None,
         });
@@ -105,21 +110,65 @@ impl Builder {
             label: None,
             label_at: None,
             members: members.iter().map(|at| NodeId(*at as u32)).collect(),
-            page: quad_geom::PageRect { x, y, width: right - x, height: bottom - y }
-                .grown_by(quad_geom::PagePoint {
-                    x: quad_geom::Units(self.grid.gutter.get() / 2),
-                    y: quad_geom::Units(self.grid.rhythm.get() / 2),
+            page: PageRect { x, y, width: right - x, height: bottom - y }
+                .grown_by(PagePoint {
+                    x: Units(self.grid.gutter.get() / 2),
+                    y: Units(self.grid.rhythm.get() / 2),
                 }),
         });
         self
     }
 
+    /// Names the diagram and reserves a band of `head` units at the top of the page for the name.
+    ///
+    /// Every mark already built moves down by that much, and the name is set on a line inside the
+    /// band. The offset is worked out here rather than taken from the router, so the check and
+    /// the geometry it reads cannot share one mistake.
+    ///
+    /// The band has to be positive, because a named diagram without one is a departure these
+    /// tests introduce deliberately rather than a diagram this builds.
+    pub fn named(mut self, band: i32) -> Self {
+        assert!(band > 0, "a named diagram has a band; bend `Layout::title_band` to test one without");
+        let band = Units(band);
+        let down = PagePoint { x: Units::ZERO, y: band };
+        for node in &mut self.nodes {
+            node.page = node.page.offset(down);
+        }
+        for edge in &mut self.edges {
+            for point in &mut edge.points {
+                *point = point.offset(down);
+            }
+            edge.turn = edge.turn.map(|turn| quad_model::Turn {
+                center: turn.center.offset(down),
+                ..turn
+            });
+            edge.label_at = edge.label_at.map(|at| at.offset(down));
+            edge.from.at = edge.from.at.offset(down);
+            edge.to.at = edge.to.at.offset(down);
+        }
+        for group in &mut self.groups {
+            group.page = group.page.offset(down);
+            group.label_at = group.label_at.map(|at| at.offset(down));
+        }
+        self.title_band = band;
+        self
+    }
+
     pub fn build(self) -> Layout {
         let node_count = self.nodes.len();
+        let named = self.title_band != Units::ZERO;
         Layout {
-            title: None,
-            title_at: None,
-            origin: quad_geom::PagePoint::ORIGIN,
+            title: named.then(|| quad_theme::ShapedRun {
+                text: "Named".into(),
+                offsets: Vec::new(),
+                glyphs: Vec::new(),
+                width: Points(30_000),
+            }),
+            // On a line inside the band, which is where the router sets it and what I12 reads.
+            title_at: named
+                .then(|| PagePoint { x: Units::ZERO, y: Units(self.title_band.get() / 2) }),
+            title_band: self.title_band,
+            margin: PagePoint::ORIGIN,
             grid: self.grid,
             flow: self.flow,
             extent: self.extent,

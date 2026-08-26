@@ -70,10 +70,11 @@ fn section<'a>(key: &str, value: &'a Value) -> Result<&'a Table, ThemeError> {
 }
 
 fn read_grid(theme: &mut Theme, grid: &Table) -> Result<(), ThemeError> {
-    // The leading and the size an edge label is set at follow the type size, so a theme that
-    // asks for larger type gets larger leading without having to say so. A theme that names one
-    // of them outright means it, so those are applied after the scaling rather than before.
-    let (mut leading, mut label) = (None, None);
+    // The leading, the size an edge label is set at and the size the diagram's name is set at
+    // follow the type size, so a theme that asks for larger type does not have to restate them.
+    // A theme that names one of them outright means it, so those are applied after the scaling
+    // rather than before.
+    let (mut leading, mut label, mut title) = (None, None, None);
     for (key, value) in grid {
         let at = || format!("grid.{key}");
         match key.as_str() {
@@ -98,15 +99,17 @@ fn read_grid(theme: &mut Theme, grid: &Table) -> Result<(), ThemeError> {
                 };
                 theme.leading = scale(theme.leading);
                 theme.label_size = scale(theme.label_size);
+                theme.title_size = scale(theme.title_size);
                 theme.face_size = size;
             }
             "leading" => leading = Some(length(&at(), value)?),
             "label" => label = Some(length(&at(), value)?),
+            "title" => title = Some(length(&at(), value)?),
             other => {
                 return Err(ThemeError {
                     at: format!("grid.{other}"),
                     why: "a grid names `unit`, `cell`, `gutter`, `rhythm`, `face`, `size`, \
-                          `leading` or `label`"
+                          `leading`, `label` or `title`"
                         .into(),
                 })
             }
@@ -114,6 +117,7 @@ fn read_grid(theme: &mut Theme, grid: &Table) -> Result<(), ThemeError> {
     }
     theme.leading = leading.unwrap_or(theme.leading);
     theme.label_size = label.unwrap_or(theme.label_size);
+    theme.title_size = title.unwrap_or(theme.title_size);
     Ok(())
 }
 
@@ -219,6 +223,12 @@ fn tracks(at: &str, value: &Value) -> Result<Units, ThemeError> {
 }
 
 /// A length written the way a source writes one: `8pt`, or `1.4pt` down to thousandths.
+///
+/// A length is one [`Points::is_drawable`] accepts, and one outside that range is refused here by
+/// the key that names it. Every stage downstream divides by a
+/// grid unit and multiplies a size by a leading, so a zero, a negative or an astronomical length
+/// reaching layout is a division by zero or a product that does not fit — which the user would
+/// meet as a panic rather than as the mistake they made.
 fn length(at: &str, value: &Value) -> Result<Points, ThemeError> {
     let written = text(at, value)?;
     let refuse = || ThemeError {
@@ -231,15 +241,31 @@ fn length(at: &str, value: &Value) -> Result<Points, ThemeError> {
         Some(_) => return Err(refuse()),
         None => (number, ""),
     };
-    let whole: i32 = whole.parse().map_err(|_| refuse())?;
-    let scaled: i32 = match fraction {
+    // Parsed wide, because the range check below is what reports a number too large for a length
+    // and `whole * 1000` would overflow before reaching it.
+    let whole: i64 = whole.parse().map_err(|_| refuse())?;
+    let scaled: i64 = match fraction {
         "" => 0,
         digits => {
-            let value: i32 = digits.parse().map_err(|_| refuse())?;
-            value * 10i32.pow(3 - digits.len() as u32)
+            let value: i64 = digits.parse().map_err(|_| refuse())?;
+            // A minus sign belongs to the whole length rather than to the digits after the point,
+            // so `-0.5pt` is half a point below zero and not half a point above it.
+            let thousandths = value * 10i64.pow(3 - digits.len() as u32);
+            if number.starts_with('-') { -thousandths } else { thousandths }
         }
     };
-    Ok(Points(whole * 1000 + scaled))
+    let length = i32::try_from(whole * 1000 + scaled).map(Points).unwrap_or(Points(0));
+    if !length.is_drawable() {
+        return Err(ThemeError {
+            at: at.to_string(),
+            why: format!(
+                "`{written}` is not a length a diagram can be drawn with; \
+                 write one between `0.001pt` and `{}pt`",
+                Points::LONGEST.to_pt_string()
+            ),
+        });
+    }
+    Ok(length)
 }
 
 #[cfg(test)]
@@ -328,10 +354,60 @@ size = "8pt"
         assert_eq!(scaled.face_size, Points::from_pt(18));
         assert_eq!(scaled.leading, Points(22_500), "twice the size, so twice the leading");
         assert_eq!(scaled.label_size, Points(14_400));
+        assert_eq!(scaled.title_size, Points(27_000));
 
         let stated = Theme::from_toml("[grid]\nsize = \"18pt\"\nleading = \"20pt\"")
             .expect("reads");
         assert_eq!(stated.leading, Points::from_pt(20), "a theme that says so means it");
+
+        let named = Theme::from_toml("[grid]\nsize = \"18pt\"\ntitle = \"11pt\"").expect("reads");
+        assert_eq!(named.title_size, Points::from_pt(11), "a theme that says so means it");
+    }
+
+    /// Both operands scale with the face size, so their product leaves a point count long before
+    /// the largest type a theme may name.
+    #[test]
+    fn a_large_type_size_still_measures_the_title_leading() {
+        let theme = Theme::from_toml("[grid]\nsize = \"48pt\"").expect("reads");
+        assert_eq!(theme.title_leading(), Points(90_000), "48pt at 1.5 the size, on 1.25 leading");
+    }
+
+    /// A line is never shorter than the type set on it, or the band at the head of the page would
+    /// be sized under its own name.
+    #[test]
+    fn a_leading_tighter_than_the_face_still_measures_a_line_the_title_fits() {
+        let theme = Theme::from_toml("[grid]\nleading = \"6pt\"").expect("reads");
+        assert_eq!(theme.title_leading(), theme.title_size);
+    }
+
+    #[test]
+    fn a_length_no_diagram_can_be_drawn_with_is_refused_by_its_key() {
+        for (written, key) in [
+            ("[grid]\nunit = \"0pt\"", "grid.unit"),
+            ("[grid]\nunit = \"-4pt\"", "grid.unit"),
+            ("[grid]\nleading = \"0pt\"", "grid.leading"),
+            ("[grid]\nsize = \"1000pt\"", "grid.size"),
+            ("[grid]\ntitle = \"2147484pt\"", "grid.title"),
+        ] {
+            let error = Theme::from_toml(written).expect_err("{written} must be refused");
+            assert_eq!(error.at, key, "the key that named it: {written}");
+        }
+    }
+
+    /// A minus sign belongs to the whole length, not to the digits after the point.
+    #[test]
+    fn a_negative_length_is_negative_all_the_way_through() {
+        let error = Theme::from_toml("[grid]\nunit = \"-0.5pt\"").expect_err("refused");
+        assert_eq!(error.at, "grid.unit");
+    }
+
+    #[test]
+    fn the_title_leading_follows_the_leading_the_theme_names() {
+        let house = Theme::default();
+        assert_eq!(house.title_leading(), Points(16_875), "13.5pt set on 11.25/9 leading");
+
+        let opened = Theme::from_toml("[grid]\nleading = \"18pt\"").expect("reads");
+        assert_eq!(opened.title_leading(), Points(27_000), "the head band opens up with it");
     }
 
     #[test]

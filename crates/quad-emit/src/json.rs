@@ -5,8 +5,8 @@
 //! which is the same promise the other backends keep.
 
 use crate::backend::{Backend, Target};
-use crate::scene::{arrow_heads, caption, edge_label, Anchor, Painted};
-use quad_geom::{PagePoint, PageRect, Points};
+use crate::scene::{arrow_heads, caption, edge_label, title, Anchor, Painted};
+use quad_geom::{PagePoint, PageRect};
 use quad_model::{Layout, Outline, RoleMap, Shape};
 use std::fmt::Write;
 
@@ -29,19 +29,14 @@ impl Backend for Json {
         let _ = writeln!(out, "  \"unit\": {},", layout.grid.unit.get());
         let _ = writeln!(out, "  \"fontSize\": {},", target.theme.face_size.get());
         let _ = writeln!(out, "  \"labelSize\": {},", target.theme.label_size.get());
-        let title = layout.title.as_ref().zip(layout.title_at).map(|(run, at)| Painted {
-            run,
-            left: layout.grid.to_points(at.x),
-            baseline: Points(layout.grid.to_points(at.y).get() + target.theme.face_size.get()),
-            size: target.theme.face_size,
-            anchor: Anchor::Middle,
-        });
+        let _ = writeln!(out, "  \"titleSize\": {},", target.theme.title_size.get());
+        let title = title(layout, target.theme);
         let _ = writeln!(
             out,
             "  \"title\": {},",
             title.as_ref().map_or("null".into(), painted)
         );
-    let _ = writeln!(out, "  \"chrome\": {},", chrome(&target.theme.chrome));
+        let _ = writeln!(out, "  \"chrome\": {},", chrome(&target.theme.chrome));
         let (width, height) = layout.size();
         let _ = writeln!(out, "  \"width\": {},", width.get());
         let _ = writeln!(out, "  \"height\": {},", height.get());
@@ -278,6 +273,18 @@ mod tests {
         assert!(out.contains("\"edges\""));
         assert!(out.contains("\"points\""));
         assert!(out.contains("\"unit\": 4000"), "the grid unit travels with it");
+    }
+
+    /// The book draws its own pages from this geometry and sets the name from `titleSize`, so a
+    /// key that stopped travelling would be a page drawn at the wrong size rather than an error.
+    #[test]
+    fn a_named_diagram_carries_its_name_and_the_size_it_is_set_at() {
+        let out = json("diagram \"Named\"\nbox a \"A\"");
+        assert!(out.contains("\"titleSize\": 13500"), "{out}");
+        assert!(out.contains("\"title\": {\"text\": \"Named\""), "{out}");
+
+        let bare = json("box a \"A\"");
+        assert!(bare.contains("\"title\": null"), "and an unnamed one carries none: {bare}");
     }
 
     #[test]

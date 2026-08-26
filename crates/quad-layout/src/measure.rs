@@ -28,8 +28,8 @@ pub struct Sized {
     /// drawing rather than another node in it.
     pub group_labels: Vec<Option<quad_theme::ShapedRun>>,
     pub lane_labels: Vec<Option<quad_theme::ShapedRun>>,
-    /// The diagram's own title, measured at the size a box's words are set in. A diagram that
-    /// names itself has that name drawn at its head; one that does not has nothing there.
+    /// The diagram's own title, measured at the size the theme sets a title in, and `None` for a
+    /// diagram that does not name itself.
     pub title: Option<quad_theme::ShapedRun>,
     /// The way the face identified itself, carried so I7 can attribute a byte difference.
     pub face_identity: String,
@@ -105,7 +105,13 @@ pub fn measure(
     };
     let group_labels = document.groups.iter().map(|group| annotation(&group.label)).collect();
     let lane_labels = document.lanes.iter().map(|lane| annotation(&lane.label)).collect();
-    let title = document.title.as_ref().map(|text| metrics.shape(text, theme.face_size));
+    // A name of no words is no name: `diagram ""` gets the band, the page height and the empty
+    // run a diagram that never named itself does not.
+    let title = document
+        .title
+        .as_ref()
+        .filter(|text| !text.is_empty())
+        .map(|text| metrics.shape(text, theme.title_size));
 
     Ok(Sized {
         edge_labels,

@@ -1,5 +1,5 @@
 # title: Giving the diagram a title
-# note: `diagram` names the whole drawing, and the name is written at the head of it. Put this line at the top; you can leave it out.
+# note: `diagram` names the whole drawing. The name is written larger than the words in a box, in a band of its own at the head of the page. Put this line at the top; you can leave it out.
 
 diagram "First steps"
 

@@ -58,7 +58,7 @@ quad-syntax      lexer, parser, AST, Span
 quad-model       Document, resolved names, the constraint sets, Conflict
 quad-theme       grid, role map, the face the binary carries
 quad-layout      measure → layer → place → route
-quad-invariant   the invariant traits and I1–I10
+quad-invariant   the invariant traits and I1–I12
                  depends on geom and model, never on layout
 quad-emit        svg, pdf, tikz, text, behind one trait
 quadc            the CLI: compile, fmt, lint, why, suggest
@@ -118,6 +118,18 @@ every edge by weighing every legal one against a single lexicographic cost (sect
 the two into the finished geometry. Keeping the choice and the slot apart is what makes both
 tractable: a slot moves a port *along* its own side, so it cannot undo a crossing the routing
 already weighed.
+
+`route` gives the diagram its margin last, and adds the band the diagram's name sits in at the
+same time: the band goes on the page's vertical axis alone, above the margin, and every coordinate
+moves down by it. `Layout::title_band` carries the band's height, so `size` adds it at the top once
+rather than on both ends the way it adds the margin. Under `flow down` a lane's band is a column
+that would otherwise run to the page edge, so it starts at the band's foot instead. The margin also
+grows for a name wider than the drawing, the way it grows for a route that left the grid, because
+the name is centered across what was drawn and would otherwise reach past both its sides.
+
+An earlier version folded the name into the margin the flow runs along: that put the room beside
+the drawing under `flow right` and left the name on one unit of air at the page's top edge, drawn
+over the lane bands.
 
 ## 4. The models
 
@@ -204,6 +216,7 @@ re-deriving every placement decision after the fact.
 | I9 Lanes | check | the bands running end to end and covering the diagram, boundaries on gutter centers, no footprint across one, every band holding its own members |
 | I10 Ink is not geometry | type and differential | layout never receives `RoleMap`; confirmed by laying out twice |
 | I11 Groups | check | nothing outside a group overlaps the region drawn round it |
+| I12 The title band | check | a named diagram reserves a band, the name sits inside it, and nothing else does; an unnamed one reserves none |
 
 The checks are one crate with two traits, because the invariants have two shapes:
 
@@ -310,7 +323,7 @@ but it stays centered.
 
 The pipeline runs end to end and nothing in this document is owed. `quadc build`, `quadc fmt`,
 `quadc lint`, `quadc suggest` and `quadc why` work; all four backends of section 8.1 step 8
-write; `quad-invariant` enforces I1 to I6 and I9 to I11 on the finished geometry, the same
+write; `quad-invariant` enforces I1 to I6 and I9 to I12 on the finished geometry, the same
 registry the property tests call; and the pinned figures are golden files checked in a
 process of their own. `cargo test --workspace` is the whole check scope.
 
