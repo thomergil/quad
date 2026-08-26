@@ -1,6 +1,6 @@
 # quad
 
-**quad is a small language for flow diagrams. You write the boxes and the arrows; quad works out where everything goes and lines it up on a grid.**
+**quad is a language for drawing tidy flow diagrams where boxes line up cleanly, gaps come out even, and everything is forced onto an invisible grid.**
 
 Diagrams rot. You add one box and spend ten minutes dragging the others around. You hand the file to a graph layout tool and everything jumps. Labels of different lengths give you boxes of different widths. Arrows come out almost straight. Gaps come out almost even.
 
@@ -212,6 +212,8 @@ All of these are older, better documented and more capable than quad, and quad t
 - [TikZiT](https://tikzit.github.io/) — A graphical editor that writes TikZ, for when the diagram really is easier to draw than to describe.
 
 ## Get it
+
+Building `quadc` needs Rust 1.80 or later, which `rustup` installs.
 
 ```sh
 git clone https://github.com/thomergil/quad.git && cd quad

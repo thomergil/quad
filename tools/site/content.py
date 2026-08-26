@@ -26,8 +26,8 @@ TITLE = "quad"
 # The first line of the page, and what a search engine is handed for it. One sentence, because
 # two of them said the same thing in slightly different words and only one could be right.
 TAGLINE = (
-    "quad is a small language for flow diagrams. You write the boxes and the arrows; quad "
-    "works out where everything goes and lines it up on a grid."
+    "quad is a language for drawing tidy flow diagrams where boxes line up cleanly, gaps "
+    "come out even, and everything is forced onto an invisible grid."
 )
 
 
@@ -183,6 +183,7 @@ PAGE = [
     Kin(),
 
     Heading("Get it"),
+    Prose("Building `quadc` needs Rust 1.80 or later, which `rustup` installs."),
     Code(
         "git clone https://github.com/thomergil/quad.git && cd quad\n"
         "cargo build --release\n"
