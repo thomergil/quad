@@ -59,9 +59,10 @@ quadc build d.quad -o d.svg
 ```
 
 `quadc lint` leads with the crossing count, which is the one aesthetic with real evidence behind
-it. The count beside it, pairs of runs drawn on one line, is worth driving to zero first: two
-arrows drawn along one line read as one, so the second is not on the page at all. If it is above zero, `quadc suggest d.quad` prints the source reordering that would reduce it,
-as a diff to accept or ignore. The rest of what it counts is worth reducing rather than worth
+it. If that count is above zero, `quadc suggest d.quad` prints the source reordering that would
+reduce it, as a diff to accept or ignore. The count beside it, pairs of runs drawn on one line, is
+worth driving to zero first: two arrows drawn along one line read as one, so the second is not on
+the page at all. The rest of what it counts is worth reducing rather than worth
 eliminating — bends, bends in a path you asked to be straight, size classes in use, steps whose
 fill differs from the step before, unreachable boxes, arrows reaching past the next step, and roles
 with one member, which is usually a nudge wearing a role's clothes. None of them is an error, and a
