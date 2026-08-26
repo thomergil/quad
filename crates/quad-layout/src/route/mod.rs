@@ -493,7 +493,12 @@ impl<'a> Assembly<'a> {
             });
         let mut boxes: Vec<Box2> = nodes
             .iter()
-.map(|node| Box2 { page: node.page, shape: node.shape, rank: node.rect.rank.get() })
+            .map(|node| Box2 {
+                page: node.page,
+                shape: node.shape,
+                covers: node.covers.is_some(),
+                rank: node.rect.rank.get(),
+            })
             .collect();
         let mut attached: Vec<Attached> =
             self.document().node_ids().map(Attached::Node).collect();
@@ -506,7 +511,7 @@ impl<'a> Assembly<'a> {
                 .map(|node| nodes[node.index()].rect.rank.get())
                 .min()
                 .expect("a named group holds a node");
-            boxes.push(Box2 { page, shape: quad_model::Shape::Box, rank });
+            boxes.push(Box2 { page, shape: quad_model::Shape::Box, covers: false, rank });
             attached.push(Attached::Group(group));
         }
         let index_of = |end: quad_model::Endpoint| match end {
@@ -1890,6 +1895,57 @@ mod tests {
         for (index, label) in labels.iter().enumerate() {
             for curve in &curves {
                 assert!(!overlaps(curve, label), "label {index} lies on a curve");
+            }
+        }
+    }
+
+    /// I5 pins a straight-through edge to the middle of the side it meets, so a second edge
+    /// arriving there could only sit off center beside it. It goes to a side of its own instead,
+    /// and both read as centered.
+    #[test]
+    fn an_edge_keeps_off_a_side_a_straight_edge_already_holds() {
+        let layout = routed(
+            "box a \"Request\"\nchoice q \"In cache?\"\nbox f \"Fetch\"\nbox s \"Store\"\n\
+             end done \"Serve\"\na -> q\nq -> done : yes\nq -> f : no\nf -> s\ns -> done",
+        );
+        let arriving: Vec<Side> =
+            layout.edges.iter().filter(|e| e.to.on == quad_model::Attached::Node(NodeId(4)))
+                .map(|e| e.to.side).collect();
+        assert_eq!(arriving.len(), 2, "two edges reach the last box");
+        assert_ne!(arriving[0], arriving[1], "so they do not share one side");
+    }
+
+    /// A route that runs through a box it does not join is charged, and one that runs through a
+    /// box it *does* join was not — an edge leaving the far side of its own node and arriving at
+    /// the far side of the other is straight, orthogonal, and passes through both shapes, so no
+    /// invariant sees it either.
+    #[test]
+    fn no_route_runs_through_either_box_it_joins() {
+        for source in [
+            "a -> b -> c",
+            "box a\nbox b\nbox c\na -> b\na -> c",
+            "box s \"Submit\"\nbox c \"Check\"\nbox p \"Pay\"\n\
+             box r \"Refund\"\nbox x \"Cancel\"\nbox d \"Closed\"\n\
+             s -> c -> p\nr -> x -> d\ngroup u \"Unwinding\" { flow up; r x d }\n\
+             lane f \"Forward\" { s c p }\nlane b \"Back out\" { u }",
+        ] {
+            let layout = routed(source);
+            for (index, edge) in layout.edges.iter().enumerate() {
+                let ends = [edge.from.at, edge.to.at];
+                for pair in edge.points.windows(2) {
+                    let run = segment::Segment::new(
+                        (pair[0].x, pair[0].y),
+                        (pair[1].x, pair[1].y),
+                    );
+                    for node in &layout.nodes {
+                        let _ = &ends;
+                        assert!(
+                            !run.cuts_through(&node.page),
+                            "edge {index} runs through a box it joins: {:?}",
+                            edge.points
+                        );
+                    }
+                }
             }
         }
     }

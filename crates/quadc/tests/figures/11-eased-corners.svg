@@ -10,8 +10,8 @@
   <text x="152" y="106.4" font-family="DejaVu Sans" font-size="7.2" fill="#1c1e22">no</text>
   <polyline points="192,192 192,224" fill="none" stroke="#1c1e22" stroke-width="1"/>
   <polygon points="192,224 189.3,218 194.7,218" fill="#1c1e22"/>
-  <path d="M 144,240 Q 96,240 96,288" fill="none" stroke="#1c1e22" stroke-width="1"/>
-  <polygon points="96,288 93.3,282 98.7,282" fill="#1c1e22"/>
+  <path d="M 192,256 Q 192,304 120,304" fill="none" stroke="#1c1e22" stroke-width="1"/>
+  <polygon points="120,304 126,301.3 126,306.7" fill="#1c1e22"/>
   <rect x="24" y="32" width="96" height="32" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>
   <text x="72" y="51" text-anchor="middle" font-family="DejaVu Sans" font-size="9" fill="#1c1e22">Request</text>
   <polygon points="72,96 120,112 72,128 24,112" fill="#ffffff" stroke="#1c1e22" stroke-width="1"/>

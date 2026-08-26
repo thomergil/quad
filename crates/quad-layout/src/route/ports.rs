@@ -184,7 +184,7 @@ mod tests {
     }
 
     fn boxed(page: PageRect) -> Box2 {
-        Box2 { page, shape: quad_model::Shape::Box, rank: 0 }
+        Box2 { page, shape: quad_model::Shape::Box, covers: false, rank: 0 }
     }
 
     fn endpoint(edge: usize, side: Side, along: i32, reach: i32) -> Endpoint {

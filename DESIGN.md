@@ -917,11 +917,28 @@ picture wanted is always "as tall as the things it serves", so that is what the 
    The weighing is lexicographic, not a weighted sum: a route that cuts through a node loses to
    one that does not however many bends it saves; then the one that keeps out of the corridor the
    flow itself runs through; then the one crossing fewer already-routed edges; then the one
-   sharing less of a channel; then the one with fewer bends; then the one closer to the shape its
-   direction is read in; then the shorter; then, where the two cross sides would do equally well,
-   the outward one; and last, the channel nearest the middle of the gutter it turns in. Ordering
+   sharing less of a channel; then the one with fewer bends; then the one that does not join a
+   side whose middle a straight-through edge has already taken; then the one closer to the shape
+   its direction is read in; then the shorter; then, where the two cross sides would do equally
+   well, the outward one; and last, the channel nearest the middle of the gutter it turns in. Ordering
    the terms rather than weighting them keeps every rule in one place and leaves no coefficient
    to retune when a diagram looks wrong.
+
+   The sixth term is what keeps a side from reading as one centered arrow and one pushed aside.
+   I5 holds a straight-through edge to the track its two nodes share, so its port sits at the
+   middle of the side it meets and cannot move; anything else arriving there fills outward and is
+   the only thing off center. Sending it to another side instead leaves both of them centered on
+   a side of their own. It charges only where that lattice is really in play: a route that is
+   itself straight is held to its own track and is not pushed anywhere, two edges between one pair
+   are spread about the center with neither of them on it (section 4.3), and a covering node's
+   long sides carry a slot per track covered rather than the centered lattice.
+
+   The term after it reads an edge that advances the flow out of the trailing side and into the
+   leading one, because "into the top" is what tells a reader the rank advanced. A cross side is
+   the second choice, and the along-flow side facing the wrong way is worse than either: a route
+   into the trailing side has come up from under the box it ends on. Where a group declares a flow
+   running back along the diagram's axis its members lie on the diagram's ranks in reverse, so the
+   two along-flow sides swap and an edge advancing inside that group leaves by the leading one.
 
    The second term is what step 3 reserves the outer channel for. An edge that does not advance
    the flow — a back edge, or one between two nodes on a rank — has no business in the gutter

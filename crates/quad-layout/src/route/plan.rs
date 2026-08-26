@@ -118,6 +118,9 @@ pub fn outward_from(
 pub struct Box2 {
     pub page: PageRect,
     pub shape: Shape,
+    /// True where `covers` set this node's extent, so its long sides carry a slot per track it
+    /// covers rather than the centered lattice every other side uses (section 4.3).
+    pub covers: bool,
     /// The rank it sits on, which is how the router tells an edge that advances the flow from
     /// one that runs back against it. The two are read in opposite shapes.
     pub rank: i32,
@@ -141,6 +144,13 @@ struct Cost {
     /// The distance it runs along a channel another edge is already using.
     shared: i32,
     bends: i32,
+    /// Ends of this route landing on a side that already carries a straight-through edge.
+    ///
+    /// I5 pins a straight-through edge to the middle of the side it meets, so whatever joins it
+    /// there can only sit lopsided beside it, and the side reads as one centered arrow and one
+    /// pushed aside. A fan with no straight edge among it is already even about the side's center
+    /// (I6), so this never fires on one.
+    beside_straight: i32,
     /// The distance the route departs from the shape its direction is read in. An edge that advances
     /// the flow is read down out of one rank and into the top of the next, so arriving anywhere
     /// but the leading side costs more than leaving by a cross side: "into the top" is what tells
@@ -169,6 +179,40 @@ pub struct Router<'a> {
     grid_gutter: Units,
     boxes: &'a [Box2],
     routed: Vec<Laid>,
+    /// The sides already carrying a straight-through edge, with the pair of footprints that put
+    /// it there. I5 pins such an edge to the middle of its side — but only where it is alone
+    /// between its two nodes, so the pair is kept and an edge parallel to it is not charged.
+    straight_sides: Vec<(usize, Side, (usize, usize))>,
+}
+
+/// What one side costs the end of a route that reads in a given direction.
+///
+/// An edge that advances the flow is read out of the trailing side and into the leading one, so
+/// "into the top" is what tells a reader the rank advanced. A cross side is the second choice: a
+/// successor standing off to one side is left by that side rather than dropped into the gutter and
+/// doubled back. The along-flow side facing the wrong way is worse than either — a route out of the
+/// leading side that then runs forward, or into the trailing side having come up from under it,
+/// reads as running against the flow it is part of.
+///
+/// An edge that does not advance the flow reads the opposite way round, out of a cross side and
+/// around, so for it a cross side is free and both along-flow sides cost the same.
+///
+/// `reads_back` swaps the two along-flow sides. A group that declares a flow running back along
+/// the diagram's axis has its members laid on the diagram's ranks in reverse, so an edge that
+/// advances inside it leaves by the side the diagram calls leading and arrives at the trailing
+/// one — the page's top and bottom the other way about.
+fn off_the_shape(side: Side, advances: bool, arriving: bool, reads_back: bool) -> i32 {
+    if !advances {
+        return i32::from(side.runs_across_flow());
+    }
+    let facing = if arriving != reads_back { Side::Leading } else { Side::Trailing };
+    if side == facing {
+        0
+    } else if side.runs_across_flow() {
+        2
+    } else {
+        1
+    }
 }
 
 /// Whether an edge advances the flow that governs it.
@@ -202,7 +246,7 @@ impl<'a> Router<'a> {
     /// drawn round groups, which an edge may end on but never has to go round: a rule is not ink
     /// a line can hide behind, and every arrow into a group crosses one to reach what it holds.
     pub fn new(flow: Flow, grid_gutter: Units, boxes: &'a [Box2], solid: usize) -> Self {
-        Self { flow, grid_gutter, boxes, solid, routed: Vec::new() }
+        Self { flow, grid_gutter, boxes, solid, routed: Vec::new(), straight_sides: Vec::new() }
     }
 
     /// The best route between two footprints, or `None` where the two are the same one.
@@ -225,6 +269,10 @@ impl<'a> Router<'a> {
             .map(|plan| (self.cost(&plan, from, to, reads_back), plan))
             .min_by(|(a, _), (b, _)| a.cmp(b))
             .map(|(_, plan)| plan)?;
+        if best.is_straight() {
+            self.straight_sides.push((from, best.from.side, (from, to)));
+            self.straight_sides.push((to, best.to.side, (from, to)));
+        }
         self.routed.extend(laid(best.segments(self.flow), (from, to)));
         Some(best)
     }
@@ -420,22 +468,50 @@ impl<'a> Router<'a> {
                 }
             }
         }
-        // An edge that does not advance the flow is read the other way round: out of a cross
-        // side and around, rather than between the ranks where the path forward runs.
         let advances = advances(self.boxes[to].rank, self.boxes[from].rank, reads_back);
-        let off_the_shape = |side: Side| i32::from(side.runs_across_flow() != advances);
         let inward = |side: Side| i32::from(side == Side::CrossStart);
+        // Arriving weighs more than leaving, and by more than the worst a leaving side can cost,
+        // so "into the top" outranks every choice at the other end.
+        let unconventional = 3 * off_the_shape(plan.to.side, advances, true, reads_back)
+            + off_the_shape(plan.from.side, advances, false, reads_back);
         Cost {
             cuts,
             against,
             crossings,
             shared,
             bends: runs.len() as i32 - 1,
-            unconventional: 2 * off_the_shape(plan.to.side) + off_the_shape(plan.from.side),
+            beside_straight: self.beside_straight(plan, from, to),
+            unconventional,
             length,
             inward: inward(plan.from.side) + inward(plan.to.side),
             off_center: self.off_center(plan, from, to),
         }
+    }
+
+    /// How many of this route's two ends join a side that already carries a straight-through edge.
+    /// How many of this route's two ends join a side whose middle a straight-through edge has
+    /// already claimed.
+    ///
+    /// One rule with three ways of not applying, all of them the same thing: it charges only
+    /// where the side really uses the centered lattice of section 4.3 and something has already
+    /// taken its middle. A route that is straight itself is not pushed anywhere, because I5 holds
+    /// it to the track its two nodes share. Two edges between one pair are spread about the
+    /// center with neither of them on it, so the first does not push the second away. And a
+    /// covering node's long sides carry a slot per track covered rather than that lattice, so
+    /// nothing on one crowds anything else.
+    fn beside_straight(&self, plan: &Plan, from: usize, to: usize) -> i32 {
+        if plan.is_straight() {
+            return 0;
+        }
+        let taken = |node: usize, side: Side| {
+            if self.boxes[node].covers && side.runs_across_flow() {
+                return 0;
+            }
+            i32::from(self.straight_sides.iter().any(|&(at, held, ends)| {
+                at == node && held == side && ends != (from, to) && ends != (to, from)
+            }))
+        };
+        taken(from, plan.from.side) + taken(to, plan.to.side)
     }
 
     /// Zero for a route that chose no channel: one that runs straight, or one whose corner the
@@ -494,6 +570,7 @@ mod tests {
         Box2 {
             page: PageRect { x: Units(x), y: Units(y), width: Units(24), height: Units(8) },
             shape: Shape::Box,
+            covers: false,
             rank: y / 12,
         }
     }
@@ -645,7 +722,7 @@ mod tests {
         // A port that drifts along a side has to follow the shape in, or it draws detached.
         let page = boxed(0, 0).page;
         for shape in [Shape::Box, Shape::Choice, Shape::End, Shape::Io, Shape::Mark, Shape::Note] {
-            let box2 = Box2 { page, shape, rank: 0 };
+            let box2 = Box2 { page, shape, covers: false, rank: 0 };
             let center = port_on_outline(DOWN, box2, Side::Trailing, Units::ZERO);
             let drifted = port_on_outline(DOWN, box2, Side::Trailing, Units(10));
             assert_eq!(center.1, page.bottom(), "{shape:?} meets its cell at the middle");
