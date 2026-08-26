@@ -168,6 +168,15 @@ PAGE = [
         "`quadc suggest` offers an order that crosses fewer arrows.",
         "`quadc why <box>` tells you which statement decided where a box sits.",
     ]),
+
+    Heading("Draw one with Claude"),
+    Prose("This repository is a Claude Code plugin marketplace."),
+    Code(
+        "cargo install --git https://github.com/thomergil/quad quadc\n"
+        "claude plugin marketplace add thomergil/quad\n"
+        "claude plugin install quad@quad"
+    ),
+    Prose("The skill is `/quad:draw`."),
 ]
 
 # The languages quad is one of. Each line says what quad took from that one. A credit that

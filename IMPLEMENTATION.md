@@ -268,7 +268,7 @@ purpose: a failed invariant is a compiler bug, not a user error, and it says so.
 
 ## 7. Tests
 
-Four layers, in the order they catch things.
+Five layers, in the order they catch things.
 
 **Property tests over generated graphs.** A strategy generates arbitrary sources — random DAGs,
 random kinds and labels, random intent statements, all four flow directions, lanes and groups —
@@ -303,6 +303,14 @@ a new process and compares the bytes, which is the half of I7 no in-process test
 its subject cannot reach, a `between` whose center falls in a gutter, a node a `sameline` pulls out
 of its lane, a loop whose two named sides face the same way, an edge naming a group that holds
 no node, a group named where a statement takes nodes — each asserting the exact diagnostic.
+
+**The prose that carries examples.** `examples/` is the book's content and `plugins/` is the skill
+an agent reads, and both teach by printing a source beside what it draws. A source that no longer
+compiles teaches the reader to write a file the compiler refuses, so both are walked and compiled:
+every `.quad` under `examples/`, and every fenced `quad` block and every fenced `toml` theme under
+`plugins/`. What keeps the second honest is that only a whole file carries a
+language on its fence — a fragment carries none and is not checked, because checking it would mean
+either weakening the test or padding the fragment into something the page did not want to show.
 
 Tests are written against the stage signatures in section 3 before the stages are filled in,
 which is possible because those signatures are the contract and nothing in them depends on how a

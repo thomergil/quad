@@ -21,6 +21,18 @@ Every document in `docs/` is read on GitHub, so every one of them renders there.
 design document is Markdown and its figures are SVG files in `docs/img/`: GitHub shows an
 HTML file as its source.
 
+The repository is also a Claude Code plugin marketplace: `.claude-plugin/marketplace.json` at the
+root lists one plugin, `plugins/quad`, whose skill teaches an agent to write a `.quad` file and
+compile it. The manifest is at the root because that is the only place `claude plugin marketplace
+add thomergil/quad` looks — there is no syntax for a marketplace in a subdirectory — so the plugin
+lives in `plugins/` and the manifest points at it from above.
+
+The skill is prose that teaches by printing sources, so it is held the way the corpus is: a block
+fenced `quad` is a whole file that must compile and a block fenced `toml` is a theme that must
+read, both checked by `crates/quadc/tests/skill.rs`. A fragment carries no language on its fence.
+Adding or changing a statement means editing the skill in the same commit, because an agent reading
+a stale page writes a file the compiler refuses.
+
 `site/` is the page at thomer.com/quad and `README.md` is the same page as Markdown. Both are
 written by `tools/site/build_site.py` from the prose in `tools/site/content.py` and the figures
 it names, so neither is edited by hand — an edit to either is overwritten by the next build. The

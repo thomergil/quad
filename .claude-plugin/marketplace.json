@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "quad",
+  "description": "The quad flow-diagram language, packaged for Claude Code.",
+  "owner": {
+    "name": "Thomer Gil",
+    "url": "https://thomer.com/quad"
+  },
+  "plugins": [
+    {
+      "name": "quad",
+      "source": "./plugins/quad",
+      "description": "Draw flow diagrams by writing a .quad file and compiling it with quadc.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Thomer Gil",
+        "url": "https://thomer.com/quad"
+      },
+      "homepage": "https://thomer.com/quad",
+      "repository": "https://github.com/thomergil/quad",
+      "license": "MIT",
+      "keywords": [
+        "diagram",
+        "flowchart",
+        "swimlane",
+        "svg",
+        "graphviz",
+        "mermaid"
+      ]
+    }
+  ]
+}

@@ -180,6 +180,18 @@ cargo build --release
 - `quadc suggest` offers an order that crosses fewer arrows.
 - `quadc why <box>` tells you which statement decided where a box sits.
 
+## Draw one with Claude
+
+This repository is a Claude Code plugin marketplace.
+
+```sh
+cargo install --git https://github.com/thomergil/quad quadc
+claude plugin marketplace add thomergil/quad
+claude plugin install quad@quad
+```
+
+The skill is `/quad:draw`.
+
 ## Read on
 
 - [quad manual](docs/quad-book.pdf) — a tutorial in 136 examples

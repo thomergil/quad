@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "quad",
+  "displayName": "quad",
+  "version": "0.1.0",
+  "description": "Draw flow diagrams by writing a .quad file and compiling it with quadc.",
+  "author": {
+    "name": "Thomer Gil",
+    "url": "https://thomer.com/quad"
+  },
+  "homepage": "https://thomer.com/quad",
+  "repository": "https://github.com/thomergil/quad",
+  "license": "MIT",
+  "keywords": ["diagram", "flowchart", "swimlane", "svg"]
+}
