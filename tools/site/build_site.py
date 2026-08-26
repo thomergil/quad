@@ -230,10 +230,16 @@ def emphasis(text, code, strong):
 
 
 def as_html(text):
-    return emphasis(
+    """Marks up one line of prose. A [name](url) becomes an anchor; Markdown keeps it as it is."""
+    marked = emphasis(
         html.escape(text),
         lambda word: f"<code>{word}</code>",
         lambda word: f"<strong>{word}</strong>",
+    )
+    return re.sub(
+        r"\[([^\]]+)\]\(([^)]+)\)",
+        lambda m: f'<a href="{m.group(2)}">{m.group(1)}</a>',
+        marked,
     )
 
 

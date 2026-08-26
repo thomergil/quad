@@ -183,7 +183,18 @@ PAGE = [
     Kin(),
 
     Heading("Get it"),
-    Prose("Building `quadc` needs Rust 1.80 or later, which `rustup` installs."),
+    Prose(
+        "Building `quadc` needs Rust 1.80 or later. On macOS [Homebrew](https://brew.sh) "
+        "installs it; elsewhere [rustup](https://rustup.rs) does, with one command on Linux "
+        "and an installer on Windows."
+    ),
+    Code(
+        "# macOS\n"
+        "brew install rust\n"
+        "\n"
+        "# Linux\n"
+        "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
+    ),
     Code(
         "git clone https://github.com/thomergil/quad.git && cd quad\n"
         "cargo build --release\n"

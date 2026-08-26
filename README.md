@@ -213,7 +213,15 @@ All of these are older, better documented and more capable than quad, and quad t
 
 ## Get it
 
-Building `quadc` needs Rust 1.80 or later, which `rustup` installs.
+Building `quadc` needs Rust 1.80 or later. On macOS [Homebrew](https://brew.sh) installs it; elsewhere [rustup](https://rustup.rs) does, with one command on Linux and an installer on Windows.
+
+```sh
+# macOS
+brew install rust
+
+# Linux
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
 
 ```sh
 git clone https://github.com/thomergil/quad.git && cd quad

@@ -219,7 +219,12 @@ recover -&gt; done</code></pre>
   <li><a href="https://tikzit.github.io/">TikZiT</a> — A graphical editor that writes TikZ, for when the diagram really is easier to draw than to describe.</li>
 </ul>
 <h3>Get it</h3>
-<p>Building <code>quadc</code> needs Rust 1.80 or later, which <code>rustup</code> installs.</p>
+<p>Building <code>quadc</code> needs Rust 1.80 or later. On macOS <a href="https://brew.sh">Homebrew</a> installs it; elsewhere <a href="https://rustup.rs">rustup</a> does, with one command on Linux and an installer on Windows.</p>
+<pre><code># macOS
+brew install rust
+
+# Linux
+curl --proto &#x27;=https&#x27; --tlsv1.2 -sSf https://sh.rustup.rs | sh</code></pre>
 <pre><code>git clone https://github.com/thomergil/quad.git &amp;&amp; cd quad
 cargo build --release
 ./target/release/quadc build diagram.quad -o diagram.svg</code></pre>
