@@ -61,6 +61,9 @@ role error { notify, green -&gt; notify }</code></pre>
   <figcaption>A release pipeline.</figcaption>
 </figure>
 <p><code>box</code>, <code>choice</code> and <code>end</code> draw the shapes. <code>-&gt;</code> draws an arrow, and a word after a colon labels it. <code>sameline</code> keeps the main path straight. <code>role error</code> marks the branch that goes wrong; the color for it lives in a theme file.</p>
+<h3>quad doesn&#x27;t do very much</h3>
+<p>quad isn&#x27;t a drawing program and it won&#x27;t lay out an arbitrary graph. Hand it an ugly mess and you get an ugly mess. It draws flow diagrams: things that happen in an order, with branches, sometimes in lanes. If that&#x27;s not what you have, use Graphviz.</p>
+<p>There&#x27;s no editor, no live preview and no web playground. You write a file and run a compiler.</p>
 <h3>No coordinates, anywhere</h3>
 <p>There are no coordinates anywhere in the language. <code>samestep</code> puts boxes in the same step. <code>apart</code> says how far apart two of them sit. <code>between</code> puts a box in the middle of others. Turn the whole thing sideways with <code>flow right</code> and they all still hold.</p>
 <figure class="quad-figure">
@@ -199,9 +202,6 @@ ok -&gt; yes : yes
 ok -&gt; no : no
 yes -&gt; done
 no -&gt; done</code></pre>
-<h3>quad doesn&#x27;t do very much</h3>
-<p>quad isn&#x27;t a drawing program and it won&#x27;t lay out an arbitrary graph. Hand it an ugly mess and you get an ugly mess. It draws flow diagrams: things that happen in an order, with branches, sometimes in lanes. If that&#x27;s not what you have, use Graphviz.</p>
-<p>There&#x27;s no editor, no live preview and no web playground. You write a file and run a compiler.</p>
 <h3>Related work</h3>
 <p>All of these are older, better documented and more capable than quad, and quad took something from every one of them.</p>
 <ul class="quad-kin">

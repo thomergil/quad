@@ -35,6 +35,12 @@ role error { notify, green -> notify }
 
 `box`, `choice` and `end` draw the shapes. `->` draws an arrow, and a word after a colon labels it. `sameline` keeps the main path straight. `role error` marks the branch that goes wrong; the color for it lives in a theme file.
 
+## quad doesn't do very much
+
+quad isn't a drawing program and it won't lay out an arbitrary graph. Hand it an ugly mess and you get an ugly mess. It draws flow diagrams: things that happen in an order, with branches, sometimes in lanes. If that's not what you have, use Graphviz.
+
+There's no editor, no live preview and no web playground. You write a file and run a compiler.
+
 ## No coordinates, anywhere
 
 There are no coordinates anywhere in the language. `samestep` puts boxes in the same step. `apart` says how far apart two of them sit. `between` puts a box in the middle of others. Turn the whole thing sideways with `flow right` and they all still hold.
@@ -187,12 +193,6 @@ corners = 100
 [style]
 corners = 50
 ```
-
-## quad doesn't do very much
-
-quad isn't a drawing program and it won't lay out an arbitrary graph. Hand it an ugly mess and you get an ugly mess. It draws flow diagrams: things that happen in an order, with branches, sometimes in lanes. If that's not what you have, use Graphviz.
-
-There's no editor, no live preview and no web playground. You write a file and run a compiler.
 
 ## Related work
 

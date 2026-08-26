@@ -108,6 +108,17 @@ PAGE = [
         "the branch that goes wrong; the color for it lives in a theme file."
     ),
 
+    Heading("quad doesn't do very much"),
+    Prose(
+        "quad isn't a drawing program and it won't lay out an arbitrary graph. Hand it an "
+        "ugly mess and you get an ugly mess. It draws flow diagrams: things that happen in an "
+        "order, with branches, sometimes in lanes. If that's not what you have, use Graphviz."
+    ),
+    Prose(
+        "There's no editor, no live preview and no web playground. You write a file and run a "
+        "compiler."
+    ),
+
     Heading("No coordinates, anywhere"),
     Prose(
         "There are no coordinates anywhere in the language. `samestep` puts boxes in the same "
@@ -162,17 +173,6 @@ PAGE = [
         alt="A start box, a decision, a branch that recovers, and both paths meeting at an end "
             "box",
         themes=("examples/09-roles/square.toml", "examples/09-roles/halfway.toml"),
-    ),
-
-    Heading("quad doesn't do very much"),
-    Prose(
-        "quad isn't a drawing program and it won't lay out an arbitrary graph. Hand it an "
-        "ugly mess and you get an ugly mess. It draws flow diagrams: things that happen in an "
-        "order, with branches, sometimes in lanes. If that's not what you have, use Graphviz."
-    ),
-    Prose(
-        "There's no editor, no live preview and no web playground. You write a file and run a "
-        "compiler."
     ),
 
     Heading("Related work"),
