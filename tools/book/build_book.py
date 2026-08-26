@@ -582,16 +582,21 @@ def cover(c, count, parts):
         c.setFont(BODY, 9)
         c.drawRightString(MARGIN + 268, y, f"{len(part.examples)} examples")
         c.setFont(MONO, 9)
-        c.drawRightString(MARGIN + 320, y, f"{opens:03d}")
+        c.setFont(BODY, 9)
+        c.drawRightString(MARGIN + 320, y, f"page {opens}")
         y -= 17
     c.showPage()
 
 
 def folio(c):
-    """The page's own number, which is how a reader refers to it."""
+    """The page's own number, which is how a reader refers to it.
+
+    Said in words. An example carries a bare number of its own a few lines below this one, and
+    two bare numbers in one face at one corner are a reader's problem rather than a designer's.
+    """
     c.setFillColorRGB(*MUTED)
-    c.setFont(MONO, 7.5)
-    c.drawString(MARGIN, PAGE_HEIGHT - MARGIN, f"{c.getPageNumber():03d}")
+    c.setFont(BODY, 7.5)
+    c.drawString(MARGIN, PAGE_HEIGHT - MARGIN, f"Page {c.getPageNumber()}")
 
 
 def code_block(c, top, heading, text):
@@ -713,7 +718,7 @@ def example_block(c, top, number, example, seen, face, height):
         c.setFont(BOLD, 7)
         c.drawString(MARGIN, y, "SEE ALSO")
         c.setFont(BODY, 9.5)
-        c.drawString(MARGIN + 52, y, f"{seen[0]}, page {seen[1]:03d}")
+        c.drawString(MARGIN + 52, y, f"{seen[0]}, page {seen[1]}")
         c.setFillColorRGB(*INK)
         y -= 12
 
