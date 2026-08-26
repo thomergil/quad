@@ -41,7 +41,22 @@ PREFACE = os.path.join(EXAMPLES, "PREFACE.md")
 REFERENCE = os.path.join(EXAMPLES, "REFERENCE.md")
 QUADC = os.path.join(ROOT, "target", "debug", "quadc")
 OUTPUT = os.path.join(ROOT, "docs", "quad-book.pdf")
-FACE = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+
+# Every face the book sets is a file it embeds, so the PDF reads the same wherever it is opened.
+# The three faces built into PDF are names rather than files, and a reader that has none of them
+# substitutes: the source listings came out in whatever the viewer chose, which is where `->` and
+# `~>` stopped being tellable apart. The body face is also the one quadc measured the diagrams
+# with, so a word in the prose and the same word in a box are set identically.
+FONTS = "/usr/share/fonts/truetype/dejavu"
+BODY = "DejaVuSans"
+BOLD = "DejaVuSans-Bold"
+MONO = "DejaVuSansMono"
+FACES = {
+    BODY: os.path.join(FONTS, "DejaVuSans.ttf"),
+    BOLD: os.path.join(FONTS, "DejaVuSans-Bold.ttf"),
+    MONO: os.path.join(FONTS, "DejaVuSansMono.ttf"),
+}
+FACE = FACES[BODY]
 
 PAGE_WIDTH, PAGE_HEIGHT = A4
 MARGIN = 56.0
@@ -50,10 +65,6 @@ INK = (0.11, 0.12, 0.14)
 MUTED = (0.44, 0.46, 0.50)
 FAINT = (0.86, 0.87, 0.89)
 RULE = (0.80, 0.81, 0.83)
-
-BODY = "Helvetica"
-BOLD = "Helvetica-Bold"
-MONO = "Courier"
 
 # The ink a role is drawn in. The source says what a thing is; this decides how it looks, which is
 # the theme's job rather than the diagram's.
@@ -77,13 +88,15 @@ def check_prerequisites():
         fail(f"{PREFACE} is not there. It is the book's opening page.")
     if not os.path.isfile(REFERENCE):
         fail(f"{REFERENCE} is not there. It is the book's closing page.")
-    if not os.path.isfile(FACE):
-        fail(f"{FACE} is not there. The book is drawn with the face quadc measured with.")
+    for name, path in FACES.items():
+        if not os.path.isfile(path):
+            fail(f"{path} is not there. The book embeds it to set {name}.")
 
 
-def register_face():
-    pdfmetrics.registerFont(TTFont("DejaVuSans", FACE))
-    return "DejaVuSans"
+def register_faces():
+    for name, path in FACES.items():
+        pdfmetrics.registerFont(TTFont(name, path))
+    return BODY
 
 
 # ------------------------------------------------------------------ the corpus
@@ -857,12 +870,15 @@ def reference(c):
 
 def main():
     check_prerequisites()
-    face = register_face()
+    face = register_faces()
     parts = corpus()
     count = sum(len(part.examples) for part in parts)
 
     os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
-    c = canvas.Canvas(OUTPUT, pagesize=A4)
+    # A canvas opens on Helvetica and writes it into the first page's resources whether or not
+    # anything is set in it, which leaves one unembedded face in a book that otherwise carries
+    # all of its own.
+    c = canvas.Canvas(OUTPUT, pagesize=A4, initialFontName=BODY)
     c.setTitle("The quad example book")
     c.setAuthor("quadc")
 
