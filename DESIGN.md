@@ -197,8 +197,8 @@ author who wants a particular side says so on the edge (section 5.3).
 An arrowhead is a triangle at the port, drawn back along the run it arrives on. Where a theme has
 eased that run into a curve the head still points the way the route arrives, because a curve
 leaves each run along that run — but a run shorter than the head itself has turned away before the
-head's base, and the two part. Every gutter is wider than a head, so this needs a route arriving on
-less than one.
+head's base, and the two part. A gutter is counted in units and a head is a length, so a theme
+that sets one very small beside the other can draw a head longer than the run it stands on.
 
 A port also lies on the shape's **drawn outline**, and that outline is one description read by
 everything: the port is put on it, every backend draws it, and the geometry `quadc` hands a

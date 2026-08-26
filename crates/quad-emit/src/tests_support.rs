@@ -54,6 +54,14 @@ pub fn eased_text_of(backend: &dyn Backend, source: &str) -> String {
         .expect("a text backend writes UTF-8")
 }
 
+/// A theme that draws a self-loop on a circle rather than as three corners.
+pub fn round() -> Theme {
+    Theme {
+        style: Style { loops: quad_theme::LoopStyle::Round, ..Theme::default().style },
+        ..Theme::default()
+    }
+}
+
 /// A theme that keeps none of a corner, so every route that turns is drawn as a curve.
 pub fn eased() -> Theme {
     Theme {

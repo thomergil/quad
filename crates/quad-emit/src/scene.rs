@@ -195,9 +195,9 @@ pub fn walk(target: &Target<'_>, painter: &mut impl Painter) {
 /// The heads a route carries: one at the target, and one at the source too where the author
 /// wrote the arrow both ways.
 ///
-/// Each is the triangle to fill, in page points: the tip, then the two back corners, `length`
-/// behind the tip and a little under half that either side of it. Every backend and the JSON
-/// output take the head from here, so a drawing tool cannot invent one of its own size.
+/// Each is the triangle to fill, in page points, set back along the route's own heading. Every
+/// backend and the JSON output take the head from here, so none of them works out a size of its
+/// own.
 pub fn arrow_heads(
     edge: &RoutedEdge,
     grid: &Grid,
@@ -206,43 +206,78 @@ pub fn arrow_heads(
     let mut ends = Vec::new();
     if edge.points.len() >= 2 {
         let last = edge.points.len() - 1;
-        // A head points the way the route travels; the one a `<->` carries at the start points
-        // back out of the node it leaves, which is that direction reversed.
+        // A head's tip sits on the node and its base stands back along the route, so the head
+        // points into the node it touches. Each end names its own neighbor, so for a route drawn
+        // straight the head a `<->` carries at the start already points the other way.
         ends.push((edge.points[last], edge.points[last - 1], 1));
         if edge.both_ways {
             ends.push((edge.points[0], edge.points[1], -1));
         }
     }
     ends.into_iter()
+        // An end whose two points meet names no direction to stand a head back along, so there
+        // is no head there to draw. A free `~>` edge on one node routes to just such a point.
+        .filter(|(tip, before, _)| tip != before)
         .map(|(tip, before, sense)| {
-            // A curved route's last two corners are a quarter turn apart, so the direction the
-            // head points along is the circle's tangent rather than the line between them.
             let (dx, dy) = match edge.turn {
+                // A curved route's last two corners are a quarter turn apart, so the head points
+                // along the circle's tangent rather than the line between them. The tangent reads
+                // the way the route travels wherever it is asked, so the start of a `<->` takes
+                // it turned round — which is what `sense` carries, and only here.
                 Some(turn) => {
                     let (dx, dy) = turn.tangent_at(tip);
                     (dx * sense, dy * sense)
                 }
-                None => ((tip.x - before.x).get().signum(), (tip.y - before.y).get().signum()),
+                None => ((tip.x - before.x).get(), (tip.y - before.y).get()),
             };
-            let point = |x: Points, y: Points| (x, y);
             let (x, y) = (grid.to_points(tip.x), grid.to_points(tip.y));
-            let back = (Points(x.get() - length * dx), Points(y.get() - length * dy));
-            let half = length * 45 / 100;
-            if dx == 0 {
-                [
-                    point(x, y),
-                    point(Points(back.0.get() - half), back.1),
-                    point(Points(back.0.get() + half), back.1),
-                ]
-            } else {
-                [
-                    point(x, y),
-                    point(back.0, Points(back.1.get() - half)),
-                    point(back.0, Points(back.1.get() + half)),
-                ]
-            }
+            triangle((x, y), (dx, dy), length)
         })
         .collect()
+}
+
+/// The triangle for one head: the tip, then the two corners of its base.
+///
+/// `heading` is the direction the route travels there, of any magnitude: only where it points is
+/// read. Both components are read together, because the sign of each on its own names eight
+/// directions and none between them, and on a diagonal stands √2 long — which draws a head √2 too
+/// long with its base across a coordinate rather than across the line.
+///
+/// The base stands `length` back along the heading and reaches `WIDTH` hundredths of that either
+/// side of it, square to it, so a head is the same size and shape whichever way its line runs.
+/// The heading is measured in thousandths of a unit before [`quad_geom::isqrt`] takes its length,
+/// because a route one unit across and one along would otherwise give 1 where √2 is wanted.
+fn triangle(tip: (Points, Points), heading: (i32, i32), length: i32) -> [(Points, Points); 3] {
+    /// Thousandths of a unit, so a short heading keeps its direction through the square root.
+    const FINE: i64 = 1_000;
+    /// Half the base, in hundredths of the length: a head is nine tenths as wide as it is long.
+    const WIDTH: i64 = 45;
+
+    /// The longest either component may be scaled to: half the largest root an `i64` holds the
+    /// square of, so the two squares still add inside one. A heading past it is shrunk rather
+    /// than refused, because only its direction is read and shrinking keeps that.
+    const WIDEST: i64 = quad_geom::LARGEST_ROOT / 2;
+
+    let longest = i64::from(heading.0).abs().max(i64::from(heading.1).abs()) * FINE;
+    let shrink = (longest / WIDEST) + 1;
+    let (dx, dy) = (i64::from(heading.0) * FINE / shrink, i64::from(heading.1) * FINE / shrink);
+    // `arrow_heads` drops an end with no direction and a circle's radius is never nothing, so a
+    // heading of nothing does not arise; the floor is here because a divisor may not be zero.
+    let reach = quad_geom::isqrt(dx * dx + dy * dy).max(1);
+    let (half, long) = (i64::from(length) * WIDTH / 100, i64::from(length));
+    // Back along the heading, then square to it. Both corners are taken from the same turned
+    // heading, positive first, so every head winds the same way whichever way its line runs.
+    let corner = |across: i64| {
+        let place = |at: i32, by: i64| {
+            let placed = i64::from(at) - by / reach;
+            Points(placed.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32)
+        };
+        (
+            place(tip.0.get(), long * dx + across * dy),
+            place(tip.1.get(), long * dy - across * dx),
+        )
+    };
+    [tip, corner(half), corner(-half)]
 }
 
 /// The diagram's own name, and where it goes: in the band at the head of the page, set about the
@@ -327,6 +362,177 @@ mod tests {
             theme.title_size.get(),
         );
         assert_eq!(painted.size, theme.title_size, "and the name is set at the title size");
+    }
+
+    /// A head is drawn back along the line it ends, whatever direction that line runs.
+    ///
+    /// Taking the direction from the sign of each axis on its own names eight directions and
+    /// none between them: on a diagonal it stands √2 long, so the head comes out that much too
+    /// long with its base across a coordinate rather than across the line.
+    ///
+    /// Measured in whole thousandths of a point, the way the rest of this compiler measures. The
+    /// head's length is the one quantity a square root rounds, so it is held to a band; the two
+    /// angles are cross and dot products, which are exact.
+    #[test]
+    fn a_head_is_its_own_length_and_square_to_the_line_it_ends() {
+        // `isqrt` floors, and each corner is then placed by its own division, so a head stands
+        // within `length / reach + 2` thousandths of a point of what was asked. For this theme's
+        // head that is under 8; a larger one would want a band that scales with it.
+        const SLACK: i64 = 8;
+
+        let (verified, _) =
+            compile("box a \"Alpha\"\nbox b \"Beta\"\nbox c \"Gamma\"\na -> b\na ~> c");
+        let layout = verified.layout();
+        let length = i64::from(Theme::default().default_ink.head_length);
+        let mut seen = 0;
+        for edge in &layout.edges {
+            let last = edge.points.len() - 1;
+            let run = (
+                i64::from((edge.points[last].x - edge.points[last - 1].x).get()),
+                i64::from((edge.points[last].y - edge.points[last - 1].y).get()),
+            );
+            for head in arrow_heads(edge, &layout.grid, length as i32) {
+                seen += 1;
+                let (x, y) = axis(&head);
+                let (x, y) = (i64::from(x), i64::from(y));
+                let stands = x * x + y * y;
+                assert!(
+                    (stands - length * length).abs() <= 2 * length * SLACK,
+                    "a head stands {stands} squared where the theme asks for {length}"
+                );
+                // Each corner is placed by its own division, so both are within a thousandth of
+                // where the line wants them, and a product against the run carries that through.
+                let rounding = 2 * (run.0.abs() + run.1.abs());
+                // Along its own line: nothing of it lies across the run, and it points forward.
+                assert!(
+                    (x * run.1 - y * run.0).abs() <= rounding,
+                    "a head leans off its own line"
+                );
+                assert!(x * run.0 + y * run.1 > 0, "a head points back down its own line");
+                // Square to it: nothing of the base lies along the run.
+                let across = (
+                    i64::from(head[2].0.get() - head[1].0.get()),
+                    i64::from(head[2].1.get() - head[1].1.get()),
+                );
+                assert!(
+                    (across.0 * run.0 + across.1 * run.1).abs() <= rounding,
+                    "a head's base is not square to its line"
+                );
+                // The width is otherwise held by the pinned figures alone, so re-blessing one
+                // would lose it.
+                let base = across.0 * across.0 + across.1 * across.1;
+                let wanted = length * 90 / 100;
+                assert!(
+                    (base - wanted * wanted).abs() <= 2 * wanted * SLACK,
+                    "a head's base stands {base} squared where {wanted} was asked"
+                );
+            }
+        }
+        assert_eq!(seen, 2, "one head on each arrow");
+    }
+
+    fn grid_at(layout: &Layout, at: quad_geom::Units) -> i32 {
+        layout.grid.to_points(at).get()
+    }
+
+    /// The tip of a head less the middle of its base: its length, and the way it points.
+    fn axis(head: &[(Points, Points); 3]) -> (i32, i32) {
+        (
+            head[0].0.get() - (head[1].0.get() + head[2].0.get()) / 2,
+            head[0].1.get() - (head[1].1.get() + head[2].1.get()) / 2,
+        )
+    }
+
+    /// A head points into the node it touches, at both ends of an arrow written both ways.
+    ///
+    /// Each end names its own neighbor on the route, so the direction is already turned round at
+    /// the start. Turning it again puts the triangle inside the node it started from, where that
+    /// node's own fill paints over it.
+    #[test]
+    fn each_head_of_an_arrow_both_ways_points_into_the_node_it_touches() {
+        let (verified, _) = compile("box a \"Alpha\"\nbox b \"Beta\"\na <-> b");
+        let layout = verified.layout();
+        let edge = &layout.edges[0];
+        assert!(edge.both_ways, "the source asks for a head at each end");
+        let length = Theme::default().default_ink.head_length;
+        let heads = arrow_heads(edge, &layout.grid, length);
+        assert_eq!(heads.len(), 2, "one head at each end");
+        let (first, second) = (axis(&heads[0]), axis(&heads[1]));
+        assert_eq!(first, (0, length), "the head that ends the route points along it");
+        assert_eq!(second, (0, -length), "and the one at its start points back out");
+    }
+
+    /// A route that ends where it began draws no head.
+    ///
+    /// `~>` releases an edge from I5, and a free edge on one node routes to a single point. There
+    /// is no run there to stand a head back along, so leaving the head out is what this owes —
+    /// rather than stopping the compiler, or filling a triangle of no area that every backend
+    /// then writes out.
+    #[test]
+    fn a_route_that_ends_where_it_began_draws_no_head() {
+        let (verified, _) =
+            compile("box a \"Alpha\"\nmark b \"Beta\"\na -> c\nb <-> a\na ~> b\nb ~> b");
+        let layout = verified.layout();
+        let length = Theme::default().default_ink.head_length;
+        let mut met = false;
+        for edge in &layout.edges {
+            met |= edge.points.windows(2).any(|pair| pair[0] == pair[1]);
+            for head in arrow_heads(edge, &layout.grid, length) {
+                assert_ne!(axis(&head), (0, 0), "a head of no size was drawn at {:?}", head[0]);
+            }
+        }
+        assert!(met, "this source is here because one of its routes ends where it began");
+    }
+
+    /// A heading no square fits draws a head rather than stopping the compiler.
+    ///
+    /// Only the direction of a heading is read, so one too long to square is shrunk until it can
+    /// be. A theme may set a grid whose ranks stand millions of units apart, and `head` is a
+    /// length rather than a count, so nothing upstream bounds how far apart a route's last two
+    /// points can be.
+    #[test]
+    fn a_heading_too_long_to_square_still_draws_a_head() {
+        let length = Theme::default().default_ink.head_length;
+        let far = i32::MAX / 2;
+        for heading in [(far, 0), (0, far), (far, far), (far, 1), (i32::MIN, 7)] {
+            let head = triangle((Points(0), Points(0)), heading, length);
+            let (x, y) = axis(&head);
+            let stands = i64::from(x) * i64::from(x) + i64::from(y) * i64::from(y);
+            let asked = i64::from(length) * i64::from(length);
+            assert!(
+                (stands - asked).abs() <= 2 * i64::from(length) * 8,
+                "a head on {heading:?} stands {stands} squared where {asked} was asked"
+            );
+        }
+    }
+
+    /// A round self-loop takes its direction from the circle, which is the one place the head
+    /// turns the direction round itself rather than reading its own end of the route.
+    #[test]
+    fn a_round_loop_both_ways_points_each_head_into_the_side_it_meets() {
+        let theme = crate::tests_support::round();
+        let (verified, _) = crate::tests_support::compile_with("box w \"Work\"\nw <-> w", &theme);
+        let layout = verified.layout();
+        let edge = &layout.edges[0];
+        assert!(edge.turn.is_some(), "this theme draws a loop on a circle");
+        let length = theme.default_ink.head_length;
+        let heads = arrow_heads(edge, &layout.grid, length);
+        assert_eq!(heads.len(), 2, "one head at each end");
+        assert_ne!(axis(&heads[0]), axis(&heads[1]), "the two ends meet different sides");
+        let drawn = layout.nodes[0].page;
+        let (left, right) = (grid_at(layout, drawn.x), grid_at(layout, drawn.right()));
+        let (top, bottom) = (grid_at(layout, drawn.y), grid_at(layout, drawn.bottom()));
+        for (at, head) in heads.iter().enumerate() {
+            let (x, y) = axis(head);
+            assert_eq!(x.abs() + y.abs(), length, "head {at} stands {x},{y}");
+            assert!(x == 0 || y == 0, "head {at} leaves a side square to it");
+            // Turned the other way the triangle lies inside the box, under its own fill.
+            let base = (head[0].0.get() - x, head[0].1.get() - y);
+            assert!(
+                base.0 <= left || base.0 >= right || base.1 <= top || base.1 >= bottom,
+                "head {at}'s base at {base:?} stands inside the box it touches"
+            );
+        }
     }
 
     #[test]

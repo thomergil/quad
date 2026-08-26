@@ -5,9 +5,9 @@
   <text x="48" y="130.52" font-family="DejaVu Sans" font-size="7.2" fill="#71757c">Recovery</text>
   <text x="199.818" y="25.5" text-anchor="middle" font-family="DejaVu Sans" font-size="13.5" fill="#1c1e22">Checkout</text>
   <polyline points="128,152 152,152" fill="none" stroke="#1c1e22" stroke-width="1"/>
-  <polygon points="152,152 146,149.3 146,154.7" fill="#1c1e22"/>
+  <polygon points="152,152 146,154.7 146,149.3" fill="#1c1e22"/>
   <polyline points="248,152 272,152" fill="none" stroke="#1c1e22" stroke-width="1"/>
-  <polygon points="272,152 266,149.3 266,154.7" fill="#1c1e22"/>
+  <polygon points="272,152 266,154.7 266,149.3" fill="#1c1e22"/>
   <polyline points="200,104 200,128" fill="none" stroke="#1c1e22" stroke-width="1"/>
   <polygon points="200,128 197.3,122 202.7,122" fill="#1c1e22"/>
   <text x="204" y="118.4" font-family="DejaVu Sans" font-size="7.2" fill="#1c1e22">declined</text>

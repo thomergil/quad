@@ -104,6 +104,14 @@ and TikZ draw, and a cubic draws a quadratic exactly: its controls stand two thi
 the corner. `Path::curved` reports the room each curve takes. A label keeps out of that room, as it
 keeps out of a round loop's circle.
 
+An arrowhead is the one mark placed from a direction that need not be an axis, because `a ~> b`
+may run at any slope. The triangle is set from the route's own heading rather than from the sign
+of each axis: back along it by the head's length, and out either side square to it. Dividing by
+that heading's own length is what turns it into a direction, so the divisor comes from the
+geometry rather than from a constant: `quad_geom::isqrt` over the heading scaled to thousandths of
+a unit, which is fine enough that a route one unit across and one along keeps its slope through
+the root.
+
 ## 3. The pipeline is a chain of types
 
 Each stage is a free function from the previous stage's output to the next. There is no shared
