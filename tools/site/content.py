@@ -190,16 +190,21 @@ PAGE = [
 
     Heading("Get it"),
     Prose(
-        "Building `quadc` needs Rust 1.80 or later. On macOS [Homebrew](https://brew.sh) "
-        "installs it; elsewhere [rustup](https://rustup.rs) does, with one command on Linux "
-        "and an installer on Windows."
+        "On macOS and Linux, [Homebrew](https://brew.sh) installs it. The formula builds "
+        "`quadc` from source and brings the Rust it needs to do that, so nothing has to be "
+        "installed first."
     ),
-    Code(
-        "# macOS\n"
-        "brew install rust\n"
-        "\n"
-        "# Linux\n"
-        "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
+    Code("brew install thomergil/quad/quad"),
+    Prose(
+        "Where a Rust toolchain is already installed, cargo builds the same binary. Every "
+        "[release](https://github.com/thomergil/quad/releases) also carries a built `quadc` for "
+        "macOS and for Linux on x86-64, which is one self-contained file with the face it "
+        "measures with inside it."
+    ),
+    Code("cargo install --git https://github.com/thomergil/quad quadc"),
+    Prose(
+        "Building from a clone needs Rust 1.80 or later, which [rustup](https://rustup.rs) "
+        "installs with one command on Linux and an installer on Windows."
     ),
     Code(
         "git clone https://github.com/thomergil/quad.git && cd quad\n"
@@ -217,7 +222,6 @@ PAGE = [
     Heading("Draw one with Claude"),
     Prose("This repository is a Claude Code plugin marketplace."),
     Code(
-        "cargo install --git https://github.com/thomergil/quad quadc\n"
         "claude plugin marketplace add thomergil/quad\n"
         "claude plugin install quad@quad"
     ),

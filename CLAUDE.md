@@ -52,6 +52,34 @@ anything in `docs/` has to be an absolute GitHub URL, because `docs/` is not pub
 `build_site.py` resolves the same `LINKS` entry one way for the README and the other for the
 page.
 
+## Releasing
+
+A tag is the whole release. `.github/workflows/release.yml` fires on `v*`, refuses a tag that
+disagrees with the `[workspace.package]` version, runs the check scope, builds `quadc` for macOS
+on both architectures and for Linux on x86-64, and publishes those and `docs/quad-book.pdf` as a
+GitHub release. Nothing else builds a release. A second path would name its assets slightly
+differently from this one, and whatever reads those names would then understand only one of them.
+
+The version is written once, in `[workspace.package]`, and every crate inherits it. The two
+plugin manifests are JSON and cannot inherit, so `crates/quadc/tests/version.rs` holds all three
+equal. Bumping the version rewrites `Cargo.lock` as well, and that goes in the same commit,
+because the release builds `--locked`.
+
+Homebrew installs quad from a tap in its own repository, `github.com/thomergil/homebrew-quad`.
+The formula there is never edited by hand: it is the output of `tools/release/build_formula.py`,
+redirected into place.
+
+```sh
+python3 tools/release/build_formula.py v0.1.0 > ~/src/homebrew-quad/Formula/quad.rb
+```
+
+The formula builds from the source tarball GitHub writes for the tag, so it works as soon as the
+tag is pushed and does not wait for the workflow. The diagram it compiles when Homebrew tests it,
+and the paths it installs from, are held by `crates/quadc/tests/formula.rs`.
+
+`RELEASES.md` says what changed in each release, and an entry is written as the change lands
+rather than on the day it ships.
+
 ## The rules the code is held to
 
 **No floating point in layout.** `Units`, `Tracks`, `Ranks` and `Points` are integer newtypes

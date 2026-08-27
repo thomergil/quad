@@ -213,15 +213,19 @@ All of these are older, better documented and more capable than quad, and quad t
 
 ## Get it
 
-Building `quadc` needs Rust 1.80 or later. On macOS [Homebrew](https://brew.sh) installs it; elsewhere [rustup](https://rustup.rs) does, with one command on Linux and an installer on Windows.
+On macOS and Linux, [Homebrew](https://brew.sh) installs it. The formula builds `quadc` from source and brings the Rust it needs to do that, so nothing has to be installed first.
 
 ```sh
-# macOS
-brew install rust
-
-# Linux
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+brew install thomergil/quad/quad
 ```
+
+Where a Rust toolchain is already installed, cargo builds the same binary. Every [release](https://github.com/thomergil/quad/releases) also carries a built `quadc` for macOS and for Linux on x86-64, which is one self-contained file with the face it measures with inside it.
+
+```sh
+cargo install --git https://github.com/thomergil/quad quadc
+```
+
+Building from a clone needs Rust 1.80 or later, which [rustup](https://rustup.rs) installs with one command on Linux and an installer on Windows.
 
 ```sh
 git clone https://github.com/thomergil/quad.git && cd quad
@@ -240,7 +244,6 @@ cargo build --release
 This repository is a Claude Code plugin marketplace.
 
 ```sh
-cargo install --git https://github.com/thomergil/quad quadc
 claude plugin marketplace add thomergil/quad
 claude plugin install quad@quad
 ```

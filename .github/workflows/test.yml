@@ -1,0 +1,19 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # The whole check scope, on both platforms a release is built for. The suite starts no
+      # process but quadc itself, so it needs nothing installed beside the runner's toolchain.
+      - run: cargo test --workspace

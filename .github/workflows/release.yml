@@ -1,0 +1,116 @@
+# A tag is the whole release procedure: it checks that the tag and the workspace version agree,
+# runs the suite, builds quadc for the platforms a download is offered for, and publishes them.
+# There is no second, local path that builds a release — one path means one set of asset names,
+# and the Homebrew formula reads the source tarball GitHub writes for the tag rather than any of
+# these, so it works whether or not this job does.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: The tag and the workspace version agree
+        run: |
+          tag="${GITHUB_REF#refs/tags/v}"
+          declared="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
+          if [ "$tag" != "$declared" ]; then
+            echo "the tag says $tag and Cargo.toml says $declared" >&2
+            exit 1
+          fi
+
+      - run: cargo test --workspace
+
+  build:
+    needs: check
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+            target: aarch64-apple-darwin
+          - os: macos-latest
+            target: x86_64-apple-darwin
+          # The oldest runner image still supported, because the glibc it links against is the
+          # floor for every machine this binary runs on.
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: rustup target add ${{ matrix.target }}
+
+      - run: cargo build --release -p quadc --locked --target ${{ matrix.target }}
+
+      - name: Archive
+        run: |
+          version="${GITHUB_REF#refs/tags/v}"
+          tar -czf "quadc-$version-${{ matrix.target }}.tar.gz" \
+            -C "target/${{ matrix.target }}/release" quadc
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: quadc-*.tar.gz
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version from the tag
+        id: version
+        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - name: Collect what the release carries
+        run: |
+          mkdir release
+          find artifacts -type f -name '*.tar.gz' -exec mv {} release/ \;
+          cp docs/quad-book.pdf release/
+          ls -l release
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: release/*
+          generate_release_notes: true
+          body: |
+            ## Install
+
+            ```sh
+            brew install thomergil/quad/quad
+            ```
+
+            With a Rust toolchain:
+
+            ```sh
+            cargo install --git https://github.com/thomergil/quad --tag ${{ github.ref_name }} quadc
+            ```
+
+            Or take a binary below, which is one self-contained file:
+
+            ```sh
+            tar -xzf quadc-${{ steps.version.outputs.VERSION }}-<target>.tar.gz
+            ./quadc build diagram.quad -o diagram.svg
+            ```
+
+            | Platform | File |
+            |----------|------|
+            | macOS (Apple silicon) | `quadc-${{ steps.version.outputs.VERSION }}-aarch64-apple-darwin.tar.gz` |
+            | macOS (Intel) | `quadc-${{ steps.version.outputs.VERSION }}-x86_64-apple-darwin.tar.gz` |
+            | Linux x86-64 | `quadc-${{ steps.version.outputs.VERSION }}-x86_64-unknown-linux-gnu.tar.gz` |
+            | The manual | `quad-book.pdf` |
+
+            Anywhere else, Homebrew and cargo both build from source.

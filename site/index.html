@@ -220,12 +220,11 @@ recover -&gt; done</code></pre>
   <li><a href="https://tikzit.github.io/">TikZiT</a> — A graphical editor that writes TikZ, for when the diagram really is easier to draw than to describe.</li>
 </ul>
 <h3>Get it</h3>
-<p>Building <code>quadc</code> needs Rust 1.80 or later. On macOS <a href="https://brew.sh">Homebrew</a> installs it; elsewhere <a href="https://rustup.rs">rustup</a> does, with one command on Linux and an installer on Windows.</p>
-<pre><code># macOS
-brew install rust
-
-# Linux
-curl --proto &#x27;=https&#x27; --tlsv1.2 -sSf https://sh.rustup.rs | sh</code></pre>
+<p>On macOS and Linux, <a href="https://brew.sh">Homebrew</a> installs it. The formula builds <code>quadc</code> from source and brings the Rust it needs to do that, so nothing has to be installed first.</p>
+<pre><code>brew install thomergil/quad/quad</code></pre>
+<p>Where a Rust toolchain is already installed, cargo builds the same binary. Every <a href="https://github.com/thomergil/quad/releases">release</a> also carries a built <code>quadc</code> for macOS and for Linux on x86-64, which is one self-contained file with the face it measures with inside it.</p>
+<pre><code>cargo install --git https://github.com/thomergil/quad quadc</code></pre>
+<p>Building from a clone needs Rust 1.80 or later, which <a href="https://rustup.rs">rustup</a> installs with one command on Linux and an installer on Windows.</p>
 <pre><code>git clone https://github.com/thomergil/quad.git &amp;&amp; cd quad
 cargo build --release
 ./target/release/quadc build diagram.quad -o diagram.svg</code></pre>
@@ -238,8 +237,7 @@ cargo build --release
 </ul>
 <h3>Draw one with Claude</h3>
 <p>This repository is a Claude Code plugin marketplace.</p>
-<pre><code>cargo install --git https://github.com/thomergil/quad quadc
-claude plugin marketplace add thomergil/quad
+<pre><code>claude plugin marketplace add thomergil/quad
 claude plugin install quad@quad</code></pre>
 <p>The skill is <code>/quad:draw</code>.</p>
 <h3>Read on</h3>
