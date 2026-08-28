@@ -239,7 +239,7 @@ cargo build --release
 - `quadc suggest` offers an order that crosses fewer arrows.
 - `quadc why <box>` tells you which statement decided where a box sits.
 
-## Draw one with Claude
+## Claude skill
 
 This repository is a Claude Code plugin marketplace.
 

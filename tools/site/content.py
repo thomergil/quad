@@ -219,7 +219,7 @@ PAGE = [
         "`quadc why <box>` tells you which statement decided where a box sits.",
     ]),
 
-    Heading("Draw one with Claude"),
+    Heading("Claude skill"),
     Prose("This repository is a Claude Code plugin marketplace."),
     Code(
         "claude plugin marketplace add thomergil/quad\n"
