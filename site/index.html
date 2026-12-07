@@ -33,6 +33,7 @@ h4 + p { margin-top: 0; }
 <h2 id="top" class="title">quad</h2>
 <p class="lede">quad is a language for drawing tidy flow diagrams where boxes line up cleanly, gaps come out even, and everything is forced onto an invisible grid.</p>
 <p>The compiler and every example on this page are in <a href="https://github.com/thomergil/quad">the quad repository</a>.</p>
+<p>[% INCLUDE coffee.html %]</p>
 <p>Diagrams rot. You add one box and spend ten minutes dragging the others around. You hand the file to a graph layout tool and everything jumps. Labels of different lengths give you boxes of different widths. Arrows come out almost straight. Gaps come out almost even.</p>
 <p>quad puts everything on a grid. One box size, one gap, integer coordinates from the first statement to the last line of SVG. Every label is measured with the real font, so a longer one does not make a wider box.</p>
 <figure class="quad-figure quad-beside">
@@ -249,7 +250,8 @@ claude plugin install quad@quad</code></pre>
 
 [% INCLUDE footer.html
   created = '2026/08/22'
-  modified = '2026/08/27'
+  modified = '2026/12/07'
+  show_coffee = 1
 %]
 
 [% INCLUDE close.html %]

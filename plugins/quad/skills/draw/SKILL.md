@@ -23,8 +23,11 @@ entity-relationship diagram. quad will not lay one out well, and Graphviz will.
 
 ## Get the compiler
 
+Homebrew where there is one, cargo where there is a Rust toolchain instead. The first of the
+three that works is the one that runs.
+
 ```sh
-command -v quadc || cargo install --git https://github.com/thomergil/quad quadc
+command -v quadc || brew install thomergil/quad/quad || cargo install --git https://github.com/thomergil/quad quadc
 ```
 
 Every command below takes `--theme <file.toml>`; without one the built-in house theme is used, and

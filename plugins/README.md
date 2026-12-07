@@ -9,8 +9,12 @@ a subdirectory. So the manifest is at the root and the plugin is here.
 
 ## Install it
 
+The skill compiles what it writes, so `quadc` has to be there. Homebrew installs it on macOS and
+Linux; where a Rust toolchain is already installed, `cargo install --git
+https://github.com/thomergil/quad quadc` does the same.
+
 ```sh
-cargo install --git https://github.com/thomergil/quad quadc
+brew install thomergil/quad/quad
 claude plugin marketplace add thomergil/quad
 claude plugin install quad@quad
 ```
