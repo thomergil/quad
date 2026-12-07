@@ -57,6 +57,12 @@ CODE_CHAR = 7.5
 # changed is the day its source last changed, which git knows and nobody has to remember.
 CREATED = "2026/08/22"
 
+COFFEE_BUTTON = (
+    '<a href="https://www.buymeacoffee.com/thomer">'
+    '<img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" '
+    'alt="Buy me a coffee" width="170"></a>'
+)
+
 # Where the website sends a reader for a file that stays in the repository. `make public` copies
 # `dst/` and nothing else, so a relative link from the page would be a 404.
 DOCS = f"{REPO}/blob/main/docs/"
@@ -256,6 +262,7 @@ def html_page(drawn):
         f'<h2 id="top" class="title">{TITLE}</h2>',
         f'<p class="lede">{as_html(TAGLINE)}</p>',
         f"<p>{as_html(REPO_LINE)}</p>",
+        "<p>[% INCLUDE coffee.html %]</p>",
     ]
     for block in PAGE:
         if isinstance(block, Heading):
@@ -287,7 +294,7 @@ def html_page(drawn):
     out.append("</ul>")
     out.append('<p><a href="#top">Back to top</a></p>')
     out.append("")
-    out.append(f"[% INCLUDE footer.html\n  created = '{CREATED}'\n  modified = '{modified()}'\n%]")
+    out.append(f"[% INCLUDE footer.html\n  created = '{CREATED}'\n  modified = '{modified()}'\n  show_coffee = 1\n%]")
     out.append("")
     out.append("[% INCLUDE close.html %]")
     return "\n".join(out) + "\n"
@@ -358,7 +365,7 @@ h4 + p { margin-top: 0; }
 
 
 def markdown_page(drawn):
-    out = [f"# {TITLE}", "", f"**{TAGLINE}**", ""]
+    out = [f"# {TITLE}", "", f"**{TAGLINE}**", "", COFFEE_BUTTON, ""]
     for block in PAGE:
         if isinstance(block, Heading):
             out += [f"## {block.text}", ""]
@@ -376,7 +383,7 @@ def markdown_page(drawn):
     for link in LINKS:
         said = blurb(link)
         out.append(f"- [{link.name}](docs/{link.file})" + (f" — {said}" if said else ""))
-    out.append("")
+    out += ["", COFFEE_BUTTON, ""]
     return "\n".join(out)
 
 
