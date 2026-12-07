@@ -254,3 +254,5 @@ The skill is `/quad:draw`.
 
 - [quad manual](docs/quad-book.pdf) — a tutorial in 136 examples
 - [quad language design](docs/quad-design.md)
+
+☕ [Buy me a coffee](https://www.buymeacoffee.com/thomer)
