@@ -2,6 +2,8 @@
 
 **quad is a language for drawing tidy flow diagrams where boxes line up cleanly, gaps come out even, and everything is forced onto an invisible grid.**
 
+[☕ Buy me a coffee](https://www.buymeacoffee.com/thomer)
+
 Diagrams rot. You add one box and spend ten minutes dragging the others around. You hand the file to a graph layout tool and everything jumps. Labels of different lengths give you boxes of different widths. Arrows come out almost straight. Gaps come out almost even.
 
 quad puts everything on a grid. One box size, one gap, integer coordinates from the first statement to the last line of SVG. Every label is measured with the real font, so a longer one does not make a wider box.
@@ -255,4 +257,4 @@ The skill is `/quad:draw`.
 - [quad manual](docs/quad-book.pdf) — a tutorial in 136 examples
 - [quad language design](docs/quad-design.md)
 
-☕ [Buy me a coffee](https://www.buymeacoffee.com/thomer)
+[☕ Buy me a coffee](https://www.buymeacoffee.com/thomer)
